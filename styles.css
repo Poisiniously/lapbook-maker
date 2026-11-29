@@ -1,4 +1,7 @@
 :root {
+  --outline: #49444d;
+  --outline-w: 2px;
+  --outline-thin: 1px;
   color-scheme: light;
   --ink: #29243a;
   --muted: #898397;
@@ -145,18 +148,17 @@ button { cursor: pointer; }
 .element.selected { outline: 2px solid #8b69d0; outline-offset: 3px; }
 .element.selected::after { content: ""; position: absolute; inset: -7px; border: 1px dashed #7957c88c; pointer-events: none; }
 .element-label { padding: 8px; overflow-wrap: anywhere; white-space: pre-wrap; width: 100%; }
-.type-note { border: 1.5px solid var(--shade, #e6d4a9); border-radius: 3px; background: #fff3cf; box-shadow: 2px 3px 0 #a284491f; }
+.type-note { border: var(--outline-w) solid var(--outline); border-radius: 3px; background: #fff3cf; box-shadow: 2px 3px 0 #a284491f; }
 .type-note::before { content: ""; position: absolute; right: 0; top: 0; border-style: solid; border-width: 0 16px 16px 0; border-color: transparent var(--fold, #f2dfa9) transparent transparent; }
-.type-circle { border-radius: 50%; background: #e9defa; border: 1.5px solid var(--shade, #cbb8ea); }
-.type-roundrect { border-radius: 22px; background: #d9e7f7; border: 1.5px solid var(--shade, #a9bdd9); }
+.type-circle { border-radius: 50%; background: #e9defa; border: var(--outline-w) solid var(--outline); }
+.type-roundrect { border-radius: 22px; background: #d9e7f7; border: var(--outline-w) solid var(--outline); }
 .shape-outline { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .shape-text { position: absolute; display: flex; align-items: center; justify-content: center; overflow: hidden; overflow-wrap: anywhere; white-space: pre-wrap; text-align: center; }
 .type-flap, .type-booklet, .type-pocket, .type-wheel { background: transparent; }
 .type-booklet { perspective: 900px; }
 .booklet-leaf { position: absolute; inset: 0; transform-origin: left center; transform-style: preserve-3d; transition: transform .6s ease, z-index 0s .3s; }
 .booklet-leaf.is-turned { transform: rotateY(-176deg); }
-.booklet-page { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 8px; border: 1px solid #dac9b5; background: #fff9ec; color: #77664e; backface-visibility: hidden; cursor: pointer; overflow-wrap: anywhere; }
-.booklet-cover-face { border-color: #bba9df; }
+.booklet-page { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 8px; border: var(--outline-w) solid var(--outline); background: #fff9ec; color: #77664e; backface-visibility: hidden; cursor: pointer; overflow-wrap: anywhere; }
 .booklet-front { box-shadow: inset 7px 0 7px -5px #3a2b5c40; }
 .booklet-rear { transform: rotateY(180deg); box-shadow: inset -7px 0 7px -5px #3a2b5c30; }
 .booklet-base { box-shadow: inset 7px 0 7px -5px #3a2b5c30; }
@@ -170,17 +172,17 @@ button { cursor: pointer; }
 .fold-toggle { position: absolute; z-index: 4; right: 5px; bottom: 5px; width: 23px; height: 23px; display: grid; place-items: center; padding: 0; border: 1px solid #5e4a7c38; border-radius: 50%; background: #ffffffe6; color: #7459a9; font-size: 14px; box-shadow: 0 2px 5px #3226461f; cursor: pointer; }
 .fold-toggle:hover { background: white; transform: scale(1.06); }
 .flap-body { position: absolute; inset: 0; perspective: 700px; }
-.flap-inside { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 8px; background: #fffaf0; border: 1px solid #dfcfa9; color: #736348; border-radius: 3px; }
+.flap-inside { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 8px; background: #fffaf0; border: var(--outline-thin) solid var(--outline); color: #736348; border-radius: 3px; }
 /* Flap: hinged at the top edge. When lifted, its plain back stays visible above the card. */
 .flap-front { position: absolute; inset: 0; transform-origin: top center; transform-style: preserve-3d; transition: transform .6s ease; z-index: 2; }
-.flap-face, .flap-back { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 8px; border: 1px solid #c4b0e8; border-radius: 3px; backface-visibility: hidden; cursor: pointer; overflow-wrap: anywhere; }
+.flap-face, .flap-back { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 8px; border: var(--outline-w) solid var(--outline); border-radius: 3px; backface-visibility: hidden; cursor: pointer; overflow-wrap: anywhere; }
 .flap-back { transform: rotateX(180deg); background-image: linear-gradient(#0000000d, #0000000d); }
 .type-flap.is-open .flap-front { transform: rotateX(-172deg); }
 /* Mini book: the cover swings open around the left edge; its back is the inside of the cover. */
-.pocket-card { position: absolute; left: 12%; right: 12%; top: -12%; height: 70%; display: flex; align-items: center; justify-content: center; padding: 7px; background: #fff9e9; border: 1px solid #e1d1ad; color: #77664d; z-index: 1; overflow: hidden; text-align: center; font-size: .85em; }
-.pocket-stack-edge { position: absolute; left: 12%; right: 12%; top: -12%; height: 70%; background: #fff9e9; border: 1px solid #e1d1ad; z-index: 0; transform: translate(calc(var(--layer) * 2px), calc(var(--layer) * -2px)); }
-.pocket-front { position: absolute; left: 0; right: 0; bottom: 0; height: 60%; display: flex; align-items: center; justify-content: center; padding: 8px; background: #e6dafa; border: 1px solid #c6b4e8; color: #62517f; clip-path: polygon(0 0,50% 28%,100% 0,100% 100%,0 100%); z-index: 2; }
-.pocket-tab { position: absolute; z-index: 3; top: 40%; width: 9%; height: 16%; background: #c6b4e8; border: 1px solid #b09ad8; }
+.pocket-card { position: absolute; left: 12%; right: 12%; top: -12%; height: 70%; display: flex; align-items: center; justify-content: center; padding: 7px; background: #fff9e9; border: var(--outline-w) solid var(--outline); color: #77664d; z-index: 1; overflow: hidden; text-align: center; font-size: .85em; }
+.pocket-stack-edge { position: absolute; left: 12%; right: 12%; top: -12%; height: 70%; background: #fff9e9; border: var(--outline-thin) solid var(--outline); z-index: 0; transform: translate(calc(var(--layer) * 2px), calc(var(--layer) * -2px)); }
+.pocket-front { position: absolute; left: 0; right: 0; bottom: 0; height: 60%; display: flex; align-items: center; justify-content: center; padding: 8px; background: #e6dafa; border: var(--outline-w) solid var(--outline); color: #62517f; clip-path: polygon(0 0,50% 28%,100% 0,100% 100%,0 100%); z-index: 2; }
+.pocket-tab { position: absolute; z-index: 3; top: 40%; width: 9%; height: 16%; background: #c6b4e8; border: var(--outline-w) solid var(--outline); }
 .pocket-tab-left { left: 0; }
 .pocket-tab-right { right: 0; }
 .pocket-count { position: absolute; z-index: 3; left: 8%; bottom: 8%; padding: 1px 6px; border-radius: 9px; background: #fffdf7e6; color: #62517f; font-size: 9px; font-weight: 700; pointer-events: none; }
@@ -197,10 +199,10 @@ button { cursor: pointer; }
 .pocket-modal-stage { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; }
 .pocket-modal-nav { width: 40px; height: 40px; border: 1px solid #5e4a7c38; border-radius: 50%; background: #fff; color: #7459a9; font-size: 22px; cursor: pointer; }
 .pocket-modal-nav:disabled { opacity: .35; cursor: default; }
-.pocket-modal-card { min-height: 220px; display: flex; align-items: center; justify-content: center; padding: 22px; border: 1.5px solid #49444d; border-radius: 6px; text-align: center; font-size: 1.15rem; line-height: 1.4; white-space: pre-wrap; overflow-wrap: anywhere; }
+.pocket-modal-card { min-height: 220px; display: flex; align-items: center; justify-content: center; padding: 22px; border: var(--outline-w) solid var(--outline); border-radius: 6px; text-align: center; font-size: 1.15rem; line-height: 1.4; white-space: pre-wrap; overflow-wrap: anywhere; }
 .pocket-modal-count { margin: 10px 0 0; text-align: center; font-size: 13px; color: #7a7286; }
-.wheel-face { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 50%; border: 2px solid #b9a5df; background: conic-gradient(#e7dcf8 0 25%, #f7e5ed 25% 50%, #e5f0e7 50% 75%, #fff0ce 75%); transition: transform .35s ease; }
-.wheel-center { display: grid; place-items: center; width: 28%; height: 28%; border: 2px solid #b49ed9; border-radius: 50%; background: #fff; color: #7055a4; font-size: .8em; }
+.wheel-face { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 50%; border: var(--outline-w) solid var(--outline); background: conic-gradient(#e7dcf8 0 25%, #f7e5ed 25% 50%, #e5f0e7 50% 75%, #fff0ce 75%); transition: transform .35s ease; }
+.wheel-center { display: grid; place-items: center; width: 28%; height: 28%; border: var(--outline-w) solid var(--outline); border-radius: 50%; background: #fff; color: #7055a4; font-size: .8em; }
 .type-wheel .fold-toggle { right: 0; bottom: 0; }
 .workspace-footer { min-height: 37px; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 22px; padding: 6px 10px; color: #a09aaa; font-size: 10px; border-top: 1px solid var(--border-soft); background: var(--toolbar-bg); }
 kbd { padding: 2px 5px; border: 1px solid #e4e0e9; border-radius: 4px; background: #fff; color: #777084; font: inherit; }
@@ -302,35 +304,35 @@ kbd { padding: 2px 5px; border: 1px solid #e4e0e9; border-radius: 4px; backgroun
 .legend-glue { background: #c8c8c8; opacity: .8; }
 .guide-toggle { padding: 5px 8px; font-size: 9px; }
 .catalog-layout { position: absolute; inset: 0; isolation: isolate; overflow: visible; }
-.template-panel { position: absolute; display: flex; align-items: center; justify-content: center; min-width: 0; min-height: 0; padding: 5px; border: 1.5px solid #49444d; border-radius: 2px; font: inherit; font-size: .72em; line-height: 1.15; text-align: center; overflow-wrap: anywhere; cursor: pointer; transition: transform .32s ease, box-shadow .2s ease, filter .2s ease; }
+.template-panel { position: absolute; display: flex; align-items: center; justify-content: center; min-width: 0; min-height: 0; padding: 5px; border: var(--outline-w) solid var(--outline); border-radius: 2px; font: inherit; font-size: .72em; line-height: 1.15; text-align: center; overflow-wrap: anywhere; cursor: pointer; transition: transform .32s ease, box-shadow .2s ease, filter .2s ease; }
 .template-panel:hover { filter: brightness(.97); box-shadow: 0 3px 8px #281e321f; }
 .template-panel.is-open { box-shadow: 0 4px 10px #281e322e; filter: saturate(1.08); }
 .template-center { position: absolute; z-index: 5; display: grid; place-items: center; padding: 5px; font-weight: 750; font-size: .72em; text-align: center; pointer-events: none; }
 .construction-guide { position: absolute; z-index: 8; display: block; pointer-events: none; }
-.guide-cut { border: 1.5px solid #49444d; }
+.guide-cut { border: var(--outline-w) solid var(--outline); }
 .guide-fold { border-color: #655d70; border-style: dashed; border-width: 0; }
 .guide-glue { background: #7d7d7d57; }
 .guides-off .construction-guide { display: none !important; }
 .guide-circle { inset: 0; border-radius: 50%; }
 
-.flower-center { left: 37%; top: 37%; width: 26%; height: 26%; border: 2px solid #72576a; border-radius: 50%; background: #fff4c9; }
+.flower-center { left: 37%; top: 37%; width: 26%; height: 26%; border: var(--outline-w) solid var(--outline); border-radius: 50%; background: #fff4c9; }
 .flower-fold-a { left: 50%; top: 8%; bottom: 8%; border-left: 1px dashed #655d70; transform: rotate(36deg); }
 .flower-fold-b { left: 50%; top: 8%; bottom: 8%; border-left: 1px dashed #655d70; transform: rotate(-36deg); }
 .flower-glue { width: 12%; height: 12%; left: 44%; top: 44%; border-radius: 50%; }
 
 
-.wheel-disc { position: absolute; inset: 3%; overflow: hidden; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; border: 2px solid #49444d; border-radius: 50%; transition: transform .45s ease; }
-.wheel-sector { display: grid; place-items: center; padding: 10px 7px; border: 1px solid #41374680; font-size: .9em; text-align: center; }
-.wheel-hub { position: absolute; left: 37%; top: 37%; width: 26%; height: 26%; display: grid; place-items: center; border: 2px solid #49444d; border-radius: 50%; background: #fffdf7; color: #51445e; font-size: .68em; font-weight: 750; }
-.wheel-front { position: absolute; z-index: 3; inset: 3%; border: 2px solid #49444d; border-radius: 50%; pointer-events: none; }
-.wheel-pin { position: absolute; z-index: 4; left: 50%; top: 50%; width: 9%; height: 9%; transform: translate(-50%, -50%); border: 2px solid #49444d; border-radius: 50%; background: #fffdf7; pointer-events: none; }
+.wheel-disc { position: absolute; inset: 3%; overflow: hidden; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; border: var(--outline-w) solid var(--outline); border-radius: 50%; transition: transform .45s ease; }
+.wheel-sector { display: grid; place-items: center; padding: 10px 7px; border: var(--outline-thin) solid var(--outline); font-size: .9em; text-align: center; }
+.wheel-hub { position: absolute; left: 37%; top: 37%; width: 26%; height: 26%; display: grid; place-items: center; border: var(--outline-w) solid var(--outline); border-radius: 50%; background: #fffdf7; color: #51445e; font-size: .68em; font-weight: 750; }
+.wheel-front { position: absolute; z-index: 3; inset: 3%; border: var(--outline-w) solid var(--outline); border-radius: 50%; pointer-events: none; }
+.wheel-pin { position: absolute; z-index: 4; left: 50%; top: 50%; width: 9%; height: 9%; transform: translate(-50%, -50%); border: var(--outline-w) solid var(--outline); border-radius: 50%; background: #fffdf7; pointer-events: none; }
 .wheel-layout .fold-toggle { right: 2%; bottom: 2%; }
 
 .fan1-blade { left: 9%; top: 38%; width: 66%; height: 24%; transform-origin: 8% 50%; border-radius: 1px 8px 8px 1px; justify-content: flex-end; padding-right: 12px; transform: rotate(0deg); transition: transform .42s cubic-bezier(.3, .8, .3, 1) calc(var(--i, 0) * 35ms), box-shadow .2s ease, filter .2s ease; }
 .fan1-layout.is-open .fan1-blade { transform: rotate(var(--fan-angle, 0deg)); box-shadow: 0 2px 5px #281e3214; }
 .fan1-layout.is-open .fan1-blade.is-open { transform: rotate(calc(var(--fan-angle, 0deg) + var(--fan-nudge, 0deg))); }
-.fan-pivot { position: absolute; z-index: 8; left: 9.3%; top: 44%; width: 10%; height: 12%; display: grid; place-items: center; border: 2px solid #49444d; border-radius: 50%; background: #c9b6e8; font-size: 0; }
-.fan-cut { left: 7%; top: 35%; width: 70%; height: 30%; border: 1.5px solid #49444d; border-radius: 0 7px 7px 0; }
+.fan-pivot { position: absolute; z-index: 8; left: 9.3%; top: 44%; width: 10%; height: 12%; display: grid; place-items: center; border: var(--outline-w) solid var(--outline); border-radius: 50%; background: #c9b6e8; font-size: 0; }
+.fan-cut { left: 7%; top: 35%; width: 70%; height: 30%; border: var(--outline-w) solid var(--outline); border-radius: 0 7px 7px 0; }
 .fan-pivot-line { left: 14.3%; top: 36%; bottom: 36%; border-left: 1.5px dashed #655d70; }
 
 .fan2-glue { position: absolute; z-index: 6; left: 0; top: 0; bottom: 0; width: 17%; display: grid; place-items: center; background: #7d7d7d57; border-right: 1.5px dashed #655d70; color: #625d65; font-size: .58em; writing-mode: vertical-rl; }
@@ -345,7 +347,7 @@ kbd { padding: 2px 5px; border: 1px solid #e4e0e9; border-radius: 4px; backgroun
 
 /* Faltbuch (zigzag fold): pages stack at the start edge when closed and unfold down (strip-v)
    or to the right (strip-h) one after another. */
-.strip-panel { position: absolute; display: flex; align-items: center; justify-content: center; min-width: 0; padding: 7px; border: 1.5px solid #49444d; font-size: .72em; text-align: center; overflow-wrap: anywhere; cursor: pointer; transition: top .5s ease, left .5s ease; transition-delay: calc(var(--i, 0) * 45ms); }
+.strip-panel { position: absolute; display: flex; align-items: center; justify-content: center; min-width: 0; padding: 7px; border: var(--outline-w) solid var(--outline); font-size: .72em; text-align: center; overflow-wrap: anywhere; cursor: pointer; transition: top .5s ease, left .5s ease; transition-delay: calc(var(--i, 0) * 45ms); }
 .strip-v .strip-panel { left: 0; width: 100%; height: calc(100% / var(--n, 4)); top: calc(min(var(--i, 0), 4) * 3px); }
 .strip-v.is-open .strip-panel { top: calc(var(--i, 0) * 100% / var(--n, 4)); }
 .strip-v.is-open .strip-panel:not(:first-of-type) { border-top-width: 0; }
@@ -355,7 +357,7 @@ kbd { padding: 2px 5px; border: 1px solid #e4e0e9; border-radius: 4px; backgroun
 .strip-crease { border: 0 dashed #655d70; transition: opacity .3s ease; }
 .strip-v .strip-crease { left: 0; right: 0; border-top-width: 1.5px; }
 .strip-h .strip-crease { top: 0; bottom: 0; border-left-width: 1.5px; }
-.strip-cut { inset: 0; border: 1.5px solid #49444d; transition: opacity .3s ease; }
+.strip-cut { inset: 0; border: var(--outline-w) solid var(--outline); transition: opacity .3s ease; }
 .catalog-layout:not(.is-open) > .strip-crease,
 .catalog-layout:not(.is-open) > .strip-cut { opacity: 0; }
 .foldstrip-layout .fold-toggle, .hexfold-layout .fold-toggle { right: 3px; bottom: 3px; }
@@ -366,7 +368,7 @@ kbd { padding: 2px 5px; border: 1px solid #e4e0e9; border-radius: 4px; backgroun
 .cross-fold-h { left: 32%; right: 32%; top: 50%; border-top: 1.5px dashed #655d70; }
 
 
-.hexfold-part { position: absolute; left: 0; width: 100%; height: 50%; display: grid; place-items: center; padding: 12px; border: 1.5px solid #49444d; clip-path: polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%); font-size: .72em; text-align: center; }
+.hexfold-part { position: absolute; left: 0; width: 100%; height: 50%; display: grid; place-items: center; padding: 12px; border: var(--outline-w) solid var(--outline); clip-path: polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%); font-size: .72em; text-align: center; }
 .hexfold-lower { bottom: 0; }
 /* The top hexagon folds down onto the lower one. Closed: its outside (title) faces up.
    Open: the flap lies flat in the top half and shows its inside. */
@@ -381,22 +383,22 @@ kbd { padding: 2px 5px; border: 1px solid #e4e0e9; border-radius: 4px; backgroun
 .hexfold-cut { inset: 0; }
 
 
-.flipflap-backing { position: absolute; right: 0; top: 0; bottom: 0; width: 52%; display: grid; place-items: center; border: 1.5px solid #49444d; background: #fffaf0; font-size: .75em; font-weight: 750; }
+.flipflap-backing { position: absolute; right: 0; top: 0; bottom: 0; width: 52%; display: grid; place-items: center; border: var(--outline-w) solid var(--outline); background: #fffaf0; font-size: .75em; font-weight: 750; }
 /* Flip-Flap: each strip is hinged at the crease and folds over onto the right half. */
 .flipflap-layout { perspective: 900px; }
-.flipflap-under { position: absolute; left: 0; width: 49%; z-index: 1; display: flex; align-items: center; justify-content: center; padding: 4px; border: 1px solid #d9cfb8; background: #fffaf0; font-size: .72em; line-height: 1.15; text-align: center; white-space: pre-wrap; overflow-wrap: anywhere; }
+.flipflap-under { position: absolute; left: 0; width: 49%; z-index: 1; display: flex; align-items: center; justify-content: center; padding: 4px; border: var(--outline-thin) solid var(--outline); background: #fffaf0; font-size: .72em; line-height: 1.15; text-align: center; white-space: pre-wrap; overflow-wrap: anywhere; }
 .flipflap-backing { z-index: 1; }
 .flipflap-panel { left: 0; width: 49%; padding: 0; z-index: 3; transform-origin: right center; transform-style: preserve-3d; transition: transform .55s ease; }
-.flip-face, .flip-back { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 5px; border: 1.5px solid #49444d; backface-visibility: hidden; overflow-wrap: anywhere; }
+.flip-face, .flip-back { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 5px; border: var(--outline-w) solid var(--outline); backface-visibility: hidden; overflow-wrap: anywhere; }
 .flip-back { transform: rotateY(180deg); background-image: linear-gradient(#0000000d, #0000000d); }
 .flipflap-panel.is-open { transform: rotateY(180deg); }
 /* A filter would flatten the 3D flip, so the generic panel hover styles are switched off here. */
 .flipflap-panel, .flipflap-panel:hover, .flipflap-panel.is-open { filter: none; box-shadow: none; }
 .flipflap-crease { top: 0; bottom: 0; left: 49%; border-left: 1.5px dashed #655d70; }
-.flipflap-cut { inset: 0; border: 1.5px solid #49444d; }
+.flipflap-cut { inset: 0; border: var(--outline-w) solid var(--outline); }
 .flipflap-glue { right: 0; top: 0; bottom: 0; width: 4%; }
 
-.heart-center { left: 39%; top: 39%; width: 22%; height: 22%; border: 1px solid #865d75; border-radius: 50%; background: #fff4f8; }
+.heart-center { left: 39%; top: 39%; width: 22%; height: 22%; border: var(--outline-thin) solid var(--outline); border-radius: 50%; background: #fff4f8; }
 .heart-fold-a { left: 50%; top: 7%; bottom: 7%; border-left: 1.5px dashed #655d70; transform: rotate(45deg); }
 .heart-fold-b { left: 50%; top: 7%; bottom: 7%; border-left: 1.5px dashed #655d70; transform: rotate(-45deg); }
 
@@ -485,7 +487,7 @@ kbd { padding: 2px 5px; border: 1px solid #e4e0e9; border-radius: 4px; backgroun
   display: grid;
   place-items: center;
   font-size: .66em;
-  border: 2px solid #72576a;
+  border: var(--outline-w) solid var(--outline);
   border-radius: 0;
   padding: 5px;
   overflow-wrap: anywhere;

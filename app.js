@@ -51,6 +51,15 @@
     foldheart: { type: "foldheart", w: 235, h: 220, text: "Faltherz", secondary: "Herz 1|Herz 2|Herz 3|Herz 4", bg: "#f4d7e5", color: "#80516b" }
   };
 
+  // Vibrant spawn colors; text stays dark ink so it reads on every one of them.
+  const vibrantColors = [
+    "#ff6b6b", "#ff9f43", "#feca57", "#9be15d", "#2ed573",
+    "#1dd1a1", "#00d2d3", "#48dbfb", "#54a0ff", "#5f7cff",
+    "#8c7ae6", "#c56cf0", "#f368e0", "#ff6b9d", "#ff5e57",
+    "#ffa502", "#badc58", "#00cec9", "#74b9ff", "#fd79a8"
+  ];
+  const INK_COLOR = "#2b2540";
+
   const FOLDSTRIP_MAX = 10;
 
   const catalogTypes = new Set([
@@ -314,6 +323,14 @@
   const outlineShapes = new Set(["triangle", "star", "hexagon", "banner", "heart"]);
   const HEART_PATH = "M50 94 C8 62 0 36 11 19 C22 3 44 8 50 27 C56 8 78 3 89 19 C100 36 92 62 50 94 Z";
 
+  // Mixes a color with white (amount 0..1).
+  function tintColor(hex, amount) {
+    return "#" + [1, 3, 5].map(function (offset) {
+      const value = parseInt(hex.slice(offset, offset + 2), 16);
+      return Math.round(value + (255 - value) * amount).toString(16).padStart(2, "0");
+    }).join("");
+  }
+
   function shadeColor(hex, amount) {
     return "#" + [1, 3, 5].map(function (offset) {
       return Math.round(parseInt(hex.slice(offset, offset + 2), 16) * (1 - amount)).toString(16).padStart(2, "0");
@@ -381,8 +398,8 @@
     if (item.type === "heart") shape.setAttribute("d", HEART_PATH);
     else shape.setAttribute("points", shapePoints(item).map(function (point) { return point[0].toFixed(2) + "," + point[1].toFixed(2); }).join(" "));
     shape.setAttribute("fill", item.bg);
-    shape.setAttribute("stroke", shadeColor(item.bg, 0.25));
-    shape.setAttribute("stroke-width", "1.5");
+    shape.setAttribute("stroke", "#49444d");
+    shape.setAttribute("stroke-width", "2");
     shape.setAttribute("stroke-linejoin", "round");
     shape.setAttribute("vector-effect", "non-scaling-stroke");
     svg.append(shape);
@@ -612,7 +629,7 @@
 
     if (item.type === "wheel") {
       const disc = document.createElement("div");
-      const wheelColors = [item.bg, "#f5e7ef", "#e5f0e7", "#fff0ce", "#e5eafa", "#f4e5d8"];
+      const wheelColors = [item.bg, tintColor(item.bg, 0.5), tintColor(item.bg, 0.75)];
       const anglePerPart = 360 / count;
       const gradientStops = labels.map(function (_label, index) {
         const start = (index * anglePerPart).toFixed(2);
@@ -1355,6 +1372,8 @@
     }
     const count = project.elements.length;
     const item = Object.assign({}, template, {
+      bg: vibrantColors[Math.floor(Math.random() * vibrantColors.length)],
+      color: INK_COLOR,
       id: uid(),
       x: clamp(120 + (count % 5) * 38, 0, 1000 - template.w),
       y: clamp(100 + (count % 4) * 35, 0, 700 - template.h),
