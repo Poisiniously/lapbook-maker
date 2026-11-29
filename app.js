@@ -1935,35 +1935,13 @@
     try { localStorage.setItem("lapbook-theme", next); } catch (error) { /* storage unavailable */ }
   });
 
-  // Shows the newest commit on GitHub. GitHub allows only 60 anonymous calls per hour,
-  // so the answer is cached for 30 minutes and an old cached value is used when the call fails.
+  // Shows the commit the site was built from. A workflow writes version.json on every push.
   (function showVersion() {
     const node = document.getElementById("app-version");
     if (!node) return;
-    const CACHE_KEY = "lapbook-version";
-    const MAX_AGE = 30 * 60 * 1000;
-    function readCache() {
-      try { return JSON.parse(localStorage.getItem(CACHE_KEY)) || null; } catch (error) { return null; }
-    }
-    function writeCache(sha) {
-      try { localStorage.setItem(CACHE_KEY, JSON.stringify({ sha: sha, time: Date.now() })); } catch (error) { /* storage unavailable */ }
-    }
-    function show(sha) { node.textContent = "Version " + sha.slice(0, 7); }
-    const cached = readCache();
-    if (cached && cached.sha && Date.now() - cached.time < MAX_AGE) {
-      show(cached.sha);
-      return;
-    }
-    fetch("https://api.github.com/repos/Poisiniously/lapbook-maker/commits/main", { headers: { Accept: "application/vnd.github+json" } })
+    fetch("version.json", { cache: "no-store" })
       .then(function (response) { if (!response.ok) throw new Error(String(response.status)); return response.json(); })
-      .then(function (data) {
-        writeCache(data.sha);
-        show(data.sha);
-        node.title = data.commit.message.split("\n")[0];
-      })
-      .catch(function () {
-        if (cached && cached.sha) show(cached.sha);
-        else node.textContent = "Version unbekannt";
-      });
+      .then(function (data) { node.textContent = "Version " + String(data.sha).slice(0, 7); })
+      .catch(function () { node.textContent = "Version unbekannt"; });
   })();
 })();
