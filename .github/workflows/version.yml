@@ -14,7 +14,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Write commit hash to version.json
-        run: echo "{\"sha\": \"$GITHUB_SHA\"}" > version.json
+        run: |
+          printf '{"sha": "%s"}\n' "$GITHUB_SHA" > version.json
       - name: Commit version.json
         run: |
           git config user.name "github-actions"
