@@ -30,7 +30,7 @@
 
   const templates = {
     flap: { type: "flap", w: 190, h: 150, text: "Hier öffnen", secondary: "Deine geheime Info steht hier.", bg: "#e7dafa", color: "#63517e" },
-    accordion: { type: "accordion", w: 255, h: 105, text: "Teil 1", secondary: "Teil 2|Teil 3", bg: "#e8def8", color: "#63517f" },
+    foldstrip: { type: "foldstrip", w: 200, h: 320, text: "Faltbuch", secondary: "Seite 1|Seite 2|Seite 3|Seite 4", bg: "#e5dafa", color: "#5f4b87", dir: "vertical" },
     booklet: { type: "booklet", w: 155, h: 180, text: "Mini-Buch", secondary: "Innenseite des Deckels|Seite 1|Seite 2|Seite 3", bg: "#d9cdf2", color: "#5f4b87" },
     pocket: { type: "pocket", w: 190, h: 150, text: "Wissens-Tasche", secondary: "Karte 1", bg: "#e6dafa", color: "#62517f" },
     wheel: { type: "wheel", w: 200, h: 200, text: "Drehen", secondary: "Thema 1|Thema 2|Thema 3|Thema 4", bg: "#e7dcf8", color: "#7055a4" },
@@ -45,24 +45,24 @@
     flower: { type: "flower", w: 220, h: 220, text: "Blütenmitte", secondary: "Blatt 1|Blatt 2|Blatt 3|Blatt 4|Blatt 5", bg: "#f4d7e5", color: "#80516b" },
     fan1: { type: "fan1", w: 250, h: 200, text: "Fächer", secondary: "Thema 1|Thema 2|Thema 3|Thema 4", bg: "#e8def8", color: "#62517f" },
     fan2: { type: "fan2", w: 250, h: 210, text: "Fächer 2", secondary: "Teil 1|Teil 2|Teil 3|Teil 4", bg: "#e8def8", color: "#62517f" },
-    leporello: { type: "leporello", w: 200, h: 320, text: "Leporello", secondary: "Seite 1|Seite 2|Seite 3|Seite 4", bg: "#e5dafa", color: "#5f4b87" },
     foldcross: { type: "foldcross", w: 230, h: 230, text: "Mitte", secondary: "Oben|Rechts|Unten|Links", bg: "#e7dafa", color: "#63517e" },
-    foldsheet: { type: "foldsheet", w: 180, h: 255, text: "Faltblatt", secondary: "Feld 1|Feld 2|Feld 3", bg: "#e9defa", color: "#5f4b87" },
     hexfold: { type: "hexfold", w: 200, h: 350, text: "Sechseck", secondary: "Innenseite", bg: "#d8e9df", color: "#4f7560" },
     flipflap: { type: "flipflap", w: 275, h: 215, text: "Flip-Flap", secondary: "Klappe 1\nText 1|Klappe 2\nText 2|Klappe 3\nText 3|Klappe 4\nText 4|Klappe 5\nText 5", bg: "#e7dafa", color: "#63517e" },
     foldheart: { type: "foldheart", w: 235, h: 220, text: "Faltherz", secondary: "Herz 1|Herz 2|Herz 3|Herz 4", bg: "#f4d7e5", color: "#80516b" }
   };
 
+  const FOLDSTRIP_MAX = 10;
+
   const catalogTypes = new Set([
-    "wheel", "flower", "pocket", "fan1", "fan2", "leporello", "foldcross",
-    "foldsheet", "hexfold", "flipflap", "foldheart"
+    "wheel", "flower", "pocket", "fan1", "fan2", "foldstrip", "foldcross",
+    "hexfold", "flipflap", "foldheart"
   ]);
   const multiPartCounts = {
-    accordion: 2, wheel: 4, flower: 5, pocket: 1,
-    fan1: 4, fan2: 4, leporello: 4, foldcross: 4, foldsheet: 3,
+    foldstrip: 4, wheel: 4, flower: 5, pocket: 1,
+    fan1: 4, fan2: 4, foldcross: 4,
     hexfold: 2, flipflap: 5, foldheart: 4, booklet: 4
   };
-  const minPartCounts = { flower: 3, wheel: 2, pocket: 1, fan1: 2, fan2: 2, leporello: 2, foldcross: 2, foldsheet: 2, flipflap: 2, foldheart: 2, booklet: 2 };
+  const minPartCounts = { flower: 3, wheel: 2, pocket: 1, fan1: 2, fan2: 2, foldstrip: 2, foldcross: 2, flipflap: 2, foldheart: 2, booklet: 2 };
 
   let project = loadProject();
   let pocketView = null; // { id, index, returnFocus } while the card popup is open
@@ -72,11 +72,30 @@
 
   // Old saved pocket4 elements become pocket elements; their cards are kept as parts.
   function migrateType(type) {
-    return type === "pocket4" ? "pocket" : type;
+    if (type === "pocket4") return "pocket";
+    return ["accordion", "leporello", "foldsheet"].includes(type) ? "foldstrip" : type;
+  }
+
+  // Old accordion, Leporello and Faltblatt elements become one "foldstrip"; the accordion's
+  // first field moves into the page list.
+  function upgradeLegacy(source) {
+    if (!["accordion", "leporello", "foldsheet"].includes(source.type)) return source;
+    const copy = Object.assign({}, source);
+    const list = Array.isArray(copy.parts) && copy.parts.length ? copy.parts.map(String) : String(copy.secondary || "").split("|").map(function (value) { return value.trim(); });
+    if (copy.type === "accordion") {
+      list.unshift(String(copy.text == null ? "" : copy.text));
+      copy.text = "Akkordeon";
+    }
+    copy.parts = list.slice(0, FOLDSTRIP_MAX);
+    copy.secondary = copy.parts.join("|");
+    copy.dir = copy.type === "accordion" ? "horizontal" : "vertical";
+    copy.type = "foldstrip";
+    return copy;
   }
 
   function maxPartsFor(type) {
     if (type === "booklet") return 7;
+    if (type === "foldstrip") return FOLDSTRIP_MAX;
     return type === "pocket" ? 10 : MAX_PARTS;
   }
 
@@ -100,7 +119,7 @@
   }
 
   function normalizeElement(source, regenerateId) {
-    const item = Object.assign({}, source, { type: migrateType(source.type) });
+    const item = Object.assign({}, upgradeLegacy(source), { type: migrateType(source.type) });
     const base = templates[item.type];
     const secondary = String(item.secondary == null ? base.secondary : item.secondary).slice(0, 500);
     const legacyParts = secondary.split("|").map(function (value) { return value.trim(); }).slice(0, maxPartsFor(item.type));
@@ -112,8 +131,8 @@
       if (!parts.length) parts = legacyParts.slice();
     }
 
-    if (item.type === "booklet" && parts) {
-      while (parts.length < 2) parts.push("Seite " + parts.length);
+    if ((item.type === "booklet" || item.type === "foldstrip") && parts) {
+      while (parts.length < 2) parts.push("Seite " + (parts.length + 1));
     }
     const spine = item.spine === "top" ? "top" : "left";
     const leafTotal = item.type === "booklet" && parts ? bookletLeafCount(parts.length) : 0;
@@ -146,6 +165,7 @@
       color: /^#[0-9a-f]{6}$/i.test(item.color) ? item.color : base.color,
       open: item.type === "booklet" ? page > 0 : Boolean(item.open),
       spine: item.type === "booklet" ? spine : undefined,
+      dir: item.type === "foldstrip" ? (item.dir === "horizontal" ? "horizontal" : "vertical") : undefined,
       page: item.type === "booklet" ? page : undefined,
       openPanels: Array.isArray(item.openPanels)
         ? item.openPanels.filter(function (index) { return Number.isInteger(index) && index >= 0 && index < MAX_PARTS; })
@@ -279,11 +299,11 @@
 
   function typeName(type) {
     const names = {
-      flap: "Klappe", accordion: "Akkordeon", booklet: "Mini-Buch", pocket: "Tasche",
+      flap: "Klappe", foldstrip: "Faltbuch", booklet: "Mini-Buch", pocket: "Tasche",
       wheel: "Drehscheibe", note: "Notizkarte", circle: "Kreis",
       triangle: "Dreieck", star: "Stern", hexagon: "Vieleck", banner: "Banner", heart: "Herz", roundrect: "Rechteck",
       flower: "Blume", fan1: "Fächer 1", fan2: "Fächer 2",
-      leporello: "Leporello", foldcross: "Faltkreuz", foldsheet: "Faltblatt", hexfold: "Falt-Sechseck",
+      foldcross: "Faltkreuz", hexfold: "Falt-Sechseck",
       flipflap: "Flip-Flap", foldheart: "Faltherz"
     };
     return names[type] || "Element";
@@ -438,9 +458,9 @@
     const maxParts = maxPartsFor(item.type);
     const parts = getPanelTexts(item, multiPartCounts[item.type] || 2).slice(0, maxParts);
     const partNames = {
-      accordion: "Akkordeon-Teil", wheel: "Segment", flower: "Blütenblatt",
+      foldstrip: "Seite", wheel: "Segment", flower: "Blütenblatt",
       pocket: "Karte", fan1: "Fächerblatt", fan2: "Fächerteil",
-      leporello: "Seite", foldcross: "Klappe", foldsheet: "Feld",
+      foldcross: "Klappe",
       hexfold: "Innenseite",
       flipflap: "Klappe", foldheart: "Herzblatt", booklet: "Seite"
     };
@@ -515,30 +535,32 @@
     return panel;
   }
 
-  // Concertina fold (Leporello): closed, the pages lie stacked behind the first one;
-  // open, they unfold one after another along the creases.
-  function renderConcertina(layout, item, labels, prefix, toggleLabel) {
+  // Zigzag fold (Faltbuch): closed, the pages lie stacked at the start edge;
+  // open, they unfold one after another along the creases (down or to the right).
+  function renderFoldstrip(layout, item, labels) {
     const count = labels.length;
+    const horizontal = item.dir === "horizontal";
+    layout.classList.add(horizontal ? "strip-h" : "strip-v");
     labels.forEach(function (label, index) {
       const panel = document.createElement("div");
-      panel.className = "concertina-panel " + prefix + "-panel";
+      panel.className = "strip-panel";
       panel.textContent = label;
       panel.dataset.tap = "toggle";
       panel.style.setProperty("--i", String(index));
       panel.style.setProperty("--n", String(count));
       panel.style.zIndex = String(count - index);
-      panel.style.backgroundColor = index % 2 ? "#f3e8f3" : item.bg;
+      panel.style.backgroundColor = index % 2 ? shadeColor(item.bg, 0.06) : item.bg;
       panel.style.color = item.color;
       layout.append(panel);
       if (index < count - 1) {
         const crease = document.createElement("span");
-        crease.className = "construction-guide guide-fold concertina-crease " + prefix + "-crease";
-        crease.style.top = ((index + 1) * 100 / count) + "%";
+        crease.className = "construction-guide guide-fold strip-crease";
+        crease.style[horizontal ? "left" : "top"] = ((index + 1) * 100 / count) + "%";
         layout.append(crease);
       }
     });
-    layout.append(makeToggle(item, toggleLabel));
-    addConstructionGuide(layout, "guide-cut concertina-cut " + prefix + "-cut");
+    layout.append(makeToggle(item, "Faltbuch auf- oder zusammenfalten"));
+    addConstructionGuide(layout, "guide-cut strip-cut");
   }
 
   // Real mini book: leaf 0 is the cover, every later leaf carries two inside pages.
@@ -743,8 +765,8 @@
       });
       addConstructionGuide(layout, "guide-fold fan2-fold");
       addConstructionGuide(layout, "guide-glue fan2-glue-guide");
-    } else if (item.type === "leporello") {
-      renderConcertina(layout, item, labels, "leporello", "Leporello auf- oder zusammenfalten");
+    } else if (item.type === "foldstrip") {
+      renderFoldstrip(layout, item, labels);
     } else if (item.type === "foldcross") {
       // Square arms on a 3x3 grid: center and each arm take one third.
       const flapWidth = clamp(33.33 - (count - 4) * 2, 18, 33.33);
@@ -770,43 +792,6 @@
       layout.append(middle);
       addConstructionGuide(layout, "guide-fold cross-fold-v");
       addConstructionGuide(layout, "guide-fold cross-fold-h");
-    } else if (item.type === "foldsheet") {
-      if (count !== 3) {
-        renderConcertina(layout, item, labels, "foldsheet", "Faltblatt auf- oder zusammenfalten");
-      } else {
-        // Letter fold: the top third folds down and the bottom third folds up over the middle.
-        layout.classList.add("is-letter");
-        labels.forEach(function (label, index) {
-          const panel = document.createElement("div");
-          panel.className = "letter-panel letter-panel-" + index;
-          panel.style.top = (index * 100 / 3) + "%";
-          panel.dataset.tap = "toggle";
-          const face = document.createElement("div");
-          face.className = "letter-face";
-          face.textContent = label;
-          face.style.backgroundColor = index % 2 ? "#f4eafa" : item.bg;
-          face.style.color = item.color;
-          panel.append(face);
-          if (index !== 1) {
-            // Outside of the folded sheet: the top flap carries the title.
-            const back = document.createElement("div");
-            back.className = "letter-back";
-            back.textContent = index === 0 ? item.text : "";
-            back.style.backgroundColor = item.bg;
-            back.style.color = item.color;
-            panel.append(back);
-          }
-          layout.append(panel);
-        });
-        [1, 2].forEach(function (line) {
-          const crease = document.createElement("span");
-          crease.className = "construction-guide guide-fold concertina-crease foldsheet-crease";
-          crease.style.top = (line * 100 / 3) + "%";
-          layout.append(crease);
-        });
-        layout.append(makeToggle(item, "Faltblatt auf- oder zusammenfalten"));
-        addConstructionGuide(layout, "guide-cut concertina-cut foldsheet-cut");
-      }
     } else if (item.type === "hexfold") {
       const lower = document.createElement("div");
       lower.className = "hexfold-part hexfold-lower";
@@ -917,7 +902,7 @@
       addConstructionGuide(layout, "guide-fold heart-fold heart-fold-b");
     }
 
-    if (["fan1", "fan2", "leporello", "foldsheet"].includes(item.type)) {
+    if (["fan1", "fan2", "foldstrip"].includes(item.type)) {
       const caption = document.createElement("div");
       caption.className = "template-caption";
       caption.textContent = item.text;
@@ -941,7 +926,7 @@
     node.style.zIndex = String(3 + project.elements.indexOf(item));
     node.style.color = item.color;
 
-    if (catalogTypes.has(item.type) || outlineShapes.has(item.type) || ["flap", "booklet", "accordion"].includes(item.type)) {
+    if (catalogTypes.has(item.type) || outlineShapes.has(item.type) || ["flap", "booklet"].includes(item.type)) {
       node.style.background = "transparent";
     } else {
       node.style.backgroundColor = item.bg;
@@ -969,21 +954,6 @@
       front.append(face, back);
       body.append(inside, front);
       node.append(body, makeToggle(item, item.open ? "Klappe schließen" : "Klappe öffnen"));
-    } else if (item.type === "accordion") {
-      const parts = [item.text].concat(getPanelTexts(item, 2)).slice(0, 13);
-      const panels = document.createElement("div");
-      panels.className = "accordion-panels";
-      parts.forEach(function (part, index) {
-        const panel = makeLabel(part, "accordion-panel");
-        panel.dataset.tap = "toggle";
-        panel.style.setProperty("--i", String(index));
-        panel.style.setProperty("--n", String(parts.length));
-        panel.style.zIndex = String(parts.length - index);
-        panel.style.color = item.color;
-        if (index === 0) panel.style.backgroundColor = item.bg;
-        panels.append(panel);
-      });
-      node.append(panels, makeToggle(item, item.open ? "Akkordeon schließen" : "Akkordeon auffalten"));
     } else if (item.type === "booklet") {
       renderBooklet(item, node);
     } else if (outlineShapes.has(item.type)) {
@@ -995,7 +965,7 @@
         node.style.setProperty("--fold", shadeColor(item.bg, 0.08));
       }
     }
-    if (!catalogTypes.has(item.type) && !outlineShapes.has(item.type) && item.type !== "flap" && item.type !== "accordion" && item.type !== "booklet") {
+    if (!catalogTypes.has(item.type) && !outlineShapes.has(item.type) && item.type !== "flap" && item.type !== "booklet") {
       node.style.backgroundColor = item.bg;
     }
     // Hover hint on everything that reacts to a click.
@@ -1075,10 +1045,10 @@
       steps: ["Rechteck ausschneiden, an der oberen Kante einen Klebestreifen von ca. 1 cm lassen.", "Den Streifen falten und nur diesen Streifen aufkleben, nicht die ganze Klappe.", "Unter der Klappe den Text oder das Bild aufschreiben oder aufkleben."],
       tip: "Beschrifte die Vorderseite mit einer Frage und verstecke die Antwort darunter."
     },
-    accordion: {
-      what: "Ein Akkordeon wird wie eine Ziehharmonika zusammengefaltet und zeigt beim Aufziehen mehrere Felder nebeneinander.",
-      steps: ["Einen langen Papierstreifen in gleich breite Felder einteilen.", "Die Felder abwechselnd nach vorne und nach hinten falten (Zickzack).", "Das erste Feld auf das Lapbook kleben, die anderen bleiben frei beweglich."],
-      tip: "Mit Falzbein oder Lineal falzen, dann liegen die Felder sauber aufeinander."
+    foldstrip: {
+      what: "Das Faltbuch ist ein Papierstreifen, der im Zickzack gefaltet wird (Leporello, Akkordeon). Er lässt sich nach unten oder zur Seite aufziehen und zeigt alle Seiten nebeneinander.",
+      steps: ["Einen langen Papierstreifen in gleich große Seiten einteilen.", "Die Seiten abwechselnd nach vorne und nach hinten falten (Zickzack).", "Die erste Seite auf das Lapbook kleben, die anderen bleiben frei beweglich."],
+      tip: "Mit Falzbein oder Lineal falzen. Senkrecht eignet sich für Zeitleisten, waagerecht für Vergleiche."
     },
     booklet: {
       what: "Das Mini-Buch ist ein kleines Heft: Der Deckel und jedes Blatt lassen sich umblättern, sodass links und rechts je eine Seite sichtbar ist.",
@@ -1110,20 +1080,10 @@
       steps: ["Streifen in abgestuften Längen schneiden.", "Die Streifen mit einem gemeinsamen Klebestreifen links übereinanderkleben.", "Jeden Streifen am Ende beschriften."],
       tip: "Der kürzeste Streifen kommt nach unten, so sind alle Beschriftungen sichtbar."
     },
-    leporello: {
-      what: "Ein Leporello ist ein Streifen, der im Zickzack gefaltet wird und sich wie ein Faltbuch aufklappen lässt.",
-      steps: ["Langen Streifen in gleich große Seiten einteilen.", "Abwechselnd nach vorne und hinten falten.", "Die erste Seite auf das Lapbook kleben."],
-      tip: "Gut geeignet für Abläufe und Zeitleisten."
-    },
     foldcross: {
       what: "Das Faltkreuz hat vier Klappen, die über der Mitte zusammentreffen und wie ein Briefumschlag schließen.",
       steps: ["Ein Quadrat ausschneiden und in neun gleiche Felder einteilen.", "Die vier Eckfelder wegschneiden, sodass ein Kreuz entsteht.", "Die Arme zur Mitte falten und die Mitte aufkleben."],
       tip: "Innen steht der Text, außen kann ein Titel auf die Klappen."
-    },
-    foldsheet: {
-      what: "Das Faltblatt wird wie ein Brief gefaltet (Wickelfalz) oder als Zickzack mit mehreren Feldern.",
-      steps: ["Blatt in gleich große Felder einteilen.", "Bei drei Feldern die Außenfelder nach innen falten, sonst im Zickzack falten.", "Auf das Lapbook kleben und beschriften."],
-      tip: "Die Außenseiten kannst du als Deckblatt gestalten."
     },
     hexfold: {
       what: "Das Falt-Sechseck besteht aus zwei Hälften, die sich wie ein Buch öffnen und eine verborgene Fläche zeigen.",
@@ -1189,9 +1149,9 @@
 
     const selectedIndex = project.elements.indexOf(item);
     const primaryLabels = {
-      accordion: "Erstes Feld", wheel: "Text in der Mitte", flower: "Text in der Mitte",
+      foldstrip: "Titel", wheel: "Text in der Mitte", flower: "Text in der Mitte",
       pocket: "Beschriftung der Tasche", fan1: "Titel", fan2: "Titel",
-      leporello: "Titel", foldcross: "Text in der Mitte", foldsheet: "Titel",
+      foldcross: "Text in der Mitte",
       hexfold: "Text auf der Oberseite",
       flipflap: "Text auf der Rückseite", foldheart: "Text in der Mitte"
     };
@@ -1204,6 +1164,10 @@
 
     if (secondaryLabels[item.type]) {
       html += fieldMarkup(secondaryLabels[item.type], "element-secondary", item.secondary, { kind: "textarea", maxLength: 500 });
+    }
+
+    if (item.type === "foldstrip") {
+      html += '<label class="field"><span class="field-label">Aufklappen</span><select id="strip-dir"><option value="vertical"' + (item.dir !== "horizontal" ? ' selected' : '') + '>Vertikal (nach unten)</option><option value="horizontal"' + (item.dir === "horizontal" ? ' selected' : '') + '>Horizontal (zur Seite)</option></select></label>';
     }
 
     if (item.type === "booklet") {
@@ -1308,6 +1272,22 @@
       document.getElementById("shape-points-value").textContent = String(item.points);
       renderStage();
       persist();
+    });
+
+    const dirSelect = document.getElementById("strip-dir");
+    if (dirSelect) dirSelect.addEventListener("change", function () {
+      const next = dirSelect.value === "horizontal" ? "horizontal" : "vertical";
+      if (next === item.dir) return;
+      item.dir = next;
+      // Swap width and height so the strip keeps its proportions.
+      const width = item.w;
+      item.w = clamp(item.h, 45, 600);
+      item.h = clamp(width, 40, 500);
+      item.x = clamp(item.x, 0, 1000 - item.w);
+      item.y = clamp(item.y, 0, 700 - item.h);
+      renderStage();
+      renderInspector();
+      persist(true);
     });
 
     const spineSelect = document.getElementById("booklet-spine");
