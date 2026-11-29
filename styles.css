@@ -729,3 +729,10 @@ kbd { padding: 2px 5px; border: 1px solid #e4e0e9; border-radius: 4px; backgroun
 
 .brand-text { display: flex; flex-direction: column; gap: 2px; }
 .app-version { font-family: var(--font-mono); color: var(--muted); font-size: 10px; font-weight: 500; letter-spacing: 0; font-variant-numeric: tabular-nums; }
+
+/* UI chrome uses the mono font. Canvas (.workspace paper) and templates keep their own fonts. */
+.topbar, .tools-panel, .inspector-panel, .workspace-toolbar, .workspace-footer,
+.toast, .pocket-modal-head, .pocket-modal-count, .pocket-modal-nav, .pocket-modal-close,
+.info-dialog .pocket-modal-head, .info-body {
+  font-family: var(--font-mono);
+}
