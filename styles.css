@@ -600,8 +600,9 @@ kbd { padding: 2px 5px; border: 1px solid #e4e0e9; border-radius: 4px; backgroun
   line-height: 1.05;
   text-align: center;
   pointer-events: none;
+  transition: transform .45s ease;
 }
-.wheel-hub { z-index: 2; }
+.wheel-hub { z-index: 2; transform: rotate(calc(var(--spin, 0deg) * -1)); transition: transform .45s ease; }
 /* Hinged flaps (flower, fold cross, fold heart): open = flat, closed = folded over the center.
    --hinge is the hinge line's distance below the flap's middle, so the base rotation keeps its own pivot. */
 .fold-flap {

@@ -622,6 +622,7 @@
       disc.className = "wheel-disc";
       disc.style.transform = "rotate(" + item.rotation + "deg)";
       disc.dataset.spin = String(item.rotation);
+      disc.style.setProperty("--spin", item.rotation + "deg");
       disc.style.background = "conic-gradient(" + gradientStops.join(", ") + ")";
       labels.forEach(function (label, index) {
         const angle = (-90 + (index + 0.5) * anglePerPart) * Math.PI / 180;
@@ -632,7 +633,8 @@
         sector.style.top = (50 + 29 * Math.sin(angle)) + "%";
         sector.style.width = Math.max(11, Math.min(42, 150 / count - 1)) + "%";
         sector.style.fontSize = Math.max(0.52, 0.76 - count * 0.02) + "em";
-        sector.style.transform = "translate(-50%, -50%)";
+        // Counter-rotate against the disc so the visible text always stays upright.
+        sector.style.transform = "translate(-50%, -50%) rotate(calc(var(--spin, 0deg) * -1))";
         sector.style.color = item.color;
         disc.append(sector);
       });
@@ -1589,6 +1591,7 @@
         const spin = (Number(disc.dataset.spin) || 0) + step;
         disc.dataset.spin = String(spin);
         disc.style.transform = "rotate(" + spin + "deg)";
+        disc.style.setProperty("--spin", spin + "deg");
         item.rotation = spin % 360;
       } else {
         item.rotation = (item.rotation + step) % 360;
