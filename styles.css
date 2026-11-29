@@ -113,7 +113,6 @@ button { cursor: pointer; }
 .art-roundrect { width: 40px; height: 28px; border-radius: 10px; }
 .art-hexagon { width: 37px; height: 32px; clip-path: polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%); }
 .art-banner { width: 43px; height: 23px; border-radius: 2px; background: #f2c9db; color: #985c7a; border-color: #eab4cb; font-size: 9px; }
-.art-tab { width: 32px; height: 26px; border-radius: 6px 6px 2px 2px; font-size: 8px; }
 .tip-card { display: flex; gap: 9px; margin-top: 26px; padding: 12px 10px; border: 1px solid #eee7fa; border-radius: 10px; background: var(--surface-hover); }
 .tip-icon { color: #8c6bd0; font-size: 17px; }
 .tip-card strong { display: block; color: #665487; font-size: 10px; margin-bottom: 4px; }
@@ -154,11 +153,6 @@ button { cursor: pointer; }
 .type-roundrect { border-radius: 22px; background: #d9e7f7; border: 1.5px solid var(--shade, #a9bdd9); }
 .shape-outline { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .shape-text { position: absolute; display: flex; align-items: center; justify-content: center; overflow: hidden; overflow-wrap: anywhere; white-space: pre-wrap; text-align: center; }
-.type-tab { background: transparent; }
-.tab-face { position: absolute; z-index: 2; left: 0; right: 0; top: 0; height: 72%; display: grid; place-items: center; border: 1.5px solid #49444d; border-radius: 10px 10px 2px 2px; font-weight: 750; letter-spacing: .03em; cursor: pointer; transition: transform .28s ease, box-shadow .2s ease; }
-.tab-glue { position: absolute; z-index: 1; left: 6%; right: 6%; top: 64%; bottom: 0; border: 1.5px dashed #655d70; border-top-style: solid; filter: brightness(.92); }
-.type-tab:hover .tab-face { transform: translateY(-4%); }
-.type-tab.is-open .tab-face { transform: translateY(-16%); box-shadow: 0 4px 8px #281e322e; }
 .type-flap, .type-booklet, .type-accordion, .type-pocket, .type-wheel { background: transparent; }
 .type-booklet { perspective: 900px; }
 .booklet-leaf { position: absolute; inset: 0; transform-origin: left center; transform-style: preserve-3d; transition: transform .6s ease, z-index 0s .3s; }

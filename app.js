@@ -34,7 +34,6 @@
     booklet: { type: "booklet", w: 155, h: 180, text: "Mini-Buch", secondary: "Innenseite des Deckels|Seite 1|Seite 2|Seite 3", bg: "#d9cdf2", color: "#5f4b87" },
     pocket: { type: "pocket", w: 190, h: 150, text: "Wissens-Tasche", secondary: "Karte 1", bg: "#e6dafa", color: "#62517f" },
     wheel: { type: "wheel", w: 200, h: 200, text: "Drehen", secondary: "Thema 1|Thema 2|Thema 3|Thema 4", bg: "#e7dcf8", color: "#7055a4" },
-    tab: { type: "tab", w: 125, h: 48, text: "KAPITEL 1", secondary: "", bg: "#d8ccf4", color: "#65518d" },
     note: { type: "note", w: 180, h: 120, text: "Schreibe hier deine Notiz.", secondary: "", bg: "#fff3cf", color: "#725a32" },
     circle: { type: "circle", w: 125, h: 125, text: "Kreis", secondary: "", bg: "#e9defa", color: "#594b72" },
     triangle: { type: "triangle", w: 145, h: 130, text: "Dreieck", secondary: "", bg: "#f5d9e5", color: "#87566f" },
@@ -281,7 +280,7 @@
   function typeName(type) {
     const names = {
       flap: "Klappe", accordion: "Akkordeon", booklet: "Mini-Buch", pocket: "Tasche",
-      wheel: "Drehscheibe", tab: "Reiter", note: "Notizkarte", circle: "Kreis",
+      wheel: "Drehscheibe", note: "Notizkarte", circle: "Kreis",
       triangle: "Dreieck", star: "Stern", hexagon: "Vieleck", banner: "Banner", heart: "Herz", roundrect: "Rechteck",
       flower: "Blume", fan1: "Fächer 1", fan2: "Fächer 2",
       leporello: "Leporello", foldcross: "Faltkreuz", foldsheet: "Faltblatt", hexfold: "Falt-Sechseck",
@@ -942,7 +941,7 @@
     node.style.zIndex = String(3 + project.elements.indexOf(item));
     node.style.color = item.color;
 
-    if (catalogTypes.has(item.type) || outlineShapes.has(item.type) || ["flap", "booklet", "accordion", "tab"].includes(item.type)) {
+    if (catalogTypes.has(item.type) || outlineShapes.has(item.type) || ["flap", "booklet", "accordion"].includes(item.type)) {
       node.style.background = "transparent";
     } else {
       node.style.backgroundColor = item.bg;
@@ -987,16 +986,6 @@
       node.append(panels, makeToggle(item, item.open ? "Akkordeon schließen" : "Akkordeon auffalten"));
     } else if (item.type === "booklet") {
       renderBooklet(item, node);
-    } else if (item.type === "tab") {
-      // Index tab: the printed tab sticks out of the page, the glue strip is fixed behind it.
-      const glue = document.createElement("div");
-      glue.className = "tab-glue";
-      glue.style.backgroundColor = item.bg;
-      const face = makeLabel(item.text, "tab-face");
-      face.dataset.tap = "toggle";
-      face.style.backgroundColor = item.bg;
-      face.style.color = item.color;
-      node.append(glue, face);
     } else if (outlineShapes.has(item.type)) {
       node.append.apply(node, makeShape(item));
     } else {
@@ -1006,7 +995,7 @@
         node.style.setProperty("--fold", shadeColor(item.bg, 0.08));
       }
     }
-    if (!catalogTypes.has(item.type) && !outlineShapes.has(item.type) && item.type !== "flap" && item.type !== "accordion" && item.type !== "booklet" && item.type !== "tab") {
+    if (!catalogTypes.has(item.type) && !outlineShapes.has(item.type) && item.type !== "flap" && item.type !== "accordion" && item.type !== "booklet") {
       node.style.backgroundColor = item.bg;
     }
     // Hover hint on everything that reacts to a click.
@@ -1105,11 +1094,6 @@
       what: "Die Drehscheibe zeigt durch ein Fenster immer nur einen Abschnitt, den man durch Drehen wechselt.",
       steps: ["Zwei gleich große Kreise ausschneiden.", "Den oberen Kreis mit einem Fenster in Segmentgröße versehen (ein Viertel bei 4 Teilen).", "Beide in der Mitte mit einer Musterbeutelklammer verbinden und den unteren Kreis in Segmente einteilen."],
       tip: "Die Beschriftung steht im unteren Kreis jeweils in der Mitte jedes Segments."
-    },
-    tab: {
-      what: "Ein Reiter ist ein kleiner Streifen, der aus dem Lapbook herausragt und Kapitel markiert.",
-      steps: ["Streifen mit abgerundeter Oberkante ausschneiden.", "Unten eine Klebelasche falten und auf die Rückseite des Lapbooks kleben.", "Den überstehenden Teil beschriften."],
-      tip: "Mehrere Reiter in unterschiedlichen Höhen kleben, damit alle sichtbar bleiben."
     },
     flower: {
       what: "Die Blume hat ein Mittelteil und Blütenblätter, die über der Mitte zusammengeklappt werden.",
@@ -1794,6 +1778,8 @@
         if (!parsed || !Array.isArray(parsed.elements)) throw new Error("Ungültige Lapbook-Datei");
         if (parsed.elements.length > MAX_ELEMENTS) throw new Error("Die Datei enthält mehr als " + MAX_ELEMENTS + " Elemente.");
         const next = { title: String(parsed.title || "Importiertes Lapbook").slice(0, 60), paper: parsed.paper, guides: parsed.guides !== false, elements: parsed.elements, selectedId: null };
+        // Drop the removed "tab" element type instead of rejecting the whole file.
+        next.elements = next.elements.filter(function (item) { return !(item && item.type === "tab"); });
         const valid = next.elements.every(function (item) { return item && typeof item === "object" && Object.hasOwn(templates, migrateType(item.type)); });
         if (!valid) throw new Error("Die Datei enthält unbekannte Elemente.");
 
