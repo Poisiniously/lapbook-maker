@@ -398,8 +398,8 @@
     if (item.type === "heart") shape.setAttribute("d", HEART_PATH);
     else shape.setAttribute("points", shapePoints(item).map(function (point) { return point[0].toFixed(2) + "," + point[1].toFixed(2); }).join(" "));
     shape.setAttribute("fill", item.bg);
-    shape.setAttribute("stroke", "#49444d");
-    shape.setAttribute("stroke-width", "2");
+    shape.setAttribute("stroke", "#7a7385");
+    shape.setAttribute("stroke-width", "1.25");
     shape.setAttribute("stroke-linejoin", "round");
     shape.setAttribute("vector-effect", "non-scaling-stroke");
     svg.append(shape);

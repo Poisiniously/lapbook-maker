@@ -1,7 +1,7 @@
 :root {
-  --outline: #49444d;
-  --outline-w: 2px;
-  --outline-thin: 1px;
+  --outline: #7a7385;
+  --outline-w: 1.25px;
+  --outline-thin: .75px;
   color-scheme: light;
   --ink: #29243a;
   --muted: #898397;
