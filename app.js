@@ -78,6 +78,9 @@
   };
   const minPartCounts = { flower: 3, wheel: 2, pocket: 1, fan1: 2, fan2: 2, foldstrip: 2, foldcross: 2, flipflap: 2, foldheart: 2, booklet: 2 };
 
+  // Raw text of the last save or load in this tab; used to detect changes from other tabs.
+  let lastStored = null;
+
   let project = loadProject();
   let pocketView = null; // { id, index, returnFocus } while the card popup is open
   let zoom = 1;
@@ -187,9 +190,14 @@
     };
   }
 
+  function readStored() {
+    try { return localStorage.getItem(STORAGE_KEY); } catch (error) { return null; }
+  }
+
   function loadProject() {
     try {
       const stored = localStorage.getItem(STORAGE_KEY);
+      lastStored = stored;
       if (!stored) return cloneData(defaults);
       const parsed = JSON.parse(stored);
       if (!parsed || !Array.isArray(parsed.elements)) return cloneData(defaults);
@@ -280,8 +288,16 @@
     const state = projectSnapshot();
     trackHistory(state, forceStep === true);
     updateHistoryButtons();
+    // Another tab saved in the meantime: keep the work in memory and ask instead of overwriting.
+    const current = readStored();
+    if (current !== lastStored) {
+      saveState.innerHTML = '<span class="save-dot" style="background:#d59c52"></span> Nicht gespeichert';
+      showSyncBanner();
+      return;
+    }
     try {
       localStorage.setItem(STORAGE_KEY, state);
+      lastStored = state;
       saveState.innerHTML = '<span class="save-dot"></span> Lokal gespeichert';
     } catch (error) {
       saveState.innerHTML = '<span class="save-dot" style="background:#d59c52"></span> Speicher voll';
@@ -289,6 +305,31 @@
       showToast("Speichern nicht möglich – exportiere dein Lapbook als Datei.");
     }
   }
+
+  const syncBanner = document.getElementById("sync-banner");
+
+  function showSyncBanner() {
+    if (syncBanner) syncBanner.hidden = false;
+  }
+
+  if (syncBanner) {
+    document.getElementById("sync-reload").addEventListener("click", function () {
+      // Load the other tab's version from storage.
+      location.reload();
+    });
+    document.getElementById("sync-overwrite").addEventListener("click", function () {
+      // Accept the other tab's version as the base and save this tab's work on top of it.
+      lastStored = readStored();
+      syncBanner.hidden = true;
+      persist();
+    });
+  }
+
+  // Changes from other tabs arrive as storage events; show the banner right away.
+  window.addEventListener("storage", function (event) {
+    if (event.key !== STORAGE_KEY || event.newValue === lastStored) return;
+    showSyncBanner();
+  });
 
   function showToast(message) {
     toast.textContent = message;
