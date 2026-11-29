@@ -1943,8 +1943,7 @@
     fetch("https://api.github.com/repos/Poisiniously/lapbook-maker/commits/main", { headers: { Accept: "application/vnd.github+json" } })
       .then(function (response) { if (!response.ok) throw new Error(String(response.status)); return response.json(); })
       .then(function (data) {
-        const date = new Date(data.commit.committer.date).toLocaleDateString("de-DE");
-        node.textContent = "Version " + data.sha.slice(0, 7) + " · " + date;
+        node.textContent = "Version " + data.sha.slice(0, 7);
         node.title = data.commit.message.split("\n")[0];
       })
       .catch(function () { node.textContent = "Version unbekannt"; });
