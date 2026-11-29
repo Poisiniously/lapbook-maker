@@ -1934,4 +1934,19 @@
     syncThemeColor();
     try { localStorage.setItem("lapbook-theme", next); } catch (error) { /* storage unavailable */ }
   });
+
+  // Shows the newest commit on GitHub (the version GitHub Pages serves after a push).
+  // Falls back quietly when offline or rate-limited.
+  (function showVersion() {
+    const node = document.getElementById("app-version");
+    if (!node) return;
+    fetch("https://api.github.com/repos/Poisiniously/lapbook-maker/commits/main", { headers: { Accept: "application/vnd.github+json" } })
+      .then(function (response) { if (!response.ok) throw new Error(String(response.status)); return response.json(); })
+      .then(function (data) {
+        const date = new Date(data.commit.committer.date).toLocaleDateString("de-DE");
+        node.textContent = "Version " + data.sha.slice(0, 7) + " · " + date;
+        node.title = data.commit.message.split("\n")[0];
+      })
+      .catch(function () { node.textContent = "Version unbekannt"; });
+  })();
 })();
