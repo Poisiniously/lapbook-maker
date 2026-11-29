@@ -31,7 +31,7 @@
   const templates = {
     flap: { type: "flap", w: 190, h: 150, text: "Hier öffnen", secondary: "Deine geheime Info steht hier.", bg: "#e7dafa", color: "#63517e" },
     accordion: { type: "accordion", w: 255, h: 105, text: "Teil 1", secondary: "Teil 2|Teil 3", bg: "#e8def8", color: "#63517f" },
-    booklet: { type: "booklet", w: 155, h: 180, text: "Mini-Buch", secondary: "Dein Wissen auf mehreren Seiten.", bg: "#d9cdf2", color: "#5f4b87" },
+    booklet: { type: "booklet", w: 155, h: 180, text: "Mini-Buch", secondary: "Innenseite des Deckels|Seite 1|Seite 2|Seite 3", bg: "#d9cdf2", color: "#5f4b87" },
     pocket: { type: "pocket", w: 190, h: 150, text: "Wissens-Tasche", secondary: "Karte 1", bg: "#e6dafa", color: "#62517f" },
     wheel: { type: "wheel", w: 200, h: 200, text: "Drehen", secondary: "Thema 1|Thema 2|Thema 3|Thema 4", bg: "#e7dcf8", color: "#7055a4" },
     tab: { type: "tab", w: 125, h: 48, text: "KAPITEL 1", secondary: "", bg: "#d8ccf4", color: "#65518d" },
@@ -61,9 +61,9 @@
   const multiPartCounts = {
     accordion: 2, wheel: 4, flower: 5, pocket: 1,
     fan1: 4, fan2: 4, leporello: 4, foldcross: 4, foldsheet: 3,
-    hexfold: 2, flipflap: 5, foldheart: 4
+    hexfold: 2, flipflap: 5, foldheart: 4, booklet: 4
   };
-  const minPartCounts = { flower: 3, wheel: 2, pocket: 1, fan1: 2, fan2: 2, leporello: 2, foldcross: 2, foldsheet: 2, flipflap: 2, foldheart: 2 };
+  const minPartCounts = { flower: 3, wheel: 2, pocket: 1, fan1: 2, fan2: 2, leporello: 2, foldcross: 2, foldsheet: 2, flipflap: 2, foldheart: 2, booklet: 2 };
 
   let project = loadProject();
   let pocketView = null; // { id, index, returnFocus } while the card popup is open
@@ -77,7 +77,13 @@
   }
 
   function maxPartsFor(type) {
+    if (type === "booklet") return 7;
     return type === "pocket" ? 10 : MAX_PARTS;
+  }
+
+  // Leaves that can turn: the cover plus one leaf per two inside pages after the cover inside.
+  function bookletLeafCount(partCount) {
+    return 1 + Math.ceil((partCount - 1) / 2);
   }
 
   function uid() {
@@ -107,6 +113,13 @@
       if (!parts.length) parts = legacyParts.slice();
     }
 
+    if (item.type === "booklet" && parts) {
+      while (parts.length < 2) parts.push("Seite " + parts.length);
+    }
+    const spine = item.spine === "top" ? "top" : "left";
+    const leafTotal = item.type === "booklet" && parts ? bookletLeafCount(parts.length) : 0;
+    const page = item.type === "booklet" ? clamp(Math.round(Number(item.page)) || (item.open ? 1 : 0), 0, leafTotal) : 0;
+
     const centerSidesAuto = item.centerSidesAuto !== false;
     const requestedSides = Number(item.centerSides);
     const defaultSides = item.type === "flower" && parts && parts.length ? parts.length : 5;
@@ -132,7 +145,9 @@
       points: pointRanges[item.type] ? clamp(Math.round(Number(item.points)) || base.points, pointRanges[item.type][0], pointRanges[item.type][1]) : undefined,
       bg: /^#[0-9a-f]{6}$/i.test(item.bg) ? item.bg : base.bg,
       color: /^#[0-9a-f]{6}$/i.test(item.color) ? item.color : base.color,
-      open: Boolean(item.open),
+      open: item.type === "booklet" ? page > 0 : Boolean(item.open),
+      spine: item.type === "booklet" ? spine : undefined,
+      page: item.type === "booklet" ? page : undefined,
       openPanels: Array.isArray(item.openPanels)
         ? item.openPanels.filter(function (index) { return Number.isInteger(index) && index >= 0 && index < MAX_PARTS; })
         : []
@@ -428,7 +443,7 @@
       pocket: "Karte", fan1: "Fächerblatt", fan2: "Fächerteil",
       leporello: "Seite", foldcross: "Klappe", foldsheet: "Feld",
       hexfold: "Innenseite",
-      flipflap: "Klappe", foldheart: "Herzblatt"
+      flipflap: "Klappe", foldheart: "Herzblatt", booklet: "Seite"
     };
     const partName = partNames[item.type] || "Teil";
     let html = '<div class="parts-editor"><div class="parts-editor-heading"><strong>Einzelne Felder</strong><span>' + parts.length + ' / ' + maxParts + '</span></div>';
@@ -439,6 +454,7 @@
     });
     html += '<button type="button" class="part-add" data-part-add' + (parts.length >= maxParts ? ' disabled' : '') + '>＋ Teil hinzufügen</button>';
     html += '<p class="field-help">Jeder Teil hat ein eigenes Textfeld. Du kannst bis zu ' + maxParts + ' Teile verwenden.</p>';
+    if (item.type === "booklet") html += '<p class="field-help">Seite 1 ist die Innenseite des Deckels (links beim Öffnen), Seite 2 liegt rechts daneben usw.</p>';
     if (item.type === "flipflap") html += '<p class="field-help">Erste Zeile = Vorderseite der Klappe. Weitere Zeilen = Text, der unter der Klappe steht.</p>';
     html += '</div>';
     return html;
@@ -524,6 +540,40 @@
     });
     layout.append(makeToggle(item, toggleLabel));
     addConstructionGuide(layout, "guide-cut concertina-cut " + prefix + "-cut");
+  }
+
+  // Real mini book: leaf 0 is the cover, every later leaf carries two inside pages.
+  function renderBooklet(item, node) {
+    const parts = getPanelTexts(item, 2);
+    const total = bookletLeafCount(parts.length);
+    const page = clamp(item.page || 0, 0, total);
+    node.classList.add("spine-" + (item.spine === "top" ? "top" : "left"));
+    node.dataset.page = String(page);
+    const base = makeLabel("", "booklet-page booklet-base");
+    base.style.backgroundColor = shadeColor(item.bg, 0.05);
+    base.dataset.tap = "next";
+    node.append(base);
+    for (let index = 0; index < total; index += 1) {
+      const leaf = document.createElement("div");
+      leaf.className = "booklet-leaf" + (index < page ? " is-turned" : "");
+      leaf.style.zIndex = String(index < page ? 10 + index : 10 + total - index);
+      const front = index === 0 ? makeLabel(item.text, "booklet-page booklet-front booklet-cover-face") : makeLabel(parts[2 * index - 1] || "", "booklet-page booklet-front");
+      const back = makeLabel(parts[2 * index] || "", "booklet-page booklet-rear" + (index === 0 ? " booklet-cover-face" : ""));
+      front.dataset.tap = "next";
+      back.dataset.tap = "prev";
+      if (index === 0) {
+        front.style.backgroundColor = item.bg;
+        back.style.backgroundColor = shadeColor(item.bg, 0.05);
+      }
+      front.style.color = item.color;
+      back.style.color = item.color;
+      leaf.append(front, back);
+      node.append(leaf);
+    }
+    const glue = document.createElement("span");
+    glue.className = "construction-guide guide-fold booklet-glue";
+    glue.setAttribute("aria-hidden", "true");
+    node.append(glue, makeToggle(item, page > 0 ? "Zurückblättern" : "Buch öffnen"));
   }
 
   function renderCatalogElement(item, node) {
@@ -936,21 +986,7 @@
       });
       node.append(panels, makeToggle(item, item.open ? "Akkordeon schließen" : "Akkordeon auffalten"));
     } else if (item.type === "booklet") {
-      const inside = makeLabel(item.secondary, "booklet-inside");
-      // The cover swings open around the left edge; its back shows the inside of the cover.
-      const cover = document.createElement("div");
-      cover.className = "booklet-cover";
-      const coverFace = makeLabel(item.text, "booklet-face");
-      const coverBack = document.createElement("div");
-      coverBack.className = "booklet-back";
-      coverFace.dataset.tap = "toggle";
-      coverBack.dataset.tap = "toggle";
-      inside.style.color = item.color;
-      coverFace.style.backgroundColor = item.bg;
-      coverFace.style.color = item.color;
-      coverBack.style.backgroundColor = item.bg;
-      cover.append(coverFace, coverBack);
-      node.append(inside, cover, makeToggle(item, item.open ? "Buch schließen" : "Buch öffnen"));
+      renderBooklet(item, node);
     } else if (item.type === "tab") {
       // Index tab: the printed tab sticks out of the page, the glue strip is fixed behind it.
       const glue = document.createElement("div");
@@ -974,8 +1010,8 @@
       node.style.backgroundColor = item.bg;
     }
     // Hover hint on everything that reacts to a click.
-    node.querySelectorAll("[data-tap='toggle'], [data-action='panel-toggle']").forEach(function (target) {
-      if (!target.title) target.title = item.type === "pocket" ? "Klicken, um die Karten anzusehen" : "Klicken zum Auf- und Zuklappen";
+    node.querySelectorAll("[data-tap], [data-action='panel-toggle']").forEach(function (target) {
+      if (!target.title) target.title = item.type === "booklet" ? (target.dataset.tap === "prev" ? "Klicken zum Zurückblättern" : "Klicken zum Umblättern") : item.type === "pocket" ? "Klicken, um die Karten anzusehen" : "Klicken zum Auf- und Zuklappen";
     });
     if (project.selectedId === item.id) node.classList.add("selected");
     return node;
@@ -1056,9 +1092,9 @@
       tip: "Mit Falzbein oder Lineal falzen, dann liegen die Felder sauber aufeinander."
     },
     booklet: {
-      what: "Das Mini-Buch ist ein kleines Heft mit Deckel, das sich wie ein Buch öffnen lässt.",
-      steps: ["Ein Blatt in der Mitte falten, sodass ein Deckel entsteht.", "Die Rückseite des Hefts auf das Lapbook kleben.", "Innen die Inhalte aufschreiben, auf den Deckel den Titel."],
-      tip: "Für mehr Seiten mehrere Blätter ineinanderlegen und in der Falz heften."
+      what: "Das Mini-Buch ist ein kleines Heft: Der Deckel und jedes Blatt lassen sich umblättern, sodass links und rechts je eine Seite sichtbar ist.",
+      steps: ["Mehrere Blätter in der Mitte falten und ineinanderlegen (ein Blatt = 4 Seiten), die Falz ist der Buchrücken.", "Entlang der gestrichelten Linie den Rücken des Hefts nur an der Rückseite mit Kleber auf das Lapbook kleben.", "Auf den Deckel den Titel schreiben, innen jede Seite beschriften."],
+      tip: "Klebe das Buch mit dem Rücken nach oben, dann blätterst du wie bei einem Notizblock."
     },
     pocket: {
       what: "Die Tasche nimmt Kärtchen auf, die man herausziehen und wieder zurückstecken kann.",
@@ -1176,8 +1212,7 @@
       flipflap: "Text auf der Rückseite", foldheart: "Text in der Mitte"
     };
     const secondaryLabels = {
-      flap: "Text auf der Innenseite",
-      booklet: "Inhalt im Mini-Buch"
+      flap: "Text auf der Innenseite"
     };
 
     let html = '<section class="inspector-group"><div class="group-heading"><h3>Inhalt</h3><span class="element-kind">' + typeName(item.type) + '</span>' + (templateInfo[item.type] ? '<button type="button" class="info-button" data-info-type="' + item.type + '" aria-label="Info und Bastelanleitung" title="Info und Bastelanleitung">ⓘ</button>' : '') + '</div>';
@@ -1185,6 +1220,10 @@
 
     if (secondaryLabels[item.type]) {
       html += fieldMarkup(secondaryLabels[item.type], "element-secondary", item.secondary, { kind: "textarea", maxLength: 500 });
+    }
+
+    if (item.type === "booklet") {
+      html += '<label class="field"><span class="field-label">Buchrücken</span><select id="booklet-spine"><option value="left"' + (item.spine !== "top" ? ' selected' : '') + '>Links (Buch)</option><option value="top"' + (item.spine === "top" ? ' selected' : '') + '>Oben (Notizblock)</option></select></label>';
     }
 
     if (pointRanges[item.type]) {
@@ -1285,6 +1324,13 @@
       document.getElementById("shape-points-value").textContent = String(item.points);
       renderStage();
       persist();
+    });
+
+    const spineSelect = document.getElementById("booklet-spine");
+    if (spineSelect) spineSelect.addEventListener("change", function () {
+      item.spine = spineSelect.value === "top" ? "top" : "left";
+      renderStage();
+      persist(true);
     });
 
     const centerAuto = document.getElementById("flower-center-auto");
@@ -1500,7 +1546,8 @@
       startY: event.clientY,
       moved: false,
       // A tap (no movement) on a flap face opens or closes the element.
-      tapToggle: Boolean(event.target.closest("[data-tap='toggle']"))
+      tapToggle: Boolean(event.target.closest("[data-tap]")),
+      tapDirection: (event.target.closest("[data-tap]") || { dataset: {} }).dataset.tap
     };
     itemNode.setPointerCapture(event.pointerId);
     event.preventDefault();
@@ -1534,14 +1581,42 @@
     drag = null;
     if (!finished.moved && finished.tapToggle && event && event.type === "pointerup") {
       const tapped = project.elements.find(function (entry) { return entry.id === finished.id; });
-      if (tapped) toggleItem(tapped);
+      if (tapped) toggleItem(tapped, finished.tapDirection);
       return;
     }
     persist(true);
   }
 
+  // Turns one leaf forward or back; the toggle button turns forward, or back from the last page.
+  function turnBooklet(item, node, direction) {
+    const total = bookletLeafCount(getPanelTexts(item, 2).length);
+    const current = clamp(item.page || 0, 0, total);
+    let next = direction === "prev" ? current - 1 : current + 1;
+    if (!direction && current >= total) next = 0;
+    next = clamp(next, 0, total);
+    if (next === current) return;
+    item.page = next;
+    item.open = next > 0;
+    if (!node) {
+      renderStage();
+    } else {
+      node.dataset.page = String(next);
+      node.querySelectorAll(".booklet-leaf").forEach(function (leaf, index) {
+        leaf.classList.toggle("is-turned", index < next);
+        leaf.style.zIndex = String(index < next ? 10 + index : 10 + total - index);
+      });
+      const button = node.querySelector(".fold-toggle");
+      if (button) {
+        button.textContent = next > 0 ? "↶" : "↗";
+        button.title = next > 0 ? "Zurückblättern" : "Buch öffnen";
+        button.setAttribute("aria-label", button.title);
+      }
+    }
+    persist(true);
+  }
+
   // Opens or closes an element in place, so the CSS transition can play.
-  function toggleItem(item) {
+  function toggleItem(item, direction) {
     const node = stageElements.querySelector('[data-id="' + item.id + '"]');
     if (item.type === "wheel") {
       const step = 360 / Math.max(2, getPanelTexts(item).length);
@@ -1556,6 +1631,10 @@
         renderStage();
       }
       persist();
+      return;
+    }
+    if (item.type === "booklet") {
+      turnBooklet(item, node, direction);
       return;
     }
     if (foldFlapTypes.has(item.type)) {

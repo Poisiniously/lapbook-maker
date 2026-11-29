@@ -160,6 +160,21 @@ button { cursor: pointer; }
 .type-tab:hover .tab-face { transform: translateY(-4%); }
 .type-tab.is-open .tab-face { transform: translateY(-16%); box-shadow: 0 4px 8px #281e322e; }
 .type-flap, .type-booklet, .type-accordion, .type-pocket, .type-wheel { background: transparent; }
+.type-booklet { perspective: 900px; }
+.booklet-leaf { position: absolute; inset: 0; transform-origin: left center; transform-style: preserve-3d; transition: transform .6s ease, z-index 0s .3s; }
+.booklet-leaf.is-turned { transform: rotateY(-176deg); }
+.booklet-page { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 8px; border: 1px solid #dac9b5; background: #fff9ec; color: #77664e; backface-visibility: hidden; cursor: pointer; overflow-wrap: anywhere; }
+.booklet-cover-face { border-color: #bba9df; }
+.booklet-front { box-shadow: inset 7px 0 7px -5px #3a2b5c40; }
+.booklet-rear { transform: rotateY(180deg); box-shadow: inset -7px 0 7px -5px #3a2b5c30; }
+.booklet-base { box-shadow: inset 7px 0 7px -5px #3a2b5c30; }
+.booklet-glue { z-index: 60; top: 0; bottom: 0; left: 14px; border-left-width: 1.5px; }
+.spine-top .booklet-leaf { transform-origin: center top; }
+.spine-top .booklet-leaf.is-turned { transform: rotateX(176deg); }
+.spine-top .booklet-front { box-shadow: inset 0 7px 7px -5px #3a2b5c40; }
+.spine-top .booklet-rear { transform: rotateX(180deg); box-shadow: inset 0 -7px 7px -5px #3a2b5c30; }
+.spine-top .booklet-base { box-shadow: inset 0 7px 7px -5px #3a2b5c30; }
+.spine-top .booklet-glue { top: 14px; bottom: auto; left: 0; right: 0; border-left-width: 0; border-top-width: 1.5px; }
 .fold-toggle { position: absolute; z-index: 4; right: 5px; bottom: 5px; width: 23px; height: 23px; display: grid; place-items: center; padding: 0; border: 1px solid #5e4a7c38; border-radius: 50%; background: #ffffffe6; color: #7459a9; font-size: 14px; box-shadow: 0 2px 5px #3226461f; cursor: pointer; }
 .fold-toggle:hover { background: white; transform: scale(1.06); }
 .flap-body { position: absolute; inset: 0; perspective: 700px; }
@@ -176,13 +191,6 @@ button { cursor: pointer; }
 .accordion-panel:nth-child(2) { background: #f4e2eb; border-color: #e3c6d5; }
 .accordion-panel:nth-child(3) { background: #e1eee5; border-color: #c7dfcf; }
 /* Mini book: the cover swings open around the left edge; its back is the inside of the cover. */
-.type-booklet { perspective: 900px; }
-.booklet-cover { position: absolute; inset: 0; transform-origin: left center; transform-style: preserve-3d; transition: transform .6s ease; z-index: 2; }
-.booklet-face, .booklet-back { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 8px; border: 1px solid #bba9df; backface-visibility: hidden; cursor: pointer; overflow-wrap: anywhere; }
-.booklet-face { color: #5f4b87; box-shadow: inset 7px 0 7px -5px #3a2b5c40; }
-.booklet-back { transform: rotateY(180deg); background-image: linear-gradient(#ffffff59, #ffffff59); box-shadow: inset -7px 0 7px -5px #3a2b5c30; }
-.booklet-inside { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 8px; border: 1px solid #dac9b5; background: #fff9ec; color: #77664e; }
-.type-booklet.is-open .booklet-cover { transform: rotateY(-176deg); }
 .pocket-card { position: absolute; left: 12%; right: 12%; top: -12%; height: 70%; display: flex; align-items: center; justify-content: center; padding: 7px; background: #fff9e9; border: 1px solid #e1d1ad; color: #77664d; z-index: 1; overflow: hidden; text-align: center; font-size: .85em; }
 .pocket-stack-edge { position: absolute; left: 12%; right: 12%; top: -12%; height: 70%; background: #fff9e9; border: 1px solid #e1d1ad; z-index: 0; transform: translate(calc(var(--layer) * 2px), calc(var(--layer) * -2px)); }
 .pocket-front { position: absolute; left: 0; right: 0; bottom: 0; height: 60%; display: flex; align-items: center; justify-content: center; padding: 8px; background: #e6dafa; border: 1px solid #c6b4e8; color: #62517f; clip-path: polygon(0 0,50% 28%,100% 0,100% 100%,0 100%); z-index: 2; }
