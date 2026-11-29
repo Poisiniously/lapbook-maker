@@ -997,6 +997,18 @@
     return node;
   }
 
+  // Restarts a one-shot CSS animation class; it removes itself when the animation ends.
+  function replayClass(node, className) {
+    if (!node) return;
+    node.classList.remove(className);
+    void node.offsetWidth;
+    node.classList.add(className);
+    node.addEventListener("animationend", function done() {
+      node.classList.remove(className);
+      node.removeEventListener("animationend", done);
+    });
+  }
+
   function renderStage() {
     stageElements.replaceChildren();
     project.elements.forEach(function (item) {
@@ -1389,6 +1401,7 @@
     renderStage();
     renderInspector();
     persist(true);
+    replayClass(stageElements.querySelector('[data-id="' + item.id + '"]'), "pop-in");
     showToast(typeName(type) + " hinzugefügt");
   }
 
@@ -1512,7 +1525,10 @@
   });
 
   document.querySelectorAll("[data-add]").forEach(function (button) {
-    button.addEventListener("click", function () { addElement(button.dataset.add); });
+    button.addEventListener("click", function () {
+      addElement(button.dataset.add);
+      replayClass(button, "is-pulsing");
+    });
   });
 
   stage.addEventListener("pointerdown", function (event) {
@@ -1747,6 +1763,7 @@
     renderStage();
     renderInspector();
     persist(true);
+    replayClass(stage, "paper-new");
     showToast("Neues Lapbook erstellt");
   });
 
