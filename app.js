@@ -640,8 +640,6 @@
       });
       const hub = document.createElement("div");
       hub.className = "wheel-hub";
-      hub.textContent = item.text;
-      hub.style.color = item.color;
       disc.append(hub);
       // Static top disc with a 90° window: the rotating disc shows through it.
       const front = document.createElement("div");
@@ -658,7 +656,12 @@
       front.style.clipPath = "polygon(" + frontPoints.join(", ") + ")";
       const pin = document.createElement("span");
       pin.className = "wheel-pin";
-      layout.append(disc, front, pin, makeToggle(item, "Drehscheibe um 90 Grad drehen"));
+      // Title sits on the static top disc, opposite the window.
+      const title = document.createElement("div");
+      title.className = "wheel-title";
+      title.textContent = item.text;
+      title.style.color = item.color;
+      layout.append(disc, front, title, pin, makeToggle(item, "Drehscheibe um 90 Grad drehen"));
       addConstructionGuide(layout, "guide-fold wheel-pivot");
       addConstructionGuide(layout, "guide-cut guide-circle");
     } else if (item.type === "flower") {
@@ -1151,7 +1154,7 @@
 
     const selectedIndex = project.elements.indexOf(item);
     const primaryLabels = {
-      foldstrip: "Titel", wheel: "Text in der Mitte", flower: "Text in der Mitte",
+      foldstrip: "Titel", wheel: "Titel", flower: "Text in der Mitte",
       pocket: "Beschriftung der Tasche", fan1: "Titel", fan2: "Titel",
       foldcross: "Text in der Mitte",
       hexfold: "Text auf der Oberseite",

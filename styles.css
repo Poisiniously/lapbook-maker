@@ -682,3 +682,5 @@ kbd { padding: 2px 5px; border: 1px solid #e4e0e9; border-radius: 4px; backgroun
 .foldheart-layout:not(.is-open) > .heart-fold { opacity: 0; }
 .icon-button:disabled { opacity: .4; cursor: default; }
 .workspace-footer span { white-space: nowrap; }
+
+.wheel-title { position: absolute; z-index: 3; left: 22%; top: 60%; width: 56%; display: grid; place-items: center; max-height: 28%; overflow: hidden; font-size: .8em; font-weight: 750; line-height: 1.1; text-align: center; overflow-wrap: anywhere; pointer-events: none; }
