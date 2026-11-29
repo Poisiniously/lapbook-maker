@@ -701,4 +701,5 @@ kbd { padding: 2px 5px; border: 1px solid #e4e0e9; border-radius: 4px; backgroun
   .button:active, .tool-card:active, .icon-button:active, .small-action:active { scale: 1; }
 }
 
-.app-version { margin-left: auto; color: var(--muted); font-variant-numeric: tabular-nums; }
+.brand-text { display: flex; flex-direction: column; gap: 2px; }
+.app-version { color: var(--muted); font-size: 10px; font-weight: 500; letter-spacing: 0; font-variant-numeric: tabular-nums; }
