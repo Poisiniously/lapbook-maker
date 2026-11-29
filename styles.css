@@ -630,6 +630,8 @@ kbd { padding: 2px 5px; border: 1px solid #e4e0e9; border-radius: 4px; backgroun
 .flower-layout, .foldcross-layout, .foldheart-layout { overflow: visible; }
 
 .flower-petal { border-radius: 58% 58% 6% 6% / 36% 36% 4% 4%; --hinge: 40%; }
+/* Back side (seen when closed): straight tip outside, rounded edge on the center. */
+.flower-petal .fold-back { border-radius: 6% 6% 58% 58% / 4% 4% 36% 36%; }
 .flower-layout .fold-toggle { right: 2%; bottom: 2%; }
 .flower-center, .flower-center-outline { z-index: 2; }
 
