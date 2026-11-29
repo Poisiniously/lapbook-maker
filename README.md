@@ -14,10 +14,6 @@ A browser-based editor for designing digital lapbooks with interactive flaps, ac
 - Export and import projects as JSON files.
 - Info popup per template with a short craft guide (what it is, how to build it, a tip).
 
-## GitHub Pages
-
-This repository is a static website. In GitHub, open **Settings → Pages**, select the `main` branch and the root folder, and save. GitHub Pages will publish `index.html`.
-
 ## Storage
 
 Projects are saved in the browser on the current device. Use **Exportieren** to keep a portable backup or move a project to another browser.
