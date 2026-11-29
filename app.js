@@ -20,6 +20,11 @@
   // Star spikes / polygon corners per type: [min, max].
   const pointRanges = { star: [4, 12], hexagon: [3, 12] };
 
+  // Deep copy for plain project data. Used instead of structuredClone, which older Safari versions lack.
+  function cloneData(value) {
+    return JSON.parse(JSON.stringify(value));
+  }
+
   const defaults = {
     title: "Mein Lapbook",
     paper: "#fffdf7",
@@ -185,9 +190,9 @@
   function loadProject() {
     try {
       const stored = localStorage.getItem(STORAGE_KEY);
-      if (!stored) return structuredClone(defaults);
+      if (!stored) return cloneData(defaults);
       const parsed = JSON.parse(stored);
-      if (!parsed || !Array.isArray(parsed.elements)) return structuredClone(defaults);
+      if (!parsed || !Array.isArray(parsed.elements)) return cloneData(defaults);
 
       const usedIds = new Set();
       const elements = parsed.elements
@@ -208,7 +213,7 @@
       };
     } catch (error) {
       console.warn("Could not load saved lapbook:", error);
-      return structuredClone(defaults);
+      return cloneData(defaults);
     }
   }
 
@@ -1758,7 +1763,7 @@
   document.getElementById("new-project").addEventListener("click", function () {
     const hasUnsavedWork = project.elements.length > 0 || project.title !== defaults.title || project.paper !== defaults.paper || project.guides !== defaults.guides;
     if (hasUnsavedWork && !window.confirm("Ein neues Lapbook starten? Exportiere dein aktuelles Projekt vorher, wenn du es behalten möchtest.")) return;
-    project = structuredClone(defaults);
+    project = cloneData(defaults);
     projectTitle.value = project.title;
     renderStage();
     renderInspector();
