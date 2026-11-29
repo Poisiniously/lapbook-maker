@@ -1,3 +1,23 @@
+import {
+  defaults,
+  templates,
+  vibrantColors,
+  INK_COLOR,
+  FOLDSTRIP_MAX,
+  pointRanges,
+  catalogTypes,
+  multiPartCounts,
+  minPartCounts,
+  templateInfo
+} from "./js/data.js";
+import {
+  outlineShapes,
+  tintColor,
+  shadeColor,
+  makeShape,
+  polygonClipPath
+} from "./js/shapes.js";
+
 (() => {
   "use strict";
 
@@ -17,66 +37,10 @@
 
   const MAX_PARTS = 12;
 
-  // Star spikes / polygon corners per type: [min, max].
-  const pointRanges = { star: [4, 12], hexagon: [3, 12] };
-
   // Deep copy for plain project data. Used instead of structuredClone, which older Safari versions lack.
   function cloneData(value) {
     return JSON.parse(JSON.stringify(value));
   }
-
-  const defaults = {
-    title: "Mein Lapbook",
-    paper: "#fffdf7",
-    guides: true,
-    elements: [],
-    selectedId: null
-  };
-
-  const templates = {
-    flap: { type: "flap", w: 190, h: 150, text: "Hier öffnen", secondary: "Deine geheime Info steht hier.", bg: "#e7dafa", color: "#63517e" },
-    foldstrip: { type: "foldstrip", w: 200, h: 320, text: "Faltbuch", secondary: "Seite 1|Seite 2|Seite 3|Seite 4", bg: "#e5dafa", color: "#5f4b87", dir: "vertical" },
-    booklet: { type: "booklet", w: 155, h: 180, text: "Mini-Buch", secondary: "Innenseite des Deckels|Seite 1|Seite 2|Seite 3", bg: "#d9cdf2", color: "#5f4b87" },
-    pocket: { type: "pocket", w: 190, h: 150, text: "Wissens-Tasche", secondary: "Karte 1", bg: "#e6dafa", color: "#62517f" },
-    wheel: { type: "wheel", w: 200, h: 200, text: "Drehen", secondary: "Thema 1|Thema 2|Thema 3|Thema 4", bg: "#e7dcf8", color: "#7055a4" },
-    note: { type: "note", w: 180, h: 120, text: "Schreibe hier deine Notiz.", secondary: "", bg: "#fff3cf", color: "#725a32" },
-    circle: { type: "circle", w: 125, h: 125, text: "Kreis", secondary: "", bg: "#e9defa", color: "#594b72" },
-    triangle: { type: "triangle", w: 145, h: 130, text: "Dreieck", secondary: "", bg: "#f5d9e5", color: "#87566f" },
-    star: { type: "star", w: 140, h: 140, text: "Stern", secondary: "", bg: "#ffe7ae", color: "#8c6d35", points: 5 },
-    hexagon: { type: "hexagon", w: 160, h: 125, text: "Vieleck", secondary: "", bg: "#d5e9df", color: "#4f7560", points: 6 },
-    heart: { type: "heart", w: 140, h: 125, text: "Herz", secondary: "", bg: "#f8d3df", color: "#8a4d68" },
-    roundrect: { type: "roundrect", w: 190, h: 115, text: "Rechteck", secondary: "", bg: "#d9e7f7", color: "#4d6485" },
-    banner: { type: "banner", w: 270, h: 75, text: "Mein Thema", secondary: "", bg: "#f3cddd", color: "#87536e" },
-    flower: { type: "flower", w: 220, h: 220, text: "Blütenmitte", secondary: "Blatt 1|Blatt 2|Blatt 3|Blatt 4|Blatt 5", bg: "#f4d7e5", color: "#80516b" },
-    fan1: { type: "fan1", w: 250, h: 200, text: "Fächer", secondary: "Thema 1|Thema 2|Thema 3|Thema 4", bg: "#e8def8", color: "#62517f" },
-    fan2: { type: "fan2", w: 250, h: 210, text: "Fächer 2", secondary: "Teil 1|Teil 2|Teil 3|Teil 4", bg: "#e8def8", color: "#62517f" },
-    foldcross: { type: "foldcross", w: 230, h: 230, text: "Mitte", secondary: "Oben|Rechts|Unten|Links", bg: "#e7dafa", color: "#63517e" },
-    hexfold: { type: "hexfold", w: 200, h: 350, text: "Sechseck", secondary: "Innenseite", bg: "#d8e9df", color: "#4f7560" },
-    flipflap: { type: "flipflap", w: 275, h: 215, text: "Flip-Flap", secondary: "Klappe 1\nText 1|Klappe 2\nText 2|Klappe 3\nText 3|Klappe 4\nText 4|Klappe 5\nText 5", bg: "#e7dafa", color: "#63517e" },
-    foldheart: { type: "foldheart", w: 235, h: 220, text: "Faltherz", secondary: "Herz 1|Herz 2|Herz 3|Herz 4", bg: "#f4d7e5", color: "#80516b" }
-  };
-
-  // Vibrant spawn colors; text stays dark ink so it reads on every one of them.
-  const vibrantColors = [
-    "#ff6b6b", "#ff9f43", "#feca57", "#9be15d", "#2ed573",
-    "#1dd1a1", "#00d2d3", "#48dbfb", "#54a0ff", "#5f7cff",
-    "#8c7ae6", "#c56cf0", "#f368e0", "#ff6b9d", "#ff5e57",
-    "#ffa502", "#badc58", "#00cec9", "#74b9ff", "#fd79a8"
-  ];
-  const INK_COLOR = "#2b2540";
-
-  const FOLDSTRIP_MAX = 10;
-
-  const catalogTypes = new Set([
-    "wheel", "flower", "pocket", "fan1", "fan2", "foldstrip", "foldcross",
-    "hexfold", "flipflap", "foldheart"
-  ]);
-  const multiPartCounts = {
-    foldstrip: 4, wheel: 4, flower: 5, pocket: 1,
-    fan1: 4, fan2: 4, foldcross: 4,
-    hexfold: 2, flipflap: 5, foldheart: 4, booklet: 4
-  };
-  const minPartCounts = { flower: 3, wheel: 2, pocket: 1, fan1: 2, fan2: 2, foldstrip: 2, foldcross: 2, flipflap: 2, foldheart: 2, booklet: 2 };
 
   // Raw text of the last save or load in this tab; used to detect changes from other tabs.
   let lastStored = null;
@@ -86,6 +50,7 @@
   let zoom = 1;
   let drag = null;
   let toastTimer = null;
+  let snapEnabled = false;
 
   // Old saved pocket4 elements become pocket elements; their cards are kept as parts.
   function migrateType(type) {
@@ -338,6 +303,36 @@
     toastTimer = setTimeout(function () { toast.classList.remove("visible"); }, 2300);
   }
 
+  let confirmCallback = null;
+  let confirmReturnFocus = null;
+  const confirmModal = document.getElementById("confirm-modal");
+  const confirmTitle = document.getElementById("confirm-title");
+  const confirmMessage = document.getElementById("confirm-message");
+  const confirmAccept = document.getElementById("confirm-accept");
+  const confirmCancel = document.getElementById("confirm-cancel");
+
+  function askConfirm(title, message, acceptLabel, callback) {
+    confirmReturnFocus = document.activeElement;
+    confirmTitle.textContent = title;
+    confirmMessage.textContent = message;
+    confirmAccept.textContent = acceptLabel || "Fortfahren";
+    confirmCallback = callback;
+    confirmModal.hidden = false;
+    confirmCancel.focus();
+  }
+
+  function closeConfirm(accepted) {
+    const callback = confirmCallback;
+    confirmCallback = null;
+    confirmModal.hidden = true;
+    if (confirmReturnFocus && confirmReturnFocus.focus) confirmReturnFocus.focus();
+    if (accepted && callback) callback();
+  }
+
+  confirmAccept.addEventListener("click", function () { closeConfirm(true); });
+  confirmCancel.addEventListener("click", function () { closeConfirm(false); });
+  confirmModal.addEventListener("click", function (event) { if (event.target === confirmModal) closeConfirm(false); });
+
   function getSelected() {
     return project.elements.find(function (item) { return item.id === project.selectedId; }) || null;
   }
@@ -362,99 +357,6 @@
       flipflap: "Flip-Flap", foldheart: "Faltherz"
     };
     return names[type] || "Element";
-  }
-
-  // Cut-paper shapes are drawn as SVG so the outline keeps the same width at every size.
-  const SVG_NS = "http://www.w3.org/2000/svg";
-  const outlineShapes = new Set(["triangle", "star", "hexagon", "banner", "heart"]);
-  const HEART_PATH = "M50 94 C8 62 0 36 11 19 C22 3 44 8 50 27 C56 8 78 3 89 19 C100 36 92 62 50 94 Z";
-
-  // Mixes a color with white (amount 0..1).
-  function tintColor(hex, amount) {
-    return "#" + [1, 3, 5].map(function (offset) {
-      const value = parseInt(hex.slice(offset, offset + 2), 16);
-      return Math.round(value + (255 - value) * amount).toString(16).padStart(2, "0");
-    }).join("");
-  }
-
-  function shadeColor(hex, amount) {
-    return "#" + [1, 3, 5].map(function (offset) {
-      return Math.round(parseInt(hex.slice(offset, offset + 2), 16) * (1 - amount)).toString(16).padStart(2, "0");
-    }).join("");
-  }
-
-  // Scale a point list so it fills the whole 0-100 box.
-  function fitPoints(points) {
-    const xs = points.map(function (point) { return point[0]; });
-    const ys = points.map(function (point) { return point[1]; });
-    const minX = Math.min.apply(null, xs), maxX = Math.max.apply(null, xs);
-    const minY = Math.min.apply(null, ys), maxY = Math.max.apply(null, ys);
-    return points.map(function (point) {
-      return [(point[0] - minX) / (maxX - minX) * 100, (point[1] - minY) / (maxY - minY) * 100];
-    });
-  }
-
-  function shapePoints(item) {
-    if (item.type === "triangle") return [[50, 0], [100, 100], [0, 100]];
-    if (item.type === "banner") {
-      // The notch depth stays the same in absolute size, whatever the width.
-      const notch = Math.min(20, item.w * 0.25) / item.w * 100;
-      return [[0, 0], [100, 0], [100 - notch, 50], [100, 100], [0, 100], [notch, 50]];
-    }
-    const range = pointRanges[item.type];
-    const count = clamp(Math.round(Number(item.points)) || templates[item.type].points, range[0], range[1]);
-    const points = [];
-    if (item.type === "star") {
-      const inner = clamp(0.6 - count * 0.04, 0.3, 0.46);
-      for (let index = 0; index < count * 2; index += 1) {
-        const radius = index % 2 ? inner : 1;
-        const angle = -Math.PI / 2 + index * Math.PI / count;
-        points.push([radius * Math.cos(angle), radius * Math.sin(angle)]);
-      }
-    } else {
-      // Even counts get a flat top edge, odd counts a point on top.
-      const start = -Math.PI / 2 + (count % 2 === 0 ? Math.PI / count : 0);
-      for (let index = 0; index < count; index += 1) {
-        const angle = start + index * 2 * Math.PI / count;
-        points.push([Math.cos(angle), Math.sin(angle)]);
-      }
-    }
-    return fitPoints(points);
-  }
-
-  // Area (in %) where the text of a shape may sit without touching the outline.
-  function shapeTextBox(item) {
-    if (item.type === "triangle" || (item.type === "hexagon" && Number(item.points) === 3)) return { top: 40, right: 22, bottom: 6, left: 22 };
-    if (item.type === "star") return { top: 32, right: 28, bottom: 26, left: 28 };
-    if (item.type === "heart") return { top: 20, right: 16, bottom: 26, left: 16 };
-    if (item.type === "banner") {
-      const pad = Math.min(20, item.w * 0.25) / item.w * 100 + 3;
-      return { top: 0, right: pad, bottom: 0, left: pad };
-    }
-    return { top: 14, right: 14, bottom: 14, left: 14 };
-  }
-
-  function makeShape(item) {
-    const svg = document.createElementNS(SVG_NS, "svg");
-    svg.setAttribute("class", "shape-outline");
-    svg.setAttribute("viewBox", "0 0 100 100");
-    svg.setAttribute("preserveAspectRatio", "none");
-    svg.setAttribute("aria-hidden", "true");
-    const shape = document.createElementNS(SVG_NS, item.type === "heart" ? "path" : "polygon");
-    if (item.type === "heart") shape.setAttribute("d", HEART_PATH);
-    else shape.setAttribute("points", shapePoints(item).map(function (point) { return point[0].toFixed(2) + "," + point[1].toFixed(2); }).join(" "));
-    shape.setAttribute("fill", item.bg);
-    shape.setAttribute("stroke", "#7a7385");
-    shape.setAttribute("stroke-width", "1.25");
-    shape.setAttribute("stroke-linejoin", "round");
-    shape.setAttribute("vector-effect", "non-scaling-stroke");
-    svg.append(shape);
-    const box = shapeTextBox(item);
-    const text = makeLabel(item.text, "shape-text");
-    text.style.inset = box.top + "% " + box.right + "% " + box.bottom + "% " + box.left + "%";
-    // The star core is narrow, so its text is a bit smaller.
-    if (item.type === "star") text.style.fontSize = "0.82em";
-    return [svg, text];
   }
 
   function makeLabel(text, className) {
@@ -504,17 +406,6 @@
     if (!Array.isArray(item.parts) || !item.parts.length) item.parts = getDefaultParts(item);
     item.parts = item.parts.slice(0, 12).map(function (part) { return String(part).slice(0, 500); });
     item.secondary = item.parts.join("|");
-  }
-
-  function polygonClipPath(sides) {
-    const points = [];
-    for (let index = 0; index < sides; index += 1) {
-      const angle = (-90 + index * 360 / sides) * Math.PI / 180;
-      const x = 50 + 49 * Math.cos(angle);
-      const y = 50 + 49 * Math.sin(angle);
-      points.push(x.toFixed(2) + "% " + y.toFixed(2) + "%");
-    }
-    return "polygon(" + points.join(",") + ")";
   }
 
   function renderPartFields(item) {
@@ -1032,6 +923,10 @@
         node.style.setProperty("--fold", shadeColor(item.bg, 0.08));
       }
     }
+    const resizeGrip = document.createElement("span");
+    resizeGrip.className = "resize-grip";
+    resizeGrip.setAttribute("aria-hidden", "true");
+    node.append(resizeGrip);
     if (!catalogTypes.has(item.type) && !outlineShapes.has(item.type) && item.type !== "flap" && item.type !== "booklet") {
       node.style.backgroundColor = item.bg;
     }
@@ -1117,77 +1012,54 @@
 
   document.querySelectorAll(".tool-section h2").forEach(makeCollapsible);
 
-  // Short craft guides shown in the info popup: what it is, how to build it, a tip.
-  const templateInfo = {
-    flap: {
-      what: "Eine Klappe versteckt Text oder Bilder unter einem Deckblatt, das sich nach oben aufklappen lässt.",
-      steps: ["Rechteck ausschneiden, an der oberen Kante einen Klebestreifen von ca. 1 cm lassen.", "Den Streifen falten und nur diesen Streifen aufkleben, nicht die ganze Klappe.", "Unter der Klappe den Text oder das Bild aufschreiben oder aufkleben."],
-      tip: "Beschrifte die Vorderseite mit einer Frage und verstecke die Antwort darunter."
-    },
-    foldstrip: {
-      what: "Das Faltbuch ist ein Papierstreifen, der im Zickzack gefaltet wird (Leporello, Akkordeon). Er lässt sich nach unten oder zur Seite aufziehen und zeigt alle Seiten nebeneinander.",
-      steps: ["Einen langen Papierstreifen in gleich große Seiten einteilen.", "Die Seiten abwechselnd nach vorne und nach hinten falten (Zickzack).", "Die erste Seite auf das Lapbook kleben, die anderen bleiben frei beweglich."],
-      tip: "Mit Falzbein oder Lineal falzen. Senkrecht eignet sich für Zeitleisten, waagerecht für Vergleiche."
-    },
-    booklet: {
-      what: "Das Mini-Buch ist ein kleines Heft: Der Deckel und jedes Blatt lassen sich umblättern, sodass links und rechts je eine Seite sichtbar ist.",
-      steps: ["Mehrere Blätter in der Mitte falten und ineinanderlegen (ein Blatt = 4 Seiten), die Falz ist der Buchrücken.", "Entlang der gestrichelten Linie den Rücken des Hefts nur an der Rückseite mit Kleber auf das Lapbook kleben.", "Auf den Deckel den Titel schreiben, innen jede Seite beschriften."],
-      tip: "Klebe das Buch mit dem Rücken nach oben, dann blätterst du wie bei einem Notizblock."
-    },
-    pocket: {
-      what: "Die Tasche nimmt Kärtchen auf, die man herausziehen und wieder zurückstecken kann.",
-      steps: ["Rechteck ausschneiden und das untere Drittel nach oben falten.", "Die Seitenränder (Klebelaschen) mit Kleber fixieren, oben bleibt die Tasche offen.", "Kärtchen in passender Größe ausschneiden und beschriften."],
-      tip: "Tippe auf die Tasche, um die Karten im Popup einzeln anzusehen."
-    },
-    wheel: {
-      what: "Die Drehscheibe zeigt durch ein Fenster immer nur einen Abschnitt, den man durch Drehen wechselt.",
-      steps: ["Zwei gleich große Kreise ausschneiden.", "Den oberen Kreis mit einem Fenster in Segmentgröße versehen (ein Viertel bei 4 Teilen).", "Beide in der Mitte mit einer Musterbeutelklammer verbinden und den unteren Kreis in Segmente einteilen."],
-      tip: "Die Beschriftung steht im unteren Kreis jeweils in der Mitte jedes Segments."
-    },
-    flower: {
-      what: "Die Blume hat ein Mittelteil und Blütenblätter, die über der Mitte zusammengeklappt werden.",
-      steps: ["Mittelteil und Blütenblätter in einem Stück ausschneiden.", "Jedes Blatt entlang der Kante zum Mittelteil falten.", "Das Mittelteil aufkleben, die Blätter bleiben frei und werden nach innen geklappt."],
-      tip: "Mit dem Pfeil unten rechts klappst du alle Blätter nacheinander auf."
-    },
-    fan1: {
-      what: "Der Fächer besteht aus mehreren Streifen, die an einem Ende drehbar befestigt sind.",
-      steps: ["Gleich lange Streifen mit abgerundeten Enden ausschneiden.", "Am unteren Ende ein Loch stanzen und alle Streifen mit einer Musterbeutelklammer verbinden.", "Jeden Streifen beschriften und auffächern."],
-      tip: "Klammer nicht zu fest anziehen, sonst lassen sich die Streifen schlecht drehen."
-    },
-    fan2: {
-      what: "Beim Treppenfächer liegen die Streifen versetzt übereinander, jeder zeigt einen eigenen Text.",
-      steps: ["Streifen in abgestuften Längen schneiden.", "Die Streifen mit einem gemeinsamen Klebestreifen links übereinanderkleben.", "Jeden Streifen am Ende beschriften."],
-      tip: "Der kürzeste Streifen kommt nach unten, so sind alle Beschriftungen sichtbar."
-    },
-    foldcross: {
-      what: "Das Faltkreuz hat vier Klappen, die über der Mitte zusammentreffen und wie ein Briefumschlag schließen.",
-      steps: ["Ein Quadrat ausschneiden und in neun gleiche Felder einteilen.", "Die vier Eckfelder wegschneiden, sodass ein Kreuz entsteht.", "Die Arme zur Mitte falten und die Mitte aufkleben."],
-      tip: "Innen steht der Text, außen kann ein Titel auf die Klappen."
-    },
-    hexfold: {
-      what: "Das Falt-Sechseck besteht aus zwei Hälften, die sich wie ein Buch öffnen und eine verborgene Fläche zeigen.",
-      steps: ["Zwei gleiche Sechsecke ausschneiden.", "Das obere Sechseck an einer Kante mit dem unteren verkleben.", "Innen beschriften, außen den Titel notieren."],
-      tip: "Ein Sechseck lässt sich leichter zeichnen, wenn du einen Kreis in sechs Teile teilst."
-    },
-    flipflap: {
-      what: "Beim Flip-Flap hat jede Karte zwei Seiten und lässt sich umklappen, um die Rückseite zu zeigen.",
-      steps: ["Karten gleich groß ausschneiden.", "Jede Karte an der Außenkante mit einer Klebelasche am Lapbook befestigen.", "Vorderseite und Rückseite beschriften."],
-      tip: "Klappe die Karten nacheinander um, um Frage und Antwort zu trennen."
-    },
-    foldheart: {
-      what: "Das Faltherz hat zwei Klappen, die sich in der Mitte treffen und ein Herz bilden.",
-      steps: ["Ein Herz ausschneiden und mittig falten.", "Die beiden Hälften wie Türen öffnen und schließen.", "Innen schreiben, außen gestalten."],
-      tip: "Zuerst eine halbe Herzform auf gefaltetes Papier zeichnen, dann ist es symmetrisch."
-    },
-    note: { what: "Eine Notizkarte für kurze Texte.", steps: ["Karte ausschneiden.", "Beschriften.", "Aufkleben."], tip: "Stichworte statt ganzer Sätze passen besser auf kleine Karten." },
-    circle: { what: "Ein Kreis als Schmuck oder Textfeld.", steps: ["Mit einem Zirkel oder einer Schablone aufzeichnen.", "Ausschneiden.", "Aufkleben."], tip: "Ein Glas als Schablone funktioniert gut." },
-    triangle: { what: "Ein Dreieck als Schmuck oder Textfeld.", steps: ["Mit dem Geodreieck aufzeichnen.", "Ausschneiden.", "Aufkleben."], tip: "Gleichseitige Dreiecke wirken besonders ordentlich." },
-    star: { what: "Ein Stern mit 4 bis 12 Zacken als Schmuck oder Textfeld.", steps: ["Zackenzahl wählen und eine Schablone aufzeichnen.", "Ausschneiden.", "Aufkleben."], tip: "Falte das Papier vor dem Schneiden, so wird der Stern gleichmäßig." },
-    hexagon: { what: "Ein Vieleck mit 3 bis 12 Ecken als Schmuck oder Textfeld (Standard: Sechseck).", steps: ["Einen Kreis in gleich große Teile teilen und die Punkte verbinden.", "Ausschneiden.", "Aufkleben."], tip: "Sechsecke lassen sich lückenlos aneinanderlegen." },
-    heart: { what: "Ein Herz als Schmuck oder Textfeld.", steps: ["Eine Herzhälfte auf gefaltetes Papier zeichnen.", "Ausschneiden und aufklappen.", "Beschriften und aufkleben."], tip: "Durch das Falten wird das Herz auf beiden Seiten gleich." },
-    roundrect: { what: "Ein Rechteck mit runden Ecken für Karten und Textfelder.", steps: ["Rechteck zeichnen und ausschneiden.", "Die Ecken mit der Schere abrunden, eine Münze dient als Schablone.", "Beschriften und aufkleben."], tip: "Runde Ecken sind beim Anfassen angenehmer als spitze." },
-    banner: { what: "Ein Banner für Titel und Überschriften.", steps: ["Streifen ausschneiden.", "Die Enden dreieckig einschneiden.", "Titel aufschreiben und aufkleben."], tip: "Große Schrift und kurze Titel wirken am besten." }
-  };
+  const recentTypes = [];
+  const templateSearch = document.getElementById("template-search-input");
+
+  function filterTemplates() {
+    const query = templateSearch ? templateSearch.value.trim().toLowerCase() : "";
+    const recentOnly = document.querySelector('[data-template-view="recent"]')?.getAttribute("aria-pressed") === "true";
+    document.querySelectorAll(".tool-card").forEach(function (card) {
+      const label = card.textContent.trim().toLowerCase();
+      const matchesQuery = !query || label.includes(query);
+      const matchesView = !recentOnly || recentTypes.includes(card.dataset.add);
+      card.classList.toggle("is-filtered-out", !(matchesQuery && matchesView));
+    });
+    document.querySelectorAll(".tool-section").forEach(function (section) {
+      section.classList.toggle("is-filtered-empty", !section.querySelector(".tool-card:not(.is-filtered-out)"));
+    });
+  }
+
+  if (templateSearch) templateSearch.addEventListener("input", filterTemplates);
+  document.querySelectorAll("[data-template-view]").forEach(function (button) {
+    button.addEventListener("click", function () {
+      document.querySelectorAll("[data-template-view]").forEach(function (other) {
+        const active = other === button;
+        other.classList.toggle("active", active);
+        other.setAttribute("aria-pressed", String(active));
+      });
+      filterTemplates();
+    });
+  });
+
+  document.querySelectorAll("[data-mobile-view]").forEach(function (button) {
+    button.addEventListener("click", function () {
+      const view = button.dataset.mobileView;
+      document.body.dataset.mobileView = view;
+      document.querySelectorAll("[data-mobile-view]").forEach(function (tab) {
+        const active = tab === button;
+        tab.classList.toggle("active", active);
+        tab.setAttribute("aria-selected", String(active));
+      });
+    });
+  });
+  document.body.dataset.mobileView = "canvas";
+
+  const mobileInspectorClose = document.getElementById("mobile-inspector-close");
+  if (mobileInspectorClose) {
+    mobileInspectorClose.addEventListener("click", function () {
+      document.querySelector('[data-mobile-view="canvas"]').click();
+    });
+  }
 
   const infoModal = document.getElementById("info-modal");
   const infoBody = document.getElementById("info-modal-body");
@@ -1424,6 +1296,10 @@
   function addElement(type) {
     const template = templates[type];
     if (!template) return;
+    const recentIndex = recentTypes.indexOf(type);
+    if (recentIndex !== -1) recentTypes.splice(recentIndex, 1);
+    recentTypes.unshift(type);
+    if (recentTypes.length > 8) recentTypes.pop();
     if (project.elements.length >= MAX_ELEMENTS) {
       showToast("Maximal " + MAX_ELEMENTS + " Elemente möglich.");
       return;
@@ -1609,10 +1485,29 @@
     if (!drag.moved && Math.abs(event.clientX - drag.startX) + Math.abs(event.clientY - drag.startY) < 5) return;
     drag.moved = true;
     const rect = stage.getBoundingClientRect();
-    const x = ((event.clientX - rect.left - drag.offsetX) / rect.width) * 1000;
-    const y = ((event.clientY - rect.top - drag.offsetY) / rect.height) * 700;
+    let x = ((event.clientX - rect.left - drag.offsetX) / rect.width) * 1000;
+    let y = ((event.clientY - rect.top - drag.offsetY) / rect.height) * 700;
+    const guideX = document.getElementById("alignment-guide-x");
+    const guideY = document.getElementById("alignment-guide-y");
+    const positionStatus = document.getElementById("position-status");
+    let showGuideX = false;
+    let showGuideY = false;
+    if (snapEnabled) {
+      const threshold = 18;
+      const centerX = x + item.w / 2;
+      const centerY = y + item.h / 2;
+      if (Math.abs(centerX - 500) < threshold) { x = 500 - item.w / 2; showGuideX = true; }
+      if (Math.abs(centerY - 350) < threshold) { y = 350 - item.h / 2; showGuideY = true; }
+    }
     item.x = Math.round(clamp(x, 0, 1000 - item.w));
     item.y = Math.round(clamp(y, 0, 700 - item.h));
+    if (guideX) guideX.classList.toggle("visible", showGuideX);
+    if (guideY) guideY.classList.toggle("visible", showGuideY);
+    if (positionStatus) {
+      positionStatus.hidden = false;
+      positionStatus.classList.add("visible");
+      positionStatus.textContent = "X " + item.x + " · Y " + item.y;
+    }
     const xInput = document.getElementById("element-x");
     const yInput = document.getElementById("element-y");
     if (xInput) xInput.value = String(item.x);
@@ -1628,6 +1523,15 @@
     if (!drag || (event && drag.pointerId !== event.pointerId)) return;
     const finished = drag;
     drag = null;
+    const guideX = document.getElementById("alignment-guide-x");
+    const guideY = document.getElementById("alignment-guide-y");
+    if (guideX) guideX.classList.remove("visible");
+    if (guideY) guideY.classList.remove("visible");
+    const positionStatus = document.getElementById("position-status");
+    if (positionStatus) {
+      positionStatus.classList.remove("visible");
+      positionStatus.hidden = true;
+    }
     if (!finished.moved && finished.tapToggle && event && event.type === "pointerup") {
       const tapped = project.elements.find(function (entry) { return entry.id === finished.id; });
       if (tapped) toggleItem(tapped, finished.tapDirection);
@@ -1803,14 +1707,20 @@
 
   document.getElementById("new-project").addEventListener("click", function () {
     const hasUnsavedWork = project.elements.length > 0 || project.title !== defaults.title || project.paper !== defaults.paper || project.guides !== defaults.guides;
-    if (hasUnsavedWork && !window.confirm("Ein neues Lapbook starten? Exportiere dein aktuelles Projekt vorher, wenn du es behalten möchtest.")) return;
-    project = cloneData(defaults);
-    projectTitle.value = project.title;
-    renderStage();
-    renderInspector();
-    persist(true);
-    replayClass(stage, "paper-new");
-    showToast("Neues Lapbook erstellt");
+    const createNew = function () {
+      project = cloneData(defaults);
+      projectTitle.value = project.title;
+      renderStage();
+      renderInspector();
+      persist(true);
+      replayClass(stage, "paper-new");
+      showToast("Neues Lapbook erstellt");
+    };
+    if (hasUnsavedWork) {
+      askConfirm("Neues Lapbook starten?", "Exportiere dein aktuelles Projekt vorher, wenn du es behalten möchtest.", "Neues Lapbook", createNew);
+      return;
+    }
+    createNew();
   });
 
   document.getElementById("clear-all").addEventListener("click", function () {
@@ -1818,13 +1728,14 @@
       showToast("Die Arbeitsfläche ist bereits leer");
       return;
     }
-    if (!window.confirm("Wirklich alle Elemente von der Arbeitsfläche löschen? Mit Strg+Z kannst du das rückgängig machen.")) return;
-    project.elements = [];
-    project.selectedId = null;
-    renderStage();
-    renderInspector();
-    persist(true);
-    showToast("Alle Elemente gelöscht");
+    askConfirm("Alles löschen?", "Alle Elemente werden von der Arbeitsfläche entfernt. Mit Strg+Z oder den Rückgängig-Button kannst du die Aktion widerrufen.", "Alles löschen", function () {
+      project.elements = [];
+      project.selectedId = null;
+      renderStage();
+      renderInspector();
+      persist(true);
+      showToast("Alle Elemente gelöscht");
+    });
   });
 
   document.getElementById("export-project").addEventListener("click", function () {
@@ -1851,18 +1762,19 @@
         if (!valid) throw new Error("Die Datei enthält unbekannte Elemente.");
 
         const hasCurrentProject = project.elements.length > 0 || project.title !== defaults.title || project.paper !== defaults.paper || project.guides !== defaults.guides;
-        if (hasCurrentProject && !window.confirm("Der Import ersetzt dein aktuelles Lapbook. Möchtest du fortfahren?")) {
-          showToast("Import abgebrochen");
-          importInput.value = "";
-          return;
+        const performImport = function () {
+          project = loadFromImport(next);
+          projectTitle.value = project.title;
+          renderStage();
+          renderInspector();
+          persist(true);
+          showToast("Lapbook importiert");
+        };
+        if (hasCurrentProject) {
+          askConfirm("Lapbook ersetzen?", "Der Import ersetzt dein aktuelles Lapbook. Nicht exportierte Änderungen gehen verloren.", "Importieren", performImport);
+        } else {
+          performImport();
         }
-
-        project = loadFromImport(next);
-        projectTitle.value = project.title;
-        renderStage();
-        renderInspector();
-        persist(true);
-        showToast("Lapbook importiert");
       } catch (error) {
         showToast(error.message || "Datei konnte nicht importiert werden.");
       }
@@ -1897,8 +1809,40 @@
   });
   document.getElementById("undo").addEventListener("click", undo);
   document.getElementById("redo").addEventListener("click", redo);
+  const snapToggle = document.getElementById("snap-toggle");
+  snapToggle.addEventListener("click", function () {
+    snapEnabled = !snapEnabled;
+    snapToggle.setAttribute("aria-pressed", String(snapEnabled));
+    snapToggle.classList.toggle("active", snapEnabled);
+    showToast(snapEnabled ? "Einrasten aktiviert" : "Einrasten deaktiviert");
+  });
+
+  const keyboardModal = document.getElementById("keyboard-modal");
+  const keyboardClose = document.getElementById("keyboard-close");
+  function openKeyboardHelp() {
+    keyboardModal.hidden = false;
+    keyboardClose.focus();
+  }
+  function closeKeyboardHelp() {
+    keyboardModal.hidden = true;
+  }
+  keyboardClose.addEventListener("click", closeKeyboardHelp);
+  keyboardModal.addEventListener("click", function (event) { if (event.target === keyboardModal) closeKeyboardHelp(); });
 
   document.addEventListener("keydown", function (event) {
+    if (!confirmModal.hidden) {
+      if (event.key === "Escape") closeConfirm(false);
+      return;
+    }
+    if (!keyboardModal.hidden) {
+      if (event.key === "Escape") closeKeyboardHelp();
+      return;
+    }
+    if (event.key === "?" && !event.ctrlKey && !event.metaKey) {
+      event.preventDefault();
+      openKeyboardHelp();
+      return;
+    }
     if (!infoModal.hidden) {
       if (event.key === "Escape") closeInfo();
       return;

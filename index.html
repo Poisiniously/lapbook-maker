@@ -7,7 +7,7 @@
   <meta name="description" content="Gestalte digitale Lapbooks mit Klappen, Faltbüchern, Taschen, Drehscheiben und vielen Papierformen.">
   <title>Lapbook Maker</title>
   <link rel="stylesheet" href="styles.css?v=folds-34">
-  <script src="app.js?v=folds-34" defer></script>
+  <script type="module" src="app.js?v=folds-35"></script>
 </head>
 <body>
   <script>
@@ -30,7 +30,7 @@
     <div class="project-name">
       <label class="sr-only" for="project-title">Name des Lapbooks</label>
       <input id="project-title" type="text" value="Mein Lapbook" maxlength="60" spellcheck="false">
-      <span class="save-state" id="save-state"><span class="save-dot"></span> Lokal gespeichert</span>
+      <span class="save-state" id="save-state" role="status" aria-live="polite"><span class="save-dot"></span> Lokal gespeichert</span>
     </div>
     <div class="top-actions">
       <button class="button button-quiet" id="theme-toggle" type="button" title="Hell oder dunkel umschalten" aria-label="Farbschema umschalten">◐</button>
@@ -42,8 +42,14 @@
     </div>
   </header>
 
+  <nav class="mobile-editor-tabs" aria-label="Editorbereiche">
+    <button type="button" data-mobile-view="tools" aria-controls="tools-panel" aria-selected="false"><span aria-hidden="true">▦</span><span>Elemente</span></button>
+    <button type="button" data-mobile-view="canvas" aria-controls="workspace" aria-selected="true" class="active"><span aria-hidden="true">◇</span><span>Arbeitsfläche</span></button>
+    <button type="button" data-mobile-view="inspector" aria-controls="inspector-panel" aria-selected="false"><span aria-hidden="true">✎</span><span>Eigenschaften</span></button>
+  </nav>
+
   <main class="editor-layout">
-    <aside class="panel tools-panel" aria-label="Elemente hinzufügen">
+    <aside class="panel tools-panel" id="tools-panel" aria-label="Elemente hinzufügen">
       <div class="panel-heading">
         <div>
           <p class="eyebrow">BAUKASTEN</p>
@@ -52,6 +58,14 @@
         <span class="count-pill" id="element-count">0</span>
       </div>
       <p class="panel-hint">Klicke auf ein Element, um es auf dein Lapbook zu setzen.</p>
+      <div class="template-search">
+        <label class="sr-only" for="template-search-input">Vorlagen durchsuchen</label>
+        <input id="template-search-input" type="search" placeholder="Vorlagen suchen" autocomplete="off">
+      </div>
+      <div class="template-view-toggle" aria-label="Vorlagenansicht">
+        <button type="button" class="active" data-template-view="all" aria-pressed="true">Alle</button>
+        <button type="button" data-template-view="recent" aria-pressed="false">Zuletzt genutzt</button>
+      </div>
 
       <section class="tool-section">
         <h2>Klappen &amp; Taschen</h2>
@@ -109,7 +123,7 @@
       </div>
     </aside>
 
-    <section class="workspace" aria-label="Lapbook-Arbeitsfläche">
+    <section class="workspace" id="workspace" aria-label="Lapbook-Arbeitsfläche">
       <div class="workspace-toolbar">
         <div class="canvas-label"><span class="online-dot"></span><strong>Arbeitsfläche</strong><span class="separator">/</span><span id="selection-label">Nichts ausgewählt</span></div>
         <div class="canvas-actions">
@@ -119,6 +133,8 @@
           <span id="zoom-label">100%</span>
           <button class="icon-button" id="zoom-in" type="button" aria-label="Vergrößern" title="Vergrößern">+</button>
           <button class="icon-button" id="zoom-fit" type="button" aria-label="Ansicht einpassen" title="Ansicht einpassen">⤢</button>
+          <button class="icon-button" id="snap-toggle" type="button" aria-label="Einrastlinien aktivieren" title="An Raster und Mittellinie ausrichten" aria-pressed="false">⌖</button>
+          <span class="position-status" id="position-status" aria-live="polite" hidden></span>
           <button class="button button-quiet guide-toggle" id="toggle-guides" type="button" aria-pressed="true" title="Schnitt-, Falz- und Klebelinien ein- oder ausblenden">Linien: An</button>
         </div>
       </div>
@@ -130,6 +146,8 @@
             <div class="stage-panel panel-right"></div>
             <div class="fold-line fold-line-one"></div>
             <div class="fold-line fold-line-two"></div>
+            <div class="alignment-guide alignment-guide-x" id="alignment-guide-x" aria-hidden="true"></div>
+            <div class="alignment-guide alignment-guide-y" id="alignment-guide-y" aria-hidden="true"></div>
             <div class="stage-empty" id="stage-empty" aria-hidden="true"></div>
             <div class="stage-elements" id="stage-elements"></div>
           </div>
@@ -144,7 +162,8 @@
       </div>
     </section>
 
-    <aside class="panel inspector-panel" aria-label="Eigenschaften">
+    <aside class="panel inspector-panel" id="inspector-panel" aria-label="Eigenschaften">
+      <button type="button" class="mobile-sheet-grip" id="mobile-inspector-close" aria-label="Eigenschaften schließen"><span></span></button>
       <div class="panel-heading">
         <div><p class="eyebrow">FEINSCHLIFF</p><h2>Eigenschaften</h2></div>
         <span class="inspector-symbol" aria-hidden="true">✎</span>
@@ -163,6 +182,32 @@
       </div>
     </aside>
   </main>
+  <div class="pocket-modal" id="confirm-modal" hidden>
+    <div class="pocket-modal-dialog confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-message">
+      <h2 id="confirm-title">Bestätigen</h2>
+      <p id="confirm-message"></p>
+      <div class="confirm-actions">
+        <button type="button" class="button button-quiet" id="confirm-cancel">Abbrechen</button>
+        <button type="button" class="button button-primary" id="confirm-accept">Fortfahren</button>
+      </div>
+    </div>
+  </div>
+  <div class="pocket-modal" id="keyboard-modal" hidden>
+    <div class="pocket-modal-dialog info-dialog" role="dialog" aria-modal="true" aria-labelledby="keyboard-title">
+      <header class="pocket-modal-head">
+        <h2 id="keyboard-title">Tastaturhilfe</h2>
+        <button type="button" class="pocket-modal-close" id="keyboard-close" aria-label="Schließen">×</button>
+      </header>
+      <div class="shortcut-grid">
+        <span><kbd>?</kbd></span><span>Diese Hilfe öffnen</span>
+        <span><kbd>Strg</kbd> + <kbd>Z</kbd></span><span>Rückgängig</span>
+        <span><kbd>Strg</kbd> + <kbd>D</kbd></span><span>Auswahl duplizieren</span>
+        <span><kbd>Entf</kbd></span><span>Auswahl löschen</span>
+        <span><kbd>← ↑ ↓ →</kbd></span><span>Element fein verschieben</span>
+        <span><kbd>Esc</kbd></span><span>Auswahl aufheben oder Dialog schließen</span>
+      </div>
+    </div>
+  </div>
   <div class="pocket-modal" id="pocket-modal" hidden>
     <div class="pocket-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="pocket-modal-title">
       <header class="pocket-modal-head">
