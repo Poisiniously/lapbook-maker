@@ -662,7 +662,6 @@
       title.textContent = item.text;
       title.style.color = item.color;
       layout.append(disc, front, title, pin, makeToggle(item, "Drehscheibe um 90 Grad drehen"));
-      addConstructionGuide(layout, "guide-fold wheel-pivot");
       addConstructionGuide(layout, "guide-cut guide-circle");
     } else if (item.type === "flower") {
       // Petals sit on the edges of the center polygon; the polygon has the same number of sides.
