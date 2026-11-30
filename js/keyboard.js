@@ -40,7 +40,7 @@ export function initKeyboard() {
     }
     // Arrow keys nudge the selected element (Shift = 10 units).
     const arrows = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
-    if (!editing && !mod && arrows[event.key] && tag !== "BUTTON" && getSelected()) {
+    if (!editing && !mod && !event.altKey && arrows[event.key] && getSelected()) {
       event.preventDefault();
       const item = getSelected();
       const step = event.shiftKey ? 10 : 1;

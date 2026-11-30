@@ -1,7 +1,7 @@
 // Properties panel: field markup, part editors and the bindings that write changes back.
 import { clamp } from "./util.js?v=modules-7";
-import { getPanelTexts, syncParts } from "./render.js?v=modules-7";
-import { multiPartCounts, minPartCounts, pointRanges, templates, templateInfo } from "./data.js?v=modules-7";
+import { getPanelTexts, syncParts, bookletLeafCount, foldFlapTypes } from "./render.js?v=modules-7";
+import { multiPartCounts, minPartCounts, pointRanges, templates, templateInfo, squareTypes } from "./data.js?v=modules-7";
 
 const app = {};
 const inspector = document.getElementById("inspector-content");
@@ -24,7 +24,9 @@ export function renderPartFields(item) {
   const partName = partNames[item.type] || "Teil";
   let html = '<div class="parts-editor"><div class="parts-editor-heading"><strong>Einzelne Felder</strong><span>' + parts.length + ' / ' + maxParts + '</span></div>';
   parts.forEach(function (part, index) {
-    const label = partName + " " + (index + 1);
+    const label = item.type === "hexfold"
+      ? (index === 0 ? "Innenseite oben" : (parts.length === 2 ? "Innenseite unten" : "Innenseite unten " + index))
+      : (partName + " " + (index + 1));
     html += '<div class="part-field-row"><label class="field"><span class="field-label">' + label + '</span><textarea data-part-index="' + index + '" aria-label="' + label + '" maxlength="500" rows="2">' + app.escapeHtml(part) + '</textarea></label>';
     html += '<button type="button" class="part-remove" data-part-remove="' + index + '" aria-label="' + label + ' entfernen" title="Teil entfernen"' + (parts.length <= (minPartCounts[item.type] || 1) ? ' disabled' : '') + '>−</button></div>';
   });
@@ -32,6 +34,7 @@ export function renderPartFields(item) {
   html += '<p class="field-help">Jeder Teil hat ein eigenes Textfeld. Du kannst bis zu ' + maxParts + ' Teile verwenden.</p>';
   if (item.type === "booklet") html += '<p class="field-help">Seite 1 ist die Innenseite des Deckels (links beim Öffnen), Seite 2 liegt rechts daneben usw.</p>';
   if (item.type === "flipflap") html += '<p class="field-help">Erste Zeile = Vorderseite der Klappe. Weitere Zeilen = Text, der unter der Klappe steht.</p>';
+  if (item.type === "hexfold") html += '<p class="field-help">Das erste Feld steht auf der oberen Innenseite, weitere Felder erscheinen nebeneinander unten.</p>';
   html += '</div>';
   return html;
 }
@@ -132,7 +135,11 @@ export function renderInspector() {
   }
   html += '</section>';
   html += '<section class="inspector-group"><div class="group-heading"><h3>Größe & Position</h3></div>';
-  html += '<div class="inline-fields">' + fieldMarkup("Breite", "element-width", item.w, { kind: "range", min: 45, max: 600, step: 5 }) + fieldMarkup("Höhe", "element-height", item.h, { kind: "range", min: 40, max: 500, step: 5 }) + '</div>';
+  if (squareTypes.has(item.type)) {
+    html += fieldMarkup("Größe", "element-size", item.w, { kind: "range", min: 45, max: 500, step: 5 });
+  } else {
+    html += '<div class="inline-fields">' + fieldMarkup("Breite", "element-width", item.w, { kind: "range", min: 45, max: 600, step: 5 }) + fieldMarkup("Höhe", "element-height", item.h, { kind: "range", min: 40, max: 500, step: 5 }) + '</div>';
+  }
   html += '<div class="inline-fields position-fields">' + fieldMarkup("X-Position", "element-x", item.x, { kind: "number", min: 0, max: 1000, step: 1 }) + fieldMarkup("Y-Position", "element-y", item.y, { kind: "number", min: 0, max: 700, step: 1 }) + '</div>';
   html += fieldMarkup("Drehung", "element-rotation", item.rotation, { kind: "range", min: -360, max: 360, step: 5 });
   html += '</section>';
@@ -151,10 +158,25 @@ inspector.addEventListener("click", function (event) {
   syncParts(item);
   if (add && item.parts.length < app.maxPartsFor(item.type)) {
     item.parts.push("Neues Teil " + (item.parts.length + 1));
-    if (item.type === "flower" && item.centerSidesAuto !== false) item.centerSides = item.parts.length;
+    if (item.type === "flower" && item.centerSidesAuto !== false) item.centerSides = clamp(item.parts.length, 3, app.MAX_PARTS);
   } else if (remove && Number.isInteger(Number(remove.dataset.partRemove)) && Number(remove.dataset.partRemove) >= 0 && Number(remove.dataset.partRemove) < item.parts.length && item.parts.length > (minPartCounts[item.type] || 1)) {
-    item.parts.splice(Number(remove.dataset.partRemove), 1);
-    if (item.type === "flower" && item.centerSidesAuto !== false) item.centerSides = item.parts.length;
+    const removeIndex = Number(remove.dataset.partRemove);
+    item.parts.splice(removeIndex, 1);
+    if (Array.isArray(item.openPanels)) {
+      item.openPanels = item.openPanels
+        .filter(function (idx) { return idx !== removeIndex; })
+        .map(function (idx) { return idx > removeIndex ? idx - 1 : idx; })
+        .filter(function (idx) { return idx >= 0 && idx < item.parts.length; });
+    }
+    if (foldFlapTypes.has(item.type)) {
+      item.open = (item.openPanels || []).length >= item.parts.length;
+    }
+    if (item.type === "booklet") {
+      const maxPage = bookletLeafCount(item.parts.length);
+      item.page = clamp(item.page || 0, 0, maxPage);
+      item.open = item.page > 0;
+    }
+    if (item.type === "flower" && item.centerSidesAuto !== false) item.centerSides = clamp(item.parts.length, 3, app.MAX_PARTS);
   } else {
     return;
   }
@@ -168,19 +190,32 @@ export function updateItem(property, value) {
   const item = app.getSelected();
   if (!item) return;
 
-  if (["w", "h", "x", "y", "rotation"].includes(property)) {
+  if (["w", "h", "size", "x", "y", "rotation"].includes(property)) {
+    if (String(value).trim() === "") {
+      const xInput = document.getElementById("element-x");
+      const yInput = document.getElementById("element-y");
+      if (xInput) xInput.value = String(item.x);
+      if (yInput) yInput.value = String(item.y);
+      return;
+    }
     const numericValue = Number(value);
     if (!Number.isFinite(numericValue)) return;
-    if (property === "w") {
+    if (property === "size") {
+      const size = clamp(numericValue, 45, 500);
+      item.w = size;
+      item.h = size;
+      item.x = clamp(item.x, 0, 1000 - size);
+      item.y = clamp(item.y, 0, 700 - size);
+    } else if (property === "w") {
       item.w = clamp(numericValue, 45, 600);
       item.x = clamp(item.x, 0, 1000 - item.w);
     } else if (property === "h") {
       item.h = clamp(numericValue, 40, 500);
       item.y = clamp(item.y, 0, 700 - item.h);
     } else if (property === "x") {
-      item.x = clamp(numericValue, 0, 1000 - item.w);
+      item.x = Math.round(clamp(numericValue, 0, 1000 - item.w));
     } else if (property === "y") {
-      item.y = clamp(numericValue, 0, 700 - item.h);
+      item.y = Math.round(clamp(numericValue, 0, 700 - item.h));
     } else {
       item.rotation = clamp(numericValue, -360, 360);
     }
@@ -188,10 +223,10 @@ export function updateItem(property, value) {
     const yInput = document.getElementById("element-y");
     if (xInput) xInput.value = String(item.x);
     if (yInput) yInput.value = String(item.y);
-    const rangeIds = { w: "element-width-value", h: "element-height-value", rotation: "element-rotation-value" };
+    const rangeIds = { size: "element-size-value", w: "element-width-value", h: "element-height-value", rotation: "element-rotation-value" };
     if (rangeIds[property]) {
       const output = document.getElementById(rangeIds[property]);
-      if (output) output.textContent = String(item[property]);
+      if (output) output.textContent = String(property === "size" ? item.w : item[property]);
     }
   } else {
     item[property] = value;
@@ -253,7 +288,7 @@ export function bindInspector(item) {
 
   const centerSides = document.getElementById("flower-center-sides");
   if (centerSides) centerSides.addEventListener("input", function () {
-    item.centerSides = clamp(Number(centerSides.value) || 5, 3, app.MAX_PARTS);
+    item.centerSides = clamp(Math.round(Number(centerSides.value)) || 5, 3, app.MAX_PARTS);
     item.centerSidesAuto = false;
     app.renderStage();
     app.persist();
@@ -270,6 +305,7 @@ export function bindInspector(item) {
   });
   const bg = document.getElementById("element-bg");
   const color = document.getElementById("element-color");
+  const size = document.getElementById("element-size");
   const width = document.getElementById("element-width");
   const height = document.getElementById("element-height");
   const x = document.getElementById("element-x");
@@ -277,6 +313,7 @@ export function bindInspector(item) {
   const rotation = document.getElementById("element-rotation");
   if (bg) bg.addEventListener("input", function () { updateItem("bg", bg.value); });
   if (color) color.addEventListener("input", function () { updateItem("color", color.value); });
+  if (size) size.addEventListener("input", function () { updateItem("size", size.value); });
   if (width) width.addEventListener("input", function () { updateItem("w", width.value); });
   if (height) height.addEventListener("input", function () { updateItem("h", height.value); });
   if (x) x.addEventListener("change", function () { updateItem("x", x.value); });

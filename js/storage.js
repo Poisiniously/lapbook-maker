@@ -32,7 +32,7 @@ export function loadProject() {
       });
 
     return {
-      title: String(parsed.title || defaults.title).slice(0, 60),
+      title: String(parsed.title != null ? parsed.title : defaults.title).slice(0, 60),
       paper: /^#[0-9a-f]{6}$/i.test(parsed.paper) ? parsed.paper : defaults.paper,
       guides: parsed.guides !== false,
       elements: elements,

@@ -4,7 +4,10 @@ import { renderElement } from "./render.js?v=modules-7";
 import { clamp } from "./util.js?v=modules-7";
 import { catalogTypes, templates, FOLDSTRIP_MAX } from "./data.js?v=modules-7";
 import { outlineShapes } from "./shapes.js?v=modules-7";
-import { getPanelTexts, syncParts, syncToggleButton, foldFlapTypes, bookletLeafCount } from "./render.js?v=modules-7";
+import { getPanelTexts, syncParts, syncToggleButton, syncBookletToggle, foldFlapTypes, bookletLeafCount } from "./render.js?v=modules-7";
+
+let suppressNextClick = false;
+const sweepTimers = new WeakMap();
 
 const app = {};
 const stage = document.getElementById("lapbook-stage");
@@ -121,11 +124,13 @@ stage.addEventListener("pointerdown", function (event) {
   // Only the primary button (or touch/pen contact) starts a state.drag.
   if (event.button !== 0 || event.isPrimary === false) return;
   const itemNode = event.target.closest(".element");
-  if (!itemNode || event.target.closest(".fold-toggle, [data-action='panel-toggle']")) return;
+  if (!itemNode || event.target.closest(".fold-toggle")) return;
   const item = state.project.elements.find(function (entry) { return entry.id === itemNode.dataset.id; });
   if (!item) return;
   app.selectElement(item.id);
   const rect = stage.getBoundingClientRect();
+  const panelTarget = event.target.closest("[data-action='panel-toggle']");
+  const tapTarget = event.target.closest("[data-tap]");
   state.drag = {
     id: item.id,
     pointerId: event.pointerId,
@@ -134,9 +139,10 @@ stage.addEventListener("pointerdown", function (event) {
     startX: event.clientX,
     startY: event.clientY,
     moved: false,
-    // A tap (no movement) on a flap face opens or closes the element.
-    tapToggle: Boolean(event.target.closest("[data-tap]")),
-    tapDirection: (event.target.closest("[data-tap]") || { dataset: {} }).dataset.tap
+    panelIndex: panelTarget ? Number(panelTarget.dataset.panelIndex) : null,
+    // A tap (no movement) on a flap face, pocket, or booklet page opens or closes it.
+    tapToggle: Boolean(tapTarget),
+    tapDirection: (tapTarget || { dataset: {} }).dataset.tap
   };
   itemNode.setPointerCapture(event.pointerId);
   event.preventDefault();
@@ -164,19 +170,56 @@ stage.addEventListener("pointermove", function (event) {
   }
 });
 
+// Types whose single panels only depend on the panel's own classes.
+export const inPlacePanelTypes = new Set(["flipflap", "fan2", "foldcross", "flower", "foldheart", "fan1"]);
+
+function togglePanel(panelItem, panelNode, panelIndex) {
+  const current = new Set(panelItem.openPanels || []);
+  if (current.has(panelIndex)) current.delete(panelIndex);
+  else current.add(panelIndex);
+  panelItem.openPanels = Array.from(current).sort(function (a, b) { return a - b; });
+  const panelToggle = panelNode && panelNode.querySelector('[data-action="panel-toggle"][data-panel-index="' + panelIndex + '"]');
+  if (panelToggle && inPlacePanelTypes.has(panelItem.type)) {
+    const isOpen = current.has(panelIndex);
+    // Keep the node so the panel animates.
+    panelToggle.classList.toggle("is-open", isOpen);
+    if (panelItem.type === "fan2") panelToggle.classList.toggle("is-expanded", isOpen);
+    panelToggle.setAttribute("aria-pressed", String(isOpen));
+    if (foldFlapTypes.has(panelItem.type)) {
+      panelItem.open = current.size >= panelNode.querySelectorAll(".template-panel").length;
+      syncToggleButton(panelNode, panelItem);
+    }
+  } else {
+    renderStage();
+  }
+  app.persist();
+}
+
 export function finishDrag(event) {
   if (!state.drag || (event && state.drag.pointerId !== event.pointerId)) return;
   const finished = state.drag;
   state.drag = null;
-  if (!finished.moved && finished.tapToggle && event && event.type === "pointerup") {
-    const tapped = state.project.elements.find(function (entry) { return entry.id === finished.id; });
-    if (tapped) toggleItem(tapped, finished.tapDirection);
+  if (event && event.type === "pointerup") {
+    suppressNextClick = true;
+    window.setTimeout(function () { suppressNextClick = false; }, 0);
+  }
+  if (!finished.moved && event && event.type === "pointerup") {
+    const item = state.project.elements.find(function (entry) { return entry.id === finished.id; });
+    if (item && finished.panelIndex !== null) {
+      const node = stageElements.querySelector('[data-id="' + item.id + '"]');
+      togglePanel(item, node, finished.panelIndex);
+      return;
+    }
+    if (item && finished.tapToggle) {
+      toggleItem(item, finished.tapDirection);
+      return;
+    }
     return;
   }
-  app.persist(true);
+  if (finished.moved) app.persist(true);
 }
 
-// Turns one leaf forward or back; the toggle button turns forward, or back from the last page.
+// Turns one leaf forward or back; the toggle button turns forward page by page, and closes from the last spread.
 export function turnBooklet(item, node, direction) {
   const total = bookletLeafCount(getPanelTexts(item, 2).length);
   const current = clamp(item.page || 0, 0, total);
@@ -194,18 +237,17 @@ export function turnBooklet(item, node, direction) {
       leaf.classList.toggle("is-turned", index < next);
       leaf.style.zIndex = String(index < next ? 10 + index : 10 + total - index);
     });
-    const button = node.querySelector(".fold-toggle");
-    if (button) {
-      button.textContent = next > 0 ? "↶" : "↗";
-      button.title = next > 0 ? "Zurückblättern" : "Buch öffnen";
-      button.setAttribute("aria-label", button.title);
-    }
+    syncBookletToggle(node.querySelector(".fold-toggle"), next, total);
   }
   app.persist(true);
 }
 
 // Opens or closes an element in place, so the CSS transition can play.
 export function toggleItem(item, direction) {
+  if (item.type === "pocket") {
+    openPocket(item.id);
+    return;
+  }
   const node = stageElements.querySelector('[data-id="' + item.id + '"]');
   if (item.type === "wheel") {
     const step = 360 / Math.max(2, getPanelTexts(item).length);
@@ -215,10 +257,16 @@ export function toggleItem(item, direction) {
       disc.dataset.spin = String(spin);
       disc.style.transform = "rotate(" + spin + "deg)";
       disc.style.setProperty("--spin", spin + "deg");
-      item.rotation = spin % 360;
+      item.rotation = Math.round(((spin % 360) + 360) % 360) % 360;
     } else {
-      item.rotation = (item.rotation + step) % 360;
+      item.rotation = Math.round((((item.rotation + step) % 360) + 360) % 360) % 360;
       renderStage();
+    }
+    if (state.project.selectedId === item.id) {
+      const rotInput = document.getElementById("element-rotation");
+      const rotValue = document.getElementById("element-rotation-value");
+      if (rotInput) rotInput.value = String(item.rotation);
+      if (rotValue) rotValue.textContent = String(item.rotation);
     }
     app.persist();
     return;
@@ -230,7 +278,8 @@ export function toggleItem(item, direction) {
   if (foldFlapTypes.has(item.type)) {
     // Toggle all flaps at once, one after another.
     const total = node ? node.querySelectorAll(".template-panel").length : getPanelTexts(item).length;
-    const allOpen = (item.openPanels || []).length >= total;
+    const validOpen = (item.openPanels || []).filter(function (i) { return i >= 0 && i < total; });
+    const allOpen = validOpen.length >= total;
     item.openPanels = allOpen ? [] : Array.from({ length: total }, function (_, index) { return index; });
     item.open = !allOpen;
     if (!node) {
@@ -239,7 +288,8 @@ export function toggleItem(item, direction) {
       const layout = node.querySelector(".catalog-layout");
       if (layout) {
         layout.classList.add("is-sweeping");
-        setTimeout(function () { layout.classList.remove("is-sweeping"); }, 900);
+        clearTimeout(sweepTimers.get(layout));
+        sweepTimers.set(layout, setTimeout(function () { layout.classList.remove("is-sweeping"); }, total * 70 + 550));
       }
       node.querySelectorAll(".template-panel").forEach(function (panel) {
         const isOpen = item.openPanels.includes(Number(panel.dataset.panelIndex));
@@ -263,35 +313,21 @@ export function toggleItem(item, direction) {
   app.persist();
 }
 
-// Types whose single panels only depend on the panel's own is-open class.
-export const inPlacePanelTypes = new Set(["flipflap", "pocket4", "foldcross", "flower", "foldheart", "fan1"]);
 stage.addEventListener("pointerup", finishDrag);
 stage.addEventListener("pointercancel", finishDrag);
 
 stage.addEventListener("click", function (event) {
+  if (suppressNextClick) {
+    suppressNextClick = false;
+    return;
+  }
   const panelToggle = event.target.closest('[data-action="panel-toggle"]');
   if (panelToggle) {
     const panelNode = panelToggle.closest(".element");
     const panelItem = state.project.elements.find(function (entry) { return entry.id === panelNode.dataset.id; });
     if (!panelItem) return;
     app.selectElement(panelItem.id);
-    const panelIndex = Number(panelToggle.dataset.panelIndex);
-    const current = new Set(panelItem.openPanels || []);
-    if (current.has(panelIndex)) current.delete(panelIndex);
-    else current.add(panelIndex);
-    panelItem.openPanels = Array.from(current).sort(function (a, b) { return a - b; });
-    if (inPlacePanelTypes.has(panelItem.type)) {
-      // Keep the node so the panel animates.
-      panelToggle.classList.toggle("is-open", current.has(panelIndex));
-      panelToggle.setAttribute("aria-pressed", String(current.has(panelIndex)));
-      if (foldFlapTypes.has(panelItem.type)) {
-        panelItem.open = current.size >= panelNode.querySelectorAll(".template-panel").length;
-        syncToggleButton(panelNode, panelItem);
-      }
-    } else {
-      renderStage();
-    }
-    app.persist();
+    togglePanel(panelItem, panelNode, Number(panelToggle.dataset.panelIndex));
     return;
   }
   const toggle = event.target.closest('[data-action="toggle"]');
@@ -300,10 +336,6 @@ stage.addEventListener("click", function (event) {
     const item = state.project.elements.find(function (entry) { return entry.id === node.dataset.id; });
     if (!item) return;
     app.selectElement(item.id);
-    if (item.type === "pocket") {
-      openPocket(item.id);
-      return;
-    }
     toggleItem(item);
     return;
   }

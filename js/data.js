@@ -20,7 +20,7 @@ export const templates = {
   fan1: { type: "fan1", w: 250, h: 200, text: "Fächer", secondary: "Thema 1|Thema 2|Thema 3|Thema 4", bg: "#e8def8", color: "#62517f" },
   fan2: { type: "fan2", w: 250, h: 210, text: "Fächer 2", secondary: "Teil 1|Teil 2|Teil 3|Teil 4", bg: "#e8def8", color: "#62517f" },
   foldcross: { type: "foldcross", w: 230, h: 230, text: "Mitte", secondary: "Oben|Rechts|Unten|Links", bg: "#e7dafa", color: "#63517e" },
-  hexfold: { type: "hexfold", w: 200, h: 350, text: "Sechseck", secondary: "Innenseite", bg: "#d8e9df", color: "#4f7560" },
+  hexfold: { type: "hexfold", w: 200, h: 350, text: "Sechseck", secondary: "Innenseite oben|Innenseite unten", bg: "#d8e9df", color: "#4f7560" },
   flipflap: { type: "flipflap", w: 275, h: 215, text: "Flip-Flap", secondary: "Klappe 1\nText 1|Klappe 2\nText 2|Klappe 3\nText 3|Klappe 4\nText 4|Klappe 5\nText 5", bg: "#e7dafa", color: "#63517e" },
   foldheart: { type: "foldheart", w: 235, h: 220, text: "Faltherz", secondary: "Herz 1|Herz 2|Herz 3|Herz 4", bg: "#f4d7e5", color: "#80516b" }
 };
@@ -36,6 +36,8 @@ export const INK_COLOR = "#2b2540";
 
 export const FOLDSTRIP_MAX = 10;
 
+export const squareTypes = new Set(["flower", "wheel"]);
+
 export const catalogTypes = new Set([
   "wheel", "flower", "pocket", "fan1", "fan2", "foldstrip", "foldcross",
   "hexfold", "flipflap", "foldheart"
@@ -45,7 +47,7 @@ export const multiPartCounts = {
   fan1: 4, fan2: 4, foldcross: 4,
   hexfold: 2, flipflap: 5, foldheart: 4, booklet: 4
 };
-export const minPartCounts = { flower: 3, wheel: 2, pocket: 1, fan1: 2, fan2: 2, foldstrip: 2, foldcross: 2, flipflap: 2, foldheart: 2, booklet: 2 };
+export const minPartCounts = { flower: 3, wheel: 2, pocket: 1, fan1: 2, fan2: 2, foldstrip: 2, foldcross: 2, hexfold: 2, flipflap: 2, foldheart: 2, booklet: 2 };
 
 // Short craft guides shown in the info popup: what it is, how to build it, a tip.
 export const templateInfo = {

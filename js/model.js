@@ -1,5 +1,5 @@
 // Project data model: defaults, element normalization, type migration and ids.
-import { pointRanges, templates, FOLDSTRIP_MAX, multiPartCounts } from "./data.js?v=modules-7";
+import { pointRanges, templates, FOLDSTRIP_MAX, multiPartCounts, minPartCounts, squareTypes } from "./data.js?v=modules-7";
 import { clamp } from "./util.js?v=modules-7";
 import { bookletLeafCount } from "./render.js?v=modules-7";
 
@@ -72,32 +72,40 @@ export function normalizeElement(source, regenerateId) {
     if (!parts.length) parts = legacyParts.slice();
   }
 
-  if ((item.type === "booklet" || item.type === "foldstrip") && parts) {
-    while (parts.length < 2) parts.push("Seite " + (parts.length + 1));
+  const minParts = minPartCounts[item.type] || 0;
+  if (parts && minParts > 0) {
+    const fallbackLabel = (item.type === "booklet" || item.type === "foldstrip")
+      ? "Seite "
+      : item.type === "hexfold"
+        ? "Innenseite "
+        : "Teil ";
+    while (parts.length < minParts) parts.push(fallbackLabel + (parts.length + 1));
   }
   const spine = item.spine === "top" ? "top" : "left";
   const leafTotal = item.type === "booklet" && parts ? bookletLeafCount(parts.length) : 0;
   const page = item.type === "booklet" ? clamp(Math.round(Number(item.page)) || (item.open ? 1 : 0), 0, leafTotal) : 0;
 
   const centerSidesAuto = item.centerSidesAuto !== false;
-  const requestedSides = Number(item.centerSides);
+  const requestedSides = Math.round(Number(item.centerSides));
   const defaultSides = item.type === "flower" && parts && parts.length ? parts.length : 5;
   const centerSides = centerSidesAuto
     ? clamp(defaultSides, 3, MAX_PARTS)
     : clamp(Number.isFinite(requestedSides) && requestedSides ? requestedSides : defaultSides, 3, MAX_PARTS);
-  const width = clamp(Number(item.w) || base.w, 45, 600);
-  const height = clamp(Number(item.h) || base.h, 40, 500);
+  const isSquare = squareTypes.has(item.type);
+  const width = clamp(Number(item.w) || base.w, 45, isSquare ? 500 : 600);
+  const height = isSquare ? width : clamp(Number(item.h) || base.h, 40, 500);
+  const maxOpenIndex = parts ? parts.length : MAX_PARTS;
 
   return {
     id: regenerateId ? uid() : (typeof item.id === "string" && item.id ? item.id : uid()),
     type: item.type,
-    x: clamp(Number(item.x) || 0, 0, 1000 - width),
-    y: clamp(Number(item.y) || 0, 0, 700 - height),
+    x: Math.round(clamp(Number(item.x) || 0, 0, 1000 - width)),
+    y: Math.round(clamp(Number(item.y) || 0, 0, 700 - height)),
     w: width,
     h: height,
     rotation: clamp(Number(item.rotation) || 0, -360, 360),
     text: String(item.text == null ? base.text : item.text).slice(0, 500),
-    secondary: secondary,
+    secondary: parts ? parts.join("|") : secondary,
     parts: parts,
     centerSides: centerSides,
     centerSidesAuto: centerSidesAuto,
@@ -109,7 +117,7 @@ export function normalizeElement(source, regenerateId) {
     dir: item.type === "foldstrip" ? (item.dir === "horizontal" ? "horizontal" : "vertical") : undefined,
     page: item.type === "booklet" ? page : undefined,
     openPanels: Array.isArray(item.openPanels)
-      ? item.openPanels.filter(function (index) { return Number.isInteger(index) && index >= 0 && index < MAX_PARTS; })
+      ? Array.from(new Set(item.openPanels.filter(function (index) { return Number.isInteger(index) && index >= 0 && index < maxOpenIndex; }))).sort(function (a, b) { return a - b; })
       : []
   };
 }

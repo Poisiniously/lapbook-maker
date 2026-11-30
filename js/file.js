@@ -22,7 +22,7 @@ export function download(filename, content, type) {
 
 export function loadFromImport(parsed) {
   return {
-    title: String(parsed.title || "Importiertes Lapbook").slice(0, 60),
+    title: String(parsed.title != null ? parsed.title : "Importiertes Lapbook").slice(0, 60),
     paper: /^#[0-9a-f]{6}$/i.test(parsed.paper) ? parsed.paper : defaults.paper,
     guides: parsed.guides !== false,
     selectedId: null,
@@ -50,7 +50,7 @@ export function initFileButtons() {
         const parsed = JSON.parse(String(reader.result));
         if (!parsed || !Array.isArray(parsed.elements)) throw new Error("Ungültige Lapbook-Datei");
         if (parsed.elements.length > MAX_ELEMENTS) throw new Error("Die Datei enthält mehr als " + MAX_ELEMENTS + " Elemente.");
-        const next = { title: String(parsed.title || "Importiertes Lapbook").slice(0, 60), paper: parsed.paper, guides: parsed.guides !== false, elements: parsed.elements, selectedId: null };
+        const next = { title: String(parsed.title != null ? parsed.title : "Importiertes Lapbook").slice(0, 60), paper: parsed.paper, guides: parsed.guides !== false, elements: parsed.elements, selectedId: null };
         // Drop the removed "tab" element type instead of rejecting the whole file.
         next.elements = next.elements.filter(function (item) { return !(item && item.type === "tab"); });
         const valid = next.elements.every(function (item) { return item && typeof item === "object" && Object.hasOwn(templates, migrateType(item.type)); });

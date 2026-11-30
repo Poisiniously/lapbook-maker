@@ -58,7 +58,8 @@ export function duplicateSelected() {
     x: clamp(item.x + 25, 0, 1000 - item.w),
     y: clamp(item.y + 25, 0, 700 - item.h),
     open: false,
-    openPanels: Array.isArray(item.openPanels) ? item.openPanels.slice() : [],
+    openPanels: [],
+    page: item.type === "booklet" ? 0 : item.page,
     parts: Array.isArray(item.parts) ? item.parts.slice() : item.parts
   });
   const index = state.project.elements.indexOf(item);

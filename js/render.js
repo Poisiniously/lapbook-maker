@@ -1,7 +1,7 @@
 // Builds the DOM for every element type (folds, cards, shapes, booklets, wheels).
 import { clamp, makeLabel } from "./util.js?v=modules-7";
 import { shadeColor, tintColor, polygonClipPath, makeShape, outlineShapes } from "./shapes.js?v=modules-7";
-import { catalogTypes, templates, multiPartCounts } from "./data.js?v=modules-7";
+import { catalogTypes, templates, multiPartCounts, squareTypes } from "./data.js?v=modules-7";
 
 export const foldFlapTypes = new Set(["flower", "foldcross", "foldheart"]);
 
@@ -10,6 +10,21 @@ export function syncToggleButton(node, item) {
   if (!button) return;
   button.textContent = item.open ? "↶" : "↗";
   button.title = item.open ? "Zuklappen" : "Aufklappen";
+  button.setAttribute("aria-label", button.title);
+}
+
+export function syncBookletToggle(button, page, total) {
+  if (!button) return;
+  if (page <= 0) {
+    button.textContent = "↗";
+    button.title = "Buch öffnen";
+  } else if (page < total) {
+    button.textContent = "→";
+    button.title = "Weiterblättern";
+  } else {
+    button.textContent = "↶";
+    button.title = "Buch schließen";
+  }
   button.setAttribute("aria-label", button.title);
 }
 
@@ -130,16 +145,18 @@ export function renderFoldstrip(layout, item, labels) {
   addConstructionGuide(layout, "guide-cut strip-cut");
 }
 
-// Real mini book: leaf 0 is the cover, every later leaf carries two inside pages.
+// Real mini book: leaf 0 is the cover, every later leaf carries two inside pages;
+// for even page counts, the final page sits on the fixed base so no blank spread appears.
 export function renderBooklet(item, node) {
   const parts = getPanelTexts(item, 2);
   const total = bookletLeafCount(parts.length);
   const page = clamp(item.page || 0, 0, total);
   node.classList.add("spine-" + (item.spine === "top" ? "top" : "left"));
   node.dataset.page = String(page);
-  const base = makeLabel("", "booklet-page booklet-base");
+  const baseText = parts.length % 2 === 0 ? (parts[parts.length - 1] || "") : "";
+  const base = makeLabel(baseText, "booklet-page booklet-base");
   base.style.backgroundColor = shadeColor(item.bg, 0.05);
-  base.dataset.tap = "next";
+  base.style.color = item.color;
   node.append(base);
   for (let index = 0; index < total; index += 1) {
     const leaf = document.createElement("div");
@@ -161,7 +178,9 @@ export function renderBooklet(item, node) {
   const glue = document.createElement("span");
   glue.className = "construction-guide guide-fold booklet-glue";
   glue.setAttribute("aria-hidden", "true");
-  node.append(glue, makeToggle(item, page > 0 ? "Zurückblättern" : "Buch öffnen"));
+  const toggleBtn = makeToggle(item, "Buch öffnen");
+  syncBookletToggle(toggleBtn, page, total);
+  node.append(glue, toggleBtn);
 }
 
 export function renderCatalogElement(item, node) {
@@ -171,7 +190,10 @@ export function renderCatalogElement(item, node) {
   const labels = getPanelTexts(item, fallbackCount);
   const count = labels.length;
   // For flap templates "open" means every flap is open (drives the toggle-all button).
-  if (foldFlapTypes.has(item.type)) item.open = (item.openPanels || []).length >= count;
+  if (foldFlapTypes.has(item.type)) {
+    const validOpen = (item.openPanels || []).filter(function (i) { return i >= 0 && i < count; });
+    item.open = validOpen.length >= count;
+  }
   const center = document.createElement("div");
   center.className = "template-center";
   center.textContent = item.text;
@@ -184,7 +206,8 @@ export function renderCatalogElement(item, node) {
     const gradientStops = labels.map(function (_label, index) {
       const start = (index * anglePerPart).toFixed(2);
       const end = ((index + 1) * anglePerPart).toFixed(2);
-      return wheelColors[index % wheelColors.length] + " " + start + "deg " + end + "deg";
+      const colorIndex = (index === count - 1 && index % wheelColors.length === 0) ? 1 : (index % wheelColors.length);
+      return wheelColors[colorIndex] + " " + start + "deg " + end + "deg";
     });
     disc.className = "wheel-disc";
     disc.style.transform = "rotate(" + item.rotation + "deg)";
@@ -208,7 +231,7 @@ export function renderCatalogElement(item, node) {
     const hub = document.createElement("div");
     hub.className = "wheel-hub";
     disc.append(hub);
-    // Static top disc with a 90° window: the rotating disc shows through it.
+    // Static top disc with a segment-wide window: the rotating disc shows through it.
     const front = document.createElement("div");
     front.className = "wheel-front";
     front.style.backgroundColor = item.bg;
@@ -223,12 +246,16 @@ export function renderCatalogElement(item, node) {
     front.style.clipPath = "polygon(" + frontPoints.join(", ") + ")";
     const pin = document.createElement("span");
     pin.className = "wheel-pin";
-    // Title sits on the static top disc, opposite the window.
+    // Title sits on the static top disc, centered directly opposite the open window.
     const title = document.createElement("div");
     title.className = "wheel-title";
     title.textContent = item.text;
     title.style.color = item.color;
-    layout.append(disc, front, title, pin, makeToggle(item, "Drehscheibe um 90 Grad drehen"));
+    const titleAngle = (180 + windowAngle / 2) * Math.PI / 180;
+    title.style.left = (50 + 27 * Math.sin(titleAngle)).toFixed(2) + "%";
+    title.style.top = (50 - 27 * Math.cos(titleAngle)).toFixed(2) + "%";
+    if (count === 2) title.style.width = "40%";
+    layout.append(disc, front, title, pin, makeToggle(item, "Drehscheibe weiterdrehen"));
     addConstructionGuide(layout, "guide-cut guide-circle");
   } else if (item.type === "flower") {
     // Petals sit on the edges of the center polygon; the polygon has the same number of sides.
@@ -252,6 +279,7 @@ export function renderCatalogElement(item, node) {
       petal.style.left = (50 + distance * Math.cos(radians) - petalWidth / 2) + "%";
       petal.style.top = (50 + distance * Math.sin(radians) - petalHeight / 2) + "%";
       petal.style.setProperty("--base-rotation", (angle + 90) + "deg");
+      setUprightText(petal, angle + 90);
       layout.append(petal);
     });
     layout.append(makeToggle(item, "Alle Blütenblätter auf- oder zuklappen"));
@@ -289,9 +317,11 @@ export function renderCatalogElement(item, node) {
     }
     const top = makeLabel(labels[0], "pocket-card");
     top.style.color = item.color;
+    top.dataset.tap = "toggle";
     const front = makeLabel(item.text, "pocket-front");
     front.style.backgroundColor = item.bg;
     front.style.color = item.color;
+    front.dataset.tap = "toggle";
     const tabs = ["pocket-tab-left", "pocket-tab-right"].map(function (name) {
       const tab = document.createElement("span");
       tab.className = "pocket-tab " + name;
@@ -368,19 +398,20 @@ export function renderCatalogElement(item, node) {
     lower.className = "hexfold-part hexfold-lower";
     lower.style.backgroundColor = item.bg;
     lower.style.color = item.color;
-    labels.forEach(function (label, index) {
+    const lowerLabels = labels.length > 1 ? labels.slice(1) : [""];
+    lowerLabels.forEach(function (label) {
       const part = document.createElement("span");
       part.className = "hexfold-inner-panel";
       part.textContent = label;
-      part.style.flex = "1 1 " + (100 / count) + "%";
+      part.style.flex = "1 1 0%";
       lower.append(part);
     });
-    // The top hexagon folds down onto the lower one: its inside faces up when open,
+    // The top hexagon folds down onto the lower one: its inside (part 1) faces up when open,
     // its outside (the title) faces up when closed.
     const upper = document.createElement("div");
     upper.className = "hexfold-upper";
     upper.dataset.tap = "toggle";
-    [["hex-face-front", labels[0] || "Innenseite"], ["hex-face-back", item.text]].forEach(function (entry) {
+    [["hex-face-front", labels[0] || ""], ["hex-face-back", item.text]].forEach(function (entry) {
       const face = document.createElement("div");
       face.className = "hex-face " + entry[0];
       face.style.setProperty("--outline", item.color);
@@ -491,8 +522,8 @@ export function renderElement(item, index, selected) {
   node.style.left = (item.x / 10) + "%";
   node.style.top = (item.y / 7) + "%";
   node.style.width = (item.w / 10) + "%";
-  // Flowers are always square: the height follows the width, also for older saved flowers.
-  node.style.height = ((item.type === "flower" ? item.w : item.h) / 7) + "%";
+  // Square templates (flower, wheel) keep width and height equal.
+  node.style.height = ((squareTypes.has(item.type) ? item.w : item.h) / 7) + "%";
   node.style.transform = item.type === "wheel" ? "rotate(0deg)" : "rotate(" + item.rotation + "deg)";
   node.style.zIndex = String(3 + index);
   node.style.color = item.color;
@@ -550,5 +581,5 @@ export function renderElement(item, index, selected) {
 // Restarts a one-shot CSS animation class; it removes itself when the animation ends.
 
 export function bookletLeafCount(partCount) {
-  return 1 + Math.ceil((partCount - 1) / 2);
+  return Math.ceil(Math.max(1, partCount) / 2);
 }
