@@ -1,0 +1,85 @@
+// Export and import of .lapbook.json files.
+import { state } from "./state.js";
+import { templates } from "./data.js?v=modules-7";
+import { MAX_ELEMENTS } from "./history.js?v=modules-7";
+import { renderStage } from "./stage.js?v=modules-7";
+import { renderInspector } from "./inspector.js?v=modules-7";
+import { showToast } from "./ui.js?v=modules-7";
+
+const app = {};
+
+// Called once by app.js with the functions this module needs from the rest of the app.
+export function setFileContext(context) {
+  Object.assign(app, context);
+}
+
+export function download(filename, content, type) {
+  const blob = new Blob([content], { type: type });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  window.setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+}
+
+export function loadFromImport(parsed) {
+  return {
+    title: String(parsed.title || "Importiertes Lapbook").slice(0, 60),
+    paper: /^#[0-9a-f]{6}$/i.test(parsed.paper) ? parsed.paper : app.defaults.paper,
+    guides: parsed.guides !== false,
+    selectedId: null,
+    elements: parsed.elements.map(function (item) { return app.normalizeElement(item, true); })
+  };
+}
+
+// Wires the export and import buttons. Called once by app.js.
+export function initFileButtons() {
+  const projectTitle = document.getElementById("project-title");
+  document.getElementById("export-project").addEventListener("click", function () {
+    const safeName = (state.project.title || "lapbook").trim().replace(/[^a-z0-9-_]+/gi, "-").replace(/^-+|-+$/g, "").toLowerCase() || "lapbook";
+    download(safeName + ".lapbook.json", JSON.stringify({ format: "lapbook-maker", version: 2, title: state.project.title, paper: state.project.paper, guides: state.project.guides !== false, elements: state.project.elements }, null, 2), "application/json");
+    showToast("Lapbook exportiert");
+  });
+
+  const importInput = document.getElementById("import-file");
+  document.getElementById("import-project").addEventListener("click", function () { importInput.click(); });
+  importInput.addEventListener("change", function () {
+    const file = importInput.files && importInput.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function () {
+      try {
+        const parsed = JSON.parse(String(reader.result));
+        if (!parsed || !Array.isArray(parsed.elements)) throw new Error("Ungültige Lapbook-Datei");
+        if (parsed.elements.length > MAX_ELEMENTS) throw new Error("Die Datei enthält mehr als " + MAX_ELEMENTS + " Elemente.");
+        const next = { title: String(parsed.title || "Importiertes Lapbook").slice(0, 60), paper: parsed.paper, guides: parsed.guides !== false, elements: parsed.elements, selectedId: null };
+        // Drop the removed "tab" element type instead of rejecting the whole file.
+        next.elements = next.elements.filter(function (item) { return !(item && item.type === "tab"); });
+        const valid = next.elements.every(function (item) { return item && typeof item === "object" && Object.hasOwn(templates, app.migrateType(item.type)); });
+        if (!valid) throw new Error("Die Datei enthält unbekannte Elemente.");
+
+        const hasCurrentProject = state.project.elements.length > 0 || state.project.title !== app.defaults.title || state.project.paper !== app.defaults.paper || state.project.guides !== app.defaults.guides;
+        if (hasCurrentProject && !window.confirm("Der Import ersetzt dein aktuelles Lapbook. Möchtest du fortfahren?")) {
+          showToast("Import abgebrochen");
+          importInput.value = "";
+          return;
+        }
+
+        state.project = loadFromImport(next);
+        projectTitle.value = state.project.title;
+        renderStage();
+        renderInspector();
+        app.persist(true);
+        showToast("Lapbook importiert");
+      } catch (error) {
+        showToast(error.message || "Datei konnte nicht importiert werden.");
+      }
+      importInput.value = "";
+    };
+    reader.onerror = function () { showToast("Datei konnte nicht gelesen werden."); importInput.value = ""; };
+    reader.readAsText(file);
+  });
+}

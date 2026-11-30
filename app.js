@@ -1,12 +1,13 @@
-import { pointRanges, templates, vibrantColors, INK_COLOR, FOLDSTRIP_MAX, catalogTypes, multiPartCounts, minPartCounts, templateInfo } from "./js/data.js?v=modules-7";
-import { SVG_NS, outlineShapes, HEART_PATH, tintColor, shadeColor, fitPoints, shapePoints, shapeTextBox, makeShape, polygonClipPath } from "./js/shapes.js?v=modules-7";
-import { clamp, makeLabel } from "./js/util.js?v=modules-7";
+import { pointRanges, templates, FOLDSTRIP_MAX, multiPartCounts } from "./js/data.js?v=modules-7";
+import { clamp } from "./js/util.js?v=modules-7";
 import { state } from "./js/state.js";
-import { showToast, openInfo, closeInfo, isInfoOpen, setUiContext } from "./js/ui.js?v=modules-7";
-import { MAX_ELEMENTS, projectSnapshot, trackHistory, updateHistoryButtons, undo, redo, setHistoryContext } from "./js/history.js?v=modules-7";
+import { showToast, closeInfo, isInfoOpen, setUiContext } from "./js/ui.js?v=modules-7";
+import { projectSnapshot, trackHistory, updateHistoryButtons, undo, redo, setHistoryContext } from "./js/history.js?v=modules-7";
 import { replayClass, renderStage, applyZoom, closePocket, stepPocket, setStageContext } from "./js/stage.js?v=modules-7";
 import { renderInspector, setInspectorContext } from "./js/inspector.js?v=modules-7";
-import { foldFlapTypes, syncToggleButton, getPanelTexts, syncParts, renderElement, bookletLeafCount } from "./js/render.js?v=modules-7";
+import { getSelected, addElement, duplicateSelected, deleteSelected, moveLayer, setElementsContext } from "./js/elements.js?v=modules-7";
+import { initFileButtons, setFileContext, loadFromImport } from "./js/file.js?v=modules-7";
+import { bookletLeafCount } from "./js/render.js?v=modules-7";
 
 (() => {
   "use strict";
@@ -35,7 +36,7 @@ import { foldFlapTypes, syncToggleButton, getPanelTexts, syncParts, renderElemen
     persist
   });
   setStageContext({
-    addElement: (type) => addElement(type),
+    addElement,
     getSelected,
     persist,
     selectElement,
@@ -253,10 +254,6 @@ import { foldFlapTypes, syncToggleButton, getPanelTexts, syncParts, renderElemen
     showSyncBanner();
   });
 
-  function getSelected() {
-    return state.project.elements.find(function (item) { return item.id === state.project.selectedId; }) || null;
-  }
-
   function selectElement(id) {
     state.project.selectedId = id;
     stageElements.querySelectorAll(".element").forEach(function (node) {
@@ -280,94 +277,6 @@ import { foldFlapTypes, syncToggleButton, getPanelTexts, syncParts, renderElemen
   }
 
 
-  function addElement(type) {
-    const template = templates[type];
-    if (!template) return;
-    if (state.project.elements.length >= MAX_ELEMENTS) {
-      showToast("Maximal " + MAX_ELEMENTS + " Elemente möglich.");
-      return;
-    }
-    const count = state.project.elements.length;
-    const item = Object.assign({}, template, {
-      bg: vibrantColors[Math.floor(Math.random() * vibrantColors.length)],
-      color: INK_COLOR,
-      id: uid(),
-      x: clamp(120 + (count % 5) * 38, 0, 1000 - template.w),
-      y: clamp(100 + (count % 4) * 35, 0, 700 - template.h),
-      rotation: 0,
-      open: false,
-      openPanels: [],
-      parts: (multiPartCounts[type] ? String(template.secondary || "").split("|").map(function (part) { return part.trim(); }).slice(0, maxPartsFor(type)) : []),
-      centerSides: type === "flower" ? String(template.secondary || "").split("|").length : 5,
-      centerSidesAuto: true
-    });
-    state.project.elements.push(item);
-    state.project.selectedId = item.id;
-    renderStage();
-    renderInspector();
-    persist(true);
-    replayClass(stageElements.querySelector('[data-id="' + item.id + '"]'), "pop-in");
-    showToast(typeName(type) + " hinzugefügt");
-  }
-
-  function duplicateSelected() {
-    const item = getSelected();
-    if (!item) return;
-    if (state.project.elements.length >= MAX_ELEMENTS) {
-      showToast("Maximal " + MAX_ELEMENTS + " Elemente möglich.");
-      return;
-    }
-    const copy = Object.assign({}, item, {
-      id: uid(),
-      x: clamp(item.x + 25, 0, 1000 - item.w),
-      y: clamp(item.y + 25, 0, 700 - item.h),
-      open: false,
-      openPanels: Array.isArray(item.openPanels) ? item.openPanels.slice() : [],
-      parts: Array.isArray(item.parts) ? item.parts.slice() : item.parts
-    });
-    const index = state.project.elements.indexOf(item);
-    state.project.elements.splice(index + 1, 0, copy);
-    state.project.selectedId = copy.id;
-    renderStage();
-    renderInspector();
-    persist(true);
-  }
-
-  function deleteSelected() {
-    if (!state.project.selectedId) return;
-    state.project.elements = state.project.elements.filter(function (item) { return item.id !== state.project.selectedId; });
-    state.project.selectedId = null;
-    renderStage();
-    renderInspector();
-    persist(true);
-    showToast("Element entfernt");
-  }
-
-  function moveLayer(direction) {
-    const index = state.project.elements.findIndex(function (item) { return item.id === state.project.selectedId; });
-    if (index < 0) return;
-    const target = clamp(index + direction, 0, state.project.elements.length - 1);
-    if (target === index) return;
-    const temp = state.project.elements[index];
-    state.project.elements[index] = state.project.elements[target];
-    state.project.elements[target] = temp;
-    renderStage();
-    renderInspector();
-    persist(true);
-  }
-
-  function download(filename, content, type) {
-    const blob = new Blob([content], { type: type });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = filename;
-    document.body.append(link);
-    link.click();
-    link.remove();
-    window.setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
-  }
-
   // Card popup for pocket elements: flip through the cards with arrows or the keyboard.
   inspector.addEventListener("click", function (event) {
     const button = event.target.closest("[data-inspector-action]");
@@ -378,6 +287,10 @@ import { foldFlapTypes, syncToggleButton, getPanelTexts, syncParts, renderElemen
     if (action === "front") moveLayer(1);
     if (action === "back") moveLayer(-1);
   });
+
+  setElementsContext({ persist, typeName, maxPartsFor, uid });
+  setFileContext({ defaults, persist, migrateType, normalizeElement });
+  initFileButtons();
 
   projectTitle.value = state.project.title;
   projectTitle.addEventListener("input", function () {
@@ -422,61 +335,6 @@ import { foldFlapTypes, syncToggleButton, getPanelTexts, syncParts, renderElemen
     persist(true);
     showToast("Alle Elemente gelöscht");
   });
-
-  document.getElementById("export-project").addEventListener("click", function () {
-    const safeName = (state.project.title || "lapbook").trim().replace(/[^a-z0-9-_]+/gi, "-").replace(/^-+|-+$/g, "").toLowerCase() || "lapbook";
-    download(safeName + ".lapbook.json", JSON.stringify({ format: "lapbook-maker", version: 2, title: state.project.title, paper: state.project.paper, guides: state.project.guides !== false, elements: state.project.elements }, null, 2), "application/json");
-    showToast("Lapbook exportiert");
-  });
-
-  const importInput = document.getElementById("import-file");
-  document.getElementById("import-project").addEventListener("click", function () { importInput.click(); });
-  importInput.addEventListener("change", function () {
-    const file = importInput.files && importInput.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = function () {
-      try {
-        const parsed = JSON.parse(String(reader.result));
-        if (!parsed || !Array.isArray(parsed.elements)) throw new Error("Ungültige Lapbook-Datei");
-        if (parsed.elements.length > MAX_ELEMENTS) throw new Error("Die Datei enthält mehr als " + MAX_ELEMENTS + " Elemente.");
-        const next = { title: String(parsed.title || "Importiertes Lapbook").slice(0, 60), paper: parsed.paper, guides: parsed.guides !== false, elements: parsed.elements, selectedId: null };
-        // Drop the removed "tab" element type instead of rejecting the whole file.
-        next.elements = next.elements.filter(function (item) { return !(item && item.type === "tab"); });
-        const valid = next.elements.every(function (item) { return item && typeof item === "object" && Object.hasOwn(templates, migrateType(item.type)); });
-        if (!valid) throw new Error("Die Datei enthält unbekannte Elemente.");
-
-        const hasCurrentProject = state.project.elements.length > 0 || state.project.title !== defaults.title || state.project.paper !== defaults.paper || state.project.guides !== defaults.guides;
-        if (hasCurrentProject && !window.confirm("Der Import ersetzt dein aktuelles Lapbook. Möchtest du fortfahren?")) {
-          showToast("Import abgebrochen");
-          importInput.value = "";
-          return;
-        }
-
-        state.project = loadFromImport(next);
-        projectTitle.value = state.project.title;
-        renderStage();
-        renderInspector();
-        persist(true);
-        showToast("Lapbook importiert");
-      } catch (error) {
-        showToast(error.message || "Datei konnte nicht importiert werden.");
-      }
-      importInput.value = "";
-    };
-    reader.onerror = function () { showToast("Datei konnte nicht gelesen werden."); importInput.value = ""; };
-    reader.readAsText(file);
-  });
-
-  function loadFromImport(parsed) {
-    return {
-      title: String(parsed.title || "Importiertes Lapbook").slice(0, 60),
-      paper: /^#[0-9a-f]{6}$/i.test(parsed.paper) ? parsed.paper : defaults.paper,
-      guides: parsed.guides !== false,
-      selectedId: null,
-      elements: parsed.elements.map(function (item) { return normalizeElement(item, true); })
-    };
-  }
 
   document.getElementById("zoom-in").addEventListener("click", function () { state.zoom = clamp(state.zoom + 0.1, 0.6, 1.5); applyZoom(); });
   document.getElementById("zoom-out").addEventListener("click", function () { state.zoom = clamp(state.zoom - 0.1, 0.6, 1.5); applyZoom(); });
