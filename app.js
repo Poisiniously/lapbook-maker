@@ -1,8 +1,10 @@
-import { pointRanges, templates, vibrantColors, INK_COLOR, FOLDSTRIP_MAX, catalogTypes, multiPartCounts, minPartCounts, templateInfo } from "./js/data.js?v=modules-4";
-import { SVG_NS, outlineShapes, HEART_PATH, tintColor, shadeColor, fitPoints, shapePoints, shapeTextBox, makeShape, polygonClipPath } from "./js/shapes.js?v=modules-4";
-import { clamp, makeLabel } from "./js/util.js?v=modules-4";
-import { renderInspector, setInspectorContext } from "./js/inspector.js?v=modules-4";
-import { foldFlapTypes, syncToggleButton, getPanelTexts, syncParts, renderElement, bookletLeafCount } from "./js/render.js?v=modules-4";
+import { pointRanges, templates, vibrantColors, INK_COLOR, FOLDSTRIP_MAX, catalogTypes, multiPartCounts, minPartCounts, templateInfo } from "./js/data.js?v=modules-5";
+import { SVG_NS, outlineShapes, HEART_PATH, tintColor, shadeColor, fitPoints, shapePoints, shapeTextBox, makeShape, polygonClipPath } from "./js/shapes.js?v=modules-5";
+import { clamp, makeLabel } from "./js/util.js?v=modules-5";
+import { state } from "./js/state.js";
+import { replayClass, renderStage, applyZoom, closePocket, stepPocket, setStageContext } from "./js/stage.js?v=modules-5";
+import { renderInspector, setInspectorContext } from "./js/inspector.js?v=modules-5";
+import { foldFlapTypes, syncToggleButton, getPanelTexts, syncParts, renderElement, bookletLeafCount } from "./js/render.js?v=modules-5";
 
 (() => {
   "use strict";
@@ -22,8 +24,15 @@ import { foldFlapTypes, syncToggleButton, getPanelTexts, syncParts, renderElemen
   const toast = document.getElementById("toast");
 
   const MAX_PARTS = 12;
+  setStageContext({
+    addElement: (type) => addElement(type),
+    getSelected,
+    persist,
+    selectElement,
+    typeName
+  });
   setInspectorContext({
-    getProject: () => project,
+    getProject: () => state.project,
     getSelected,
     persist,
     renderStage,
@@ -34,7 +43,7 @@ import { foldFlapTypes, syncToggleButton, getPanelTexts, syncParts, renderElemen
   });
 
 
-  // Deep copy for plain project data. Used instead of structuredClone, which older Safari versions lack.
+  // Deep copy for plain state.project data. Used instead of structuredClone, which older Safari versions lack.
   function cloneData(value) {
     return JSON.parse(JSON.stringify(value));
   }
@@ -50,10 +59,9 @@ import { foldFlapTypes, syncToggleButton, getPanelTexts, syncParts, renderElemen
   // Raw text of the last save or load in this tab; used to detect changes from other tabs.
   let lastStored = null;
 
-  let project = loadProject();
-  let pocketView = null; // { id, index, returnFocus } while the card popup is open
-  let zoom = 1;
-  let drag = null;
+  state.project = loadProject();
+
+
   let toastTimer = null;
 
   // Old saved pocket4 elements become pocket elements; their cards are kept as parts.
@@ -188,12 +196,12 @@ import { foldFlapTypes, syncToggleButton, getPanelTexts, syncParts, renderElemen
     }
   }
 
-  // Undo/redo: snapshots of the project, taken whenever it is saved.
+  // Undo/redo: snapshots of the state.project, taken whenever it is saved.
   const MAX_ELEMENTS = 500;
   const history = { undo: [], redo: [], last: null, lastTime: 0, restoring: false };
 
   function projectSnapshot() {
-    return JSON.stringify({ title: project.title, paper: project.paper, guides: project.guides !== false, elements: project.elements });
+    return JSON.stringify({ title: state.project.title, paper: state.project.paper, guides: state.project.guides !== false, elements: state.project.elements });
   }
 
   // Open/closed state alone is not worth an undo step.
@@ -228,12 +236,12 @@ import { foldFlapTypes, syncToggleButton, getPanelTexts, syncParts, renderElemen
     const target = from.pop();
     to.push(history.last);
     const parsed = JSON.parse(target);
-    const selectedId = project.selectedId;
-    project = loadFromImport({ title: parsed.title, paper: parsed.paper, guides: parsed.guides, elements: parsed.elements });
+    const selectedId = state.project.selectedId;
+    state.project = loadFromImport({ title: parsed.title, paper: parsed.paper, guides: parsed.guides, elements: parsed.elements });
     // Keep ids stable so the selection survives.
-    project.elements.forEach(function (item, index) { item.id = parsed.elements[index].id; });
-    project.selectedId = project.elements.some(function (item) { return item.id === selectedId; }) ? selectedId : null;
-    projectTitle.value = project.title;
+    state.project.elements.forEach(function (item, index) { item.id = parsed.elements[index].id; });
+    state.project.selectedId = state.project.elements.some(function (item) { return item.id === selectedId; }) ? selectedId : null;
+    projectTitle.value = state.project.title;
     history.last = target;
     history.lastTime = 0;
     history.restoring = true;
@@ -246,7 +254,7 @@ import { foldFlapTypes, syncToggleButton, getPanelTexts, syncParts, renderElemen
   function undo() { stepHistory(history.undo, history.redo, "Nichts zum Rückgängigmachen"); }
   function redo() { stepHistory(history.redo, history.undo, "Nichts zum Wiederholen"); }
 
-  // forceStep = true: this change is its own undo step (add, delete, drag, ...).
+  // forceStep = true: this change is its own undo step (add, delete, state.drag, ...).
   function persist(forceStep) {
     const state = projectSnapshot();
     trackHistory(state, forceStep === true);
@@ -302,11 +310,11 @@ import { foldFlapTypes, syncToggleButton, getPanelTexts, syncParts, renderElemen
   }
 
   function getSelected() {
-    return project.elements.find(function (item) { return item.id === project.selectedId; }) || null;
+    return state.project.elements.find(function (item) { return item.id === state.project.selectedId; }) || null;
   }
 
   function selectElement(id) {
-    project.selectedId = id;
+    state.project.selectedId = id;
     stageElements.querySelectorAll(".element").forEach(function (node) {
       node.classList.toggle("selected", node.dataset.id === id);
     });
@@ -327,35 +335,6 @@ import { foldFlapTypes, syncToggleButton, getPanelTexts, syncParts, renderElemen
     return names[type] || "Element";
   }
 
-
-  function replayClass(node, className) {
-    if (!node) return;
-    node.classList.remove(className);
-    void node.offsetWidth;
-    node.classList.add(className);
-    node.addEventListener("animationend", function done() {
-      node.classList.remove(className);
-      node.removeEventListener("animationend", done);
-    });
-  }
-
-  function renderStage() {
-    stageElements.replaceChildren();
-    project.elements.forEach(function (item) {
-      stageElements.append(renderElement(item, project.elements.indexOf(item), project.selectedId === item.id));
-    });
-    stageEmpty.hidden = project.elements.length > 0;
-    elementCount.textContent = String(project.elements.length);
-    stage.style.backgroundColor = project.paper;
-    stage.classList.toggle("guides-off", project.guides === false);
-    const guideButton = document.getElementById("toggle-guides");
-    if (guideButton) {
-      guideButton.textContent = project.guides === false ? "Linien: Aus" : "Linien: An";
-      guideButton.setAttribute("aria-pressed", String(project.guides !== false));
-    }
-    paperColor.value = project.paper;
-    selectionLabel.textContent = getSelected() ? typeName(getSelected().type) : "Nichts ausgewählt";
-  }
 
   const infoModal = document.getElementById("info-modal");
   const infoBody = document.getElementById("info-modal-body");
@@ -390,11 +369,11 @@ import { foldFlapTypes, syncToggleButton, getPanelTexts, syncParts, renderElemen
   function addElement(type) {
     const template = templates[type];
     if (!template) return;
-    if (project.elements.length >= MAX_ELEMENTS) {
+    if (state.project.elements.length >= MAX_ELEMENTS) {
       showToast("Maximal " + MAX_ELEMENTS + " Elemente möglich.");
       return;
     }
-    const count = project.elements.length;
+    const count = state.project.elements.length;
     const item = Object.assign({}, template, {
       bg: vibrantColors[Math.floor(Math.random() * vibrantColors.length)],
       color: INK_COLOR,
@@ -408,8 +387,8 @@ import { foldFlapTypes, syncToggleButton, getPanelTexts, syncParts, renderElemen
       centerSides: type === "flower" ? String(template.secondary || "").split("|").length : 5,
       centerSidesAuto: true
     });
-    project.elements.push(item);
-    project.selectedId = item.id;
+    state.project.elements.push(item);
+    state.project.selectedId = item.id;
     renderStage();
     renderInspector();
     persist(true);
@@ -420,7 +399,7 @@ import { foldFlapTypes, syncToggleButton, getPanelTexts, syncParts, renderElemen
   function duplicateSelected() {
     const item = getSelected();
     if (!item) return;
-    if (project.elements.length >= MAX_ELEMENTS) {
+    if (state.project.elements.length >= MAX_ELEMENTS) {
       showToast("Maximal " + MAX_ELEMENTS + " Elemente möglich.");
       return;
     }
@@ -432,18 +411,18 @@ import { foldFlapTypes, syncToggleButton, getPanelTexts, syncParts, renderElemen
       openPanels: Array.isArray(item.openPanels) ? item.openPanels.slice() : [],
       parts: Array.isArray(item.parts) ? item.parts.slice() : item.parts
     });
-    const index = project.elements.indexOf(item);
-    project.elements.splice(index + 1, 0, copy);
-    project.selectedId = copy.id;
+    const index = state.project.elements.indexOf(item);
+    state.project.elements.splice(index + 1, 0, copy);
+    state.project.selectedId = copy.id;
     renderStage();
     renderInspector();
     persist(true);
   }
 
   function deleteSelected() {
-    if (!project.selectedId) return;
-    project.elements = project.elements.filter(function (item) { return item.id !== project.selectedId; });
-    project.selectedId = null;
+    if (!state.project.selectedId) return;
+    state.project.elements = state.project.elements.filter(function (item) { return item.id !== state.project.selectedId; });
+    state.project.selectedId = null;
     renderStage();
     renderInspector();
     persist(true);
@@ -451,23 +430,16 @@ import { foldFlapTypes, syncToggleButton, getPanelTexts, syncParts, renderElemen
   }
 
   function moveLayer(direction) {
-    const index = project.elements.findIndex(function (item) { return item.id === project.selectedId; });
+    const index = state.project.elements.findIndex(function (item) { return item.id === state.project.selectedId; });
     if (index < 0) return;
-    const target = clamp(index + direction, 0, project.elements.length - 1);
+    const target = clamp(index + direction, 0, state.project.elements.length - 1);
     if (target === index) return;
-    const temp = project.elements[index];
-    project.elements[index] = project.elements[target];
-    project.elements[target] = temp;
+    const temp = state.project.elements[index];
+    state.project.elements[index] = state.project.elements[target];
+    state.project.elements[target] = temp;
     renderStage();
     renderInspector();
     persist(true);
-  }
-
-  function applyZoom() {
-    zoom = clamp(Number(zoom) || 1, 0.6, 1.5);
-    scaler.style.maxWidth = "none";
-    scaler.style.width = "min(" + Math.round(900 * zoom) + "px, " + Math.round(zoom * 100) + "%)";
-    zoomLabel.textContent = Math.round(zoom * 100) + "%";
   }
 
   function download(filename, content, type) {
@@ -483,262 +455,6 @@ import { foldFlapTypes, syncToggleButton, getPanelTexts, syncParts, renderElemen
   }
 
   // Card popup for pocket elements: flip through the cards with arrows or the keyboard.
-  const pocketModal = document.getElementById("pocket-modal");
-  const pocketModalTitle = document.getElementById("pocket-modal-title");
-  const pocketModalCard = document.getElementById("pocket-modal-card");
-  const pocketModalCount = document.getElementById("pocket-modal-count");
-  const pocketPrev = document.getElementById("pocket-prev");
-  const pocketNext = document.getElementById("pocket-next");
-  const pocketClose = document.getElementById("pocket-modal-close");
-
-  function renderPocketView() {
-    const item = project.elements.find(function (entry) { return entry.id === pocketView.id; });
-    if (!item) {
-      closePocket();
-      return;
-    }
-    const cards = getPanelTexts(item, 1);
-    pocketView.index = clamp(pocketView.index, 0, cards.length - 1);
-    pocketModalTitle.textContent = item.text;
-    pocketModalCard.textContent = cards[pocketView.index];
-    pocketModalCard.style.backgroundColor = item.bg;
-    pocketModalCard.style.color = item.color;
-    pocketModalCount.textContent = (pocketView.index + 1) + " / " + cards.length;
-    pocketPrev.disabled = pocketView.index === 0;
-    pocketNext.disabled = pocketView.index === cards.length - 1;
-  }
-
-  function openPocket(id) {
-    pocketView = { id: id, index: 0, returnFocus: document.activeElement };
-    renderPocketView();
-    pocketModal.hidden = false;
-    pocketClose.focus();
-  }
-
-  function closePocket() {
-    if (!pocketView) return;
-    const returnFocus = pocketView.returnFocus;
-    pocketView = null;
-    pocketModal.hidden = true;
-    if (returnFocus && typeof returnFocus.focus === "function") returnFocus.focus();
-  }
-
-  function stepPocket(delta) {
-    if (!pocketView) return;
-    pocketView.index += delta;
-    renderPocketView();
-  }
-
-  pocketPrev.addEventListener("click", function () { stepPocket(-1); });
-  pocketNext.addEventListener("click", function () { stepPocket(1); });
-  pocketClose.addEventListener("click", closePocket);
-  pocketModal.addEventListener("click", function (event) {
-    if (event.target === pocketModal) closePocket();
-  });
-
-  document.querySelectorAll("[data-add]").forEach(function (button) {
-    button.addEventListener("click", function () {
-      addElement(button.dataset.add);
-      replayClass(button, "is-pulsing");
-    });
-  });
-
-  stage.addEventListener("pointerdown", function (event) {
-    // Only the primary button (or touch/pen contact) starts a drag.
-    if (event.button !== 0 || event.isPrimary === false) return;
-    const itemNode = event.target.closest(".element");
-    if (!itemNode || event.target.closest(".fold-toggle, [data-action='panel-toggle']")) return;
-    const item = project.elements.find(function (entry) { return entry.id === itemNode.dataset.id; });
-    if (!item) return;
-    selectElement(item.id);
-    const rect = stage.getBoundingClientRect();
-    drag = {
-      id: item.id,
-      pointerId: event.pointerId,
-      offsetX: event.clientX - rect.left - (item.x / 1000) * rect.width,
-      offsetY: event.clientY - rect.top - (item.y / 700) * rect.height,
-      startX: event.clientX,
-      startY: event.clientY,
-      moved: false,
-      // A tap (no movement) on a flap face opens or closes the element.
-      tapToggle: Boolean(event.target.closest("[data-tap]")),
-      tapDirection: (event.target.closest("[data-tap]") || { dataset: {} }).dataset.tap
-    };
-    itemNode.setPointerCapture(event.pointerId);
-    event.preventDefault();
-  });
-
-  stage.addEventListener("pointermove", function (event) {
-    if (!drag || drag.pointerId !== event.pointerId) return;
-    const item = project.elements.find(function (entry) { return entry.id === drag.id; });
-    if (!item) return;
-    if (!drag.moved && Math.abs(event.clientX - drag.startX) + Math.abs(event.clientY - drag.startY) < 5) return;
-    drag.moved = true;
-    const rect = stage.getBoundingClientRect();
-    const x = ((event.clientX - rect.left - drag.offsetX) / rect.width) * 1000;
-    const y = ((event.clientY - rect.top - drag.offsetY) / rect.height) * 700;
-    item.x = Math.round(clamp(x, 0, 1000 - item.w));
-    item.y = Math.round(clamp(y, 0, 700 - item.h));
-    const xInput = document.getElementById("element-x");
-    const yInput = document.getElementById("element-y");
-    if (xInput) xInput.value = String(item.x);
-    if (yInput) yInput.value = String(item.y);
-    const node = stageElements.querySelector('[data-id="' + item.id + '"]');
-    if (node) {
-      node.style.left = (item.x / 10) + "%";
-      node.style.top = (item.y / 7) + "%";
-    }
-  });
-
-  function finishDrag(event) {
-    if (!drag || (event && drag.pointerId !== event.pointerId)) return;
-    const finished = drag;
-    drag = null;
-    if (!finished.moved && finished.tapToggle && event && event.type === "pointerup") {
-      const tapped = project.elements.find(function (entry) { return entry.id === finished.id; });
-      if (tapped) toggleItem(tapped, finished.tapDirection);
-      return;
-    }
-    persist(true);
-  }
-
-  // Turns one leaf forward or back; the toggle button turns forward, or back from the last page.
-  function turnBooklet(item, node, direction) {
-    const total = bookletLeafCount(getPanelTexts(item, 2).length);
-    const current = clamp(item.page || 0, 0, total);
-    let next = direction === "prev" ? current - 1 : current + 1;
-    if (!direction && current >= total) next = 0;
-    next = clamp(next, 0, total);
-    if (next === current) return;
-    item.page = next;
-    item.open = next > 0;
-    if (!node) {
-      renderStage();
-    } else {
-      node.dataset.page = String(next);
-      node.querySelectorAll(".booklet-leaf").forEach(function (leaf, index) {
-        leaf.classList.toggle("is-turned", index < next);
-        leaf.style.zIndex = String(index < next ? 10 + index : 10 + total - index);
-      });
-      const button = node.querySelector(".fold-toggle");
-      if (button) {
-        button.textContent = next > 0 ? "↶" : "↗";
-        button.title = next > 0 ? "Zurückblättern" : "Buch öffnen";
-        button.setAttribute("aria-label", button.title);
-      }
-    }
-    persist(true);
-  }
-
-  // Opens or closes an element in place, so the CSS transition can play.
-  function toggleItem(item, direction) {
-    const node = stageElements.querySelector('[data-id="' + item.id + '"]');
-    if (item.type === "wheel") {
-      const step = 360 / Math.max(2, getPanelTexts(item).length);
-      const disc = node && node.querySelector(".wheel-disc");
-      if (disc) {
-        const spin = (Number(disc.dataset.spin) || 0) + step;
-        disc.dataset.spin = String(spin);
-        disc.style.transform = "rotate(" + spin + "deg)";
-        disc.style.setProperty("--spin", spin + "deg");
-        item.rotation = spin % 360;
-      } else {
-        item.rotation = (item.rotation + step) % 360;
-        renderStage();
-      }
-      persist();
-      return;
-    }
-    if (item.type === "booklet") {
-      turnBooklet(item, node, direction);
-      return;
-    }
-    if (foldFlapTypes.has(item.type)) {
-      // Toggle all flaps at once, one after another.
-      const total = node ? node.querySelectorAll(".template-panel").length : getPanelTexts(item).length;
-      const allOpen = (item.openPanels || []).length >= total;
-      item.openPanels = allOpen ? [] : Array.from({ length: total }, function (_, index) { return index; });
-      item.open = !allOpen;
-      if (!node) {
-        renderStage();
-      } else {
-        const layout = node.querySelector(".catalog-layout");
-        if (layout) {
-          layout.classList.add("is-sweeping");
-          setTimeout(function () { layout.classList.remove("is-sweeping"); }, 900);
-        }
-        node.querySelectorAll(".template-panel").forEach(function (panel) {
-          const isOpen = item.openPanels.includes(Number(panel.dataset.panelIndex));
-          panel.classList.toggle("is-open", isOpen);
-          panel.setAttribute("aria-pressed", String(isOpen));
-        });
-        syncToggleButton(node, item);
-      }
-      persist();
-      return;
-    }
-    item.open = !item.open;
-    if (!node) {
-      renderStage();
-    } else {
-      node.classList.toggle("is-open", item.open);
-      const layout = node.querySelector(".catalog-layout");
-      if (layout) layout.classList.toggle("is-open", item.open);
-      syncToggleButton(node, item);
-    }
-    persist();
-  }
-
-  // Types whose single panels only depend on the panel's own is-open class.
-  const inPlacePanelTypes = new Set(["flipflap", "pocket4", "foldcross", "flower", "foldheart", "fan1"]);
-  stage.addEventListener("pointerup", finishDrag);
-  stage.addEventListener("pointercancel", finishDrag);
-
-  stage.addEventListener("click", function (event) {
-    const panelToggle = event.target.closest('[data-action="panel-toggle"]');
-    if (panelToggle) {
-      const panelNode = panelToggle.closest(".element");
-      const panelItem = project.elements.find(function (entry) { return entry.id === panelNode.dataset.id; });
-      if (!panelItem) return;
-      selectElement(panelItem.id);
-      const panelIndex = Number(panelToggle.dataset.panelIndex);
-      const current = new Set(panelItem.openPanels || []);
-      if (current.has(panelIndex)) current.delete(panelIndex);
-      else current.add(panelIndex);
-      panelItem.openPanels = Array.from(current).sort(function (a, b) { return a - b; });
-      if (inPlacePanelTypes.has(panelItem.type)) {
-        // Keep the node so the panel animates.
-        panelToggle.classList.toggle("is-open", current.has(panelIndex));
-        panelToggle.setAttribute("aria-pressed", String(current.has(panelIndex)));
-        if (foldFlapTypes.has(panelItem.type)) {
-          panelItem.open = current.size >= panelNode.querySelectorAll(".template-panel").length;
-          syncToggleButton(panelNode, panelItem);
-        }
-      } else {
-        renderStage();
-      }
-      persist();
-      return;
-    }
-    const toggle = event.target.closest('[data-action="toggle"]');
-    if (toggle) {
-      const node = toggle.closest(".element");
-      const item = project.elements.find(function (entry) { return entry.id === node.dataset.id; });
-      if (!item) return;
-      selectElement(item.id);
-      if (item.type === "pocket") {
-        openPocket(item.id);
-        return;
-      }
-      toggleItem(item);
-      return;
-    }
-    if (!event.target.closest(".element")) {
-      project.selectedId = null;
-      selectElement(null);
-    }
-  });
-
   inspector.addEventListener("click", function (event) {
     const button = event.target.closest("[data-inspector-action]");
     if (!button) return;
@@ -749,29 +465,29 @@ import { foldFlapTypes, syncToggleButton, getPanelTexts, syncParts, renderElemen
     if (action === "back") moveLayer(-1);
   });
 
-  projectTitle.value = project.title;
+  projectTitle.value = state.project.title;
   projectTitle.addEventListener("input", function () {
-    project.title = projectTitle.value.slice(0, 60);
+    state.project.title = projectTitle.value.slice(0, 60);
     persist();
   });
 
   paperColor.addEventListener("input", function () {
-    project.paper = paperColor.value;
-    stage.style.backgroundColor = project.paper;
+    state.project.paper = paperColor.value;
+    stage.style.backgroundColor = state.project.paper;
     persist();
   });
 
   document.getElementById("toggle-guides").addEventListener("click", function () {
-    project.guides = project.guides === false;
+    state.project.guides = state.project.guides === false;
     renderStage();
     persist(true);
   });
 
   document.getElementById("new-project").addEventListener("click", function () {
-    const hasUnsavedWork = project.elements.length > 0 || project.title !== defaults.title || project.paper !== defaults.paper || project.guides !== defaults.guides;
+    const hasUnsavedWork = state.project.elements.length > 0 || state.project.title !== defaults.title || state.project.paper !== defaults.paper || state.project.guides !== defaults.guides;
     if (hasUnsavedWork && !window.confirm("Ein neues Lapbook starten? Exportiere dein aktuelles Projekt vorher, wenn du es behalten möchtest.")) return;
-    project = cloneData(defaults);
-    projectTitle.value = project.title;
+    state.project = cloneData(defaults);
+    projectTitle.value = state.project.title;
     renderStage();
     renderInspector();
     persist(true);
@@ -780,13 +496,13 @@ import { foldFlapTypes, syncToggleButton, getPanelTexts, syncParts, renderElemen
   });
 
   document.getElementById("clear-all").addEventListener("click", function () {
-    if (project.elements.length === 0) {
+    if (state.project.elements.length === 0) {
       showToast("Die Arbeitsfläche ist bereits leer");
       return;
     }
     if (!window.confirm("Wirklich alle Elemente von der Arbeitsfläche löschen? Mit Strg+Z kannst du das rückgängig machen.")) return;
-    project.elements = [];
-    project.selectedId = null;
+    state.project.elements = [];
+    state.project.selectedId = null;
     renderStage();
     renderInspector();
     persist(true);
@@ -794,8 +510,8 @@ import { foldFlapTypes, syncToggleButton, getPanelTexts, syncParts, renderElemen
   });
 
   document.getElementById("export-project").addEventListener("click", function () {
-    const safeName = (project.title || "lapbook").trim().replace(/[^a-z0-9-_]+/gi, "-").replace(/^-+|-+$/g, "").toLowerCase() || "lapbook";
-    download(safeName + ".lapbook.json", JSON.stringify({ format: "lapbook-maker", version: 2, title: project.title, paper: project.paper, guides: project.guides !== false, elements: project.elements }, null, 2), "application/json");
+    const safeName = (state.project.title || "lapbook").trim().replace(/[^a-z0-9-_]+/gi, "-").replace(/^-+|-+$/g, "").toLowerCase() || "lapbook";
+    download(safeName + ".lapbook.json", JSON.stringify({ format: "lapbook-maker", version: 2, title: state.project.title, paper: state.project.paper, guides: state.project.guides !== false, elements: state.project.elements }, null, 2), "application/json");
     showToast("Lapbook exportiert");
   });
 
@@ -816,15 +532,15 @@ import { foldFlapTypes, syncToggleButton, getPanelTexts, syncParts, renderElemen
         const valid = next.elements.every(function (item) { return item && typeof item === "object" && Object.hasOwn(templates, migrateType(item.type)); });
         if (!valid) throw new Error("Die Datei enthält unbekannte Elemente.");
 
-        const hasCurrentProject = project.elements.length > 0 || project.title !== defaults.title || project.paper !== defaults.paper || project.guides !== defaults.guides;
+        const hasCurrentProject = state.project.elements.length > 0 || state.project.title !== defaults.title || state.project.paper !== defaults.paper || state.project.guides !== defaults.guides;
         if (hasCurrentProject && !window.confirm("Der Import ersetzt dein aktuelles Lapbook. Möchtest du fortfahren?")) {
           showToast("Import abgebrochen");
           importInput.value = "";
           return;
         }
 
-        project = loadFromImport(next);
-        projectTitle.value = project.title;
+        state.project = loadFromImport(next);
+        projectTitle.value = state.project.title;
         renderStage();
         renderInspector();
         persist(true);
@@ -848,8 +564,8 @@ import { foldFlapTypes, syncToggleButton, getPanelTexts, syncParts, renderElemen
     };
   }
 
-  document.getElementById("zoom-in").addEventListener("click", function () { zoom = clamp(zoom + 0.1, 0.6, 1.5); applyZoom(); });
-  document.getElementById("zoom-out").addEventListener("click", function () { zoom = clamp(zoom - 0.1, 0.6, 1.5); applyZoom(); });
+  document.getElementById("zoom-in").addEventListener("click", function () { state.zoom = clamp(state.zoom + 0.1, 0.6, 1.5); applyZoom(); });
+  document.getElementById("zoom-out").addEventListener("click", function () { state.zoom = clamp(state.zoom - 0.1, 0.6, 1.5); applyZoom(); });
   document.getElementById("zoom-fit").addEventListener("click", function () {
     // Fit the whole stage (10:7) into the visible workspace.
     const viewport = document.getElementById("canvas-viewport");
@@ -857,7 +573,7 @@ import { foldFlapTypes, syncToggleButton, getPanelTexts, syncParts, renderElemen
     const availW = viewport.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
     const availH = viewport.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
     const width = Math.min(availW, availH / 0.7);
-    zoom = clamp(width / Math.min(900, availW), 0.6, 1.5);
+    state.zoom = clamp(width / Math.min(900, availW), 0.6, 1.5);
     applyZoom();
     viewport.scrollTo(0, 0);
   });
@@ -869,7 +585,7 @@ import { foldFlapTypes, syncToggleButton, getPanelTexts, syncParts, renderElemen
       if (event.key === "Escape") closeInfo();
       return;
     }
-    if (pocketView) {
+    if (state.pocketView) {
       // While the card popup is open, keys only flip or close it; nothing gets deleted.
       if (event.key === "Escape") closePocket();
       else if (event.key === "ArrowLeft") stepPocket(-1);
@@ -918,7 +634,7 @@ import { foldFlapTypes, syncToggleButton, getPanelTexts, syncParts, renderElemen
       duplicateSelected();
     }
     if (!editing && event.key === "Escape") {
-      project.selectedId = null;
+      state.project.selectedId = null;
       selectElement(null);
     }
   });
