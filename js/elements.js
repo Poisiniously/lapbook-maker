@@ -1,7 +1,7 @@
 // Element actions: add, duplicate, delete and change the stacking order.
 import { state } from "./state.js";
 import { clamp } from "./util.js?v=modules-7";
-import { templates, vibrantColors, INK_COLOR, multiPartCounts } from "./data.js?v=modules-7";
+import { templates, vibrantColors, INK_COLOR, multiPartCounts, typeName } from "./data.js?v=modules-7";
 import { MAX_ELEMENTS } from "./history.js?v=modules-7";
 import { replayClass, renderStage } from "./stage.js?v=modules-7";
 import { renderInspector } from "./inspector.js?v=modules-7";
@@ -9,13 +9,8 @@ import { showToast } from "./ui.js?v=modules-7";
 import { uid, maxPartsFor } from "./model.js?v=modules-7";
 import { persist } from "./storage.js?v=modules-7";
 
-const app = {};
 const stageElements = document.getElementById("stage-elements");
-
-// Called once by app.js with the functions this module needs from the rest of the app.
-export function setElementsContext(context) {
-  Object.assign(app, context);
-}
+const selectionLabel = document.getElementById("selection-label");
 
 export function getSelected() {
   return state.project.elements.find(function (item) { return item.id === state.project.selectedId; }) || null;
@@ -48,7 +43,7 @@ export function addElement(type) {
   renderInspector();
   persist(true);
   replayClass(stageElements.querySelector('[data-id="' + item.id + '"]'), "pop-in");
-  showToast(app.typeName(type) + " hinzugefügt");
+  showToast(typeName(type) + " hinzugefügt");
 }
 
 export function duplicateSelected() {
@@ -95,4 +90,28 @@ export function moveLayer(direction) {
   renderStage();
   renderInspector();
   persist(true);
+}
+
+export function selectElement(id) {
+  state.project.selectedId = id;
+  stageElements.querySelectorAll(".element").forEach(function (node) {
+    node.classList.toggle("selected", node.dataset.id === id);
+  });
+  const selected = getSelected();
+  selectionLabel.textContent = selected ? (templates[selected.type] ? typeName(selected.type) : "Element") : "Nichts ausgewählt";
+  renderInspector();
+}
+
+// Duplicate, delete and layer buttons in the inspector (also used for pocket cards).
+export function bindInspectorActions() {
+  const inspector = document.getElementById("inspector-content");
+  inspector.addEventListener("click", function (event) {
+    const button = event.target.closest("[data-inspector-action]");
+    if (!button) return;
+    const action = button.dataset.inspectorAction;
+    if (action === "duplicate") duplicateSelected();
+    if (action === "delete") deleteSelected();
+    if (action === "front") moveLayer(1);
+    if (action === "back") moveLayer(-1);
+  });
 }

@@ -118,3 +118,16 @@ export const templateInfo = {
   roundrect: { what: "Ein Rechteck mit runden Ecken für Karten und Textfelder.", steps: ["Rechteck zeichnen und ausschneiden.", "Die Ecken mit der Schere abrunden, eine Münze dient als Schablone.", "Beschriften und aufkleben."], tip: "Runde Ecken sind beim Anfassen angenehmer als spitze." },
   banner: { what: "Ein Banner für Titel und Überschriften.", steps: ["Streifen ausschneiden.", "Die Enden dreieckig einschneiden.", "Titel aufschreiben und aufkleben."], tip: "Große Schrift und kurze Titel wirken am besten." }
 };
+
+// Display name of an element type, used in the UI.
+export function typeName(type) {
+  const names = {
+    flap: "Klappe", foldstrip: "Faltbuch", booklet: "Mini-Buch", pocket: "Tasche",
+    wheel: "Drehscheibe", note: "Notizkarte", circle: "Kreis",
+    triangle: "Dreieck", star: "Stern", hexagon: "Vieleck", banner: "Banner", heart: "Herz", roundrect: "Rechteck",
+    flower: "Blume", fan1: "Fächer 1", fan2: "Fächer 2",
+    foldcross: "Faltkreuz", hexfold: "Falt-Sechseck",
+    flipflap: "Flip-Flap", foldheart: "Faltherz"
+  };
+  return names[type] || "Element";
+}

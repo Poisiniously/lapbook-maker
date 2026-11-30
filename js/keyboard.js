@@ -1,0 +1,70 @@
+// Keyboard shortcuts: delete, undo/redo, arrow keys, duplicate and deselect.
+import { state } from "./state.js";
+import { clamp } from "./util.js?v=modules-7";
+import { isInfoOpen, closeInfo } from "./ui.js?v=modules-7";
+import { undo, redo } from "./history.js?v=modules-7";
+import { closePocket, stepPocket } from "./stage.js?v=modules-7";
+import { persist } from "./storage.js?v=modules-7";
+import { getSelected, selectElement, deleteSelected, duplicateSelected } from "./elements.js?v=modules-7";
+
+export function initKeyboard() {
+  const stageElements = document.getElementById("stage-elements");
+  document.addEventListener("keydown", function (event) {
+    if (isInfoOpen()) {
+      if (event.key === "Escape") closeInfo();
+      return;
+    }
+    if (state.pocketView) {
+      // While the card popup is open, keys only flip or close it; nothing gets deleted.
+      if (event.key === "Escape") closePocket();
+      else if (event.key === "ArrowLeft") stepPocket(-1);
+      else if (event.key === "ArrowRight") stepPocket(1);
+      return;
+    }
+    const tag = event.target && event.target.tagName;
+    const editing = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || event.target.isContentEditable;
+    if (!editing && (event.key === "Delete" || event.key === "Backspace")) {
+      event.preventDefault();
+      deleteSelected();
+    }
+    const mod = event.ctrlKey || event.metaKey;
+    if (!editing && mod && event.key.toLowerCase() === "z") {
+      event.preventDefault();
+      if (event.shiftKey) redo(); else undo();
+      return;
+    }
+    if (!editing && mod && event.key.toLowerCase() === "y") {
+      event.preventDefault();
+      redo();
+      return;
+    }
+    // Arrow keys nudge the selected element (Shift = 10 units).
+    const arrows = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+    if (!editing && !mod && arrows[event.key] && tag !== "BUTTON" && getSelected()) {
+      event.preventDefault();
+      const item = getSelected();
+      const step = event.shiftKey ? 10 : 1;
+      item.x = clamp(item.x + arrows[event.key][0] * step, 0, 1000 - item.w);
+      item.y = clamp(item.y + arrows[event.key][1] * step, 0, 700 - item.h);
+      const node = stageElements.querySelector('[data-id="' + item.id + '"]');
+      if (node) {
+        node.style.left = (item.x / 10) + "%";
+        node.style.top = (item.y / 7) + "%";
+      }
+      const xInput = document.getElementById("element-x");
+      const yInput = document.getElementById("element-y");
+      if (xInput) xInput.value = String(item.x);
+      if (yInput) yInput.value = String(item.y);
+      persist();
+      return;
+    }
+    if (!editing && (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "d") {
+      event.preventDefault();
+      duplicateSelected();
+    }
+    if (!editing && event.key === "Escape") {
+      state.project.selectedId = null;
+      selectElement(null);
+    }
+  });
+}

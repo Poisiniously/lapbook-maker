@@ -1,7 +1,7 @@
 // Toast, info popup, theme toggle and the build version shown in the header.
-import { templateInfo } from "./data.js?v=modules-7";
+import { templateInfo, typeName } from "./data.js?v=modules-7";
+import { escapeHtml } from "./model.js?v=modules-7";
 
-const app = {};
 const toast = document.getElementById("toast");
 const inspectorPanel = document.getElementById("inspector-content");
 const infoModal = document.getElementById("info-modal");
@@ -9,11 +9,6 @@ const infoBody = document.getElementById("info-modal-body");
 const infoTitle = document.getElementById("info-modal-title");
 let infoReturnFocus = null;
 let toastTimer = null;
-
-// Called once by app.js with the functions this module needs from the rest of the app.
-export function setUiContext(context) {
-  Object.assign(app, context);
-}
 
 export function showToast(message) {
   toast.textContent = message;
@@ -25,10 +20,10 @@ export function showToast(message) {
 export function openInfo(type) {
   const info = templateInfo[type];
   if (!info) return;
-  infoTitle.textContent = app.typeName(type);
-  infoBody.innerHTML = '<p>' + app.escapeHtml(info.what) + '</p><h3>So bastelst du es</h3><ol>' +
-    info.steps.map(function (step) { return '<li>' + app.escapeHtml(step) + '</li>'; }).join("") +
-    '</ol><p class="info-tip"><strong>Tipp:</strong> ' + app.escapeHtml(info.tip) + '</p>';
+  infoTitle.textContent = typeName(type);
+  infoBody.innerHTML = '<p>' + escapeHtml(info.what) + '</p><h3>So bastelst du es</h3><ol>' +
+    info.steps.map(function (step) { return '<li>' + escapeHtml(step) + '</li>'; }).join("") +
+    '</ol><p class="info-tip"><strong>Tipp:</strong> ' + escapeHtml(info.tip) + '</p>';
   infoReturnFocus = document.activeElement;
   infoModal.hidden = false;
   document.getElementById("info-modal-close").focus();
