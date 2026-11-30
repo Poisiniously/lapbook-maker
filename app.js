@@ -1,31 +1,29 @@
-import { pointRanges, templates, FOLDSTRIP_MAX, multiPartCounts } from "./js/data.js?v=modules-7";
+import { templates } from "./js/data.js?v=modules-7";
 import { clamp } from "./js/util.js?v=modules-7";
 import { state } from "./js/state.js";
+import { MAX_PARTS, defaults, cloneData, escapeHtml, maxPartsFor } from "./js/model.js?v=modules-7";
+import { loadProject, persist } from "./js/storage.js?v=modules-7";
 import { showToast, closeInfo, isInfoOpen, setUiContext } from "./js/ui.js?v=modules-7";
-import { projectSnapshot, trackHistory, updateHistoryButtons, undo, redo, setHistoryContext } from "./js/history.js?v=modules-7";
+import { undo, redo, setHistoryContext } from "./js/history.js?v=modules-7";
 import { replayClass, renderStage, applyZoom, closePocket, stepPocket, setStageContext } from "./js/stage.js?v=modules-7";
 import { renderInspector, setInspectorContext } from "./js/inspector.js?v=modules-7";
 import { getSelected, addElement, duplicateSelected, deleteSelected, moveLayer, setElementsContext } from "./js/elements.js?v=modules-7";
-import { initFileButtons, setFileContext, loadFromImport } from "./js/file.js?v=modules-7";
-import { bookletLeafCount } from "./js/render.js?v=modules-7";
+import { initFileButtons, loadFromImport } from "./js/file.js?v=modules-7";
 
 (() => {
   "use strict";
 
-  const STORAGE_KEY = "lapbook-maker-project-v1";
   const stage = document.getElementById("lapbook-stage");
   const stageElements = document.getElementById("stage-elements");
   const stageEmpty = document.getElementById("stage-empty");
   const inspector = document.getElementById("inspector-content");
   const projectTitle = document.getElementById("project-title");
-  const saveState = document.getElementById("save-state");
   const elementCount = document.getElementById("element-count");
   const selectionLabel = document.getElementById("selection-label");
   const scaler = document.getElementById("canvas-scaler");
   const zoomLabel = document.getElementById("zoom-label");
   const paperColor = document.getElementById("paper-color");
 
-  const MAX_PARTS = 12;
   setUiContext({
     typeName,
     escapeHtml
@@ -53,206 +51,7 @@ import { bookletLeafCount } from "./js/render.js?v=modules-7";
     MAX_PARTS
   });
 
-
-  // Deep copy for plain state.project data. Used instead of structuredClone, which older Safari versions lack.
-  function cloneData(value) {
-    return JSON.parse(JSON.stringify(value));
-  }
-
-  const defaults = {
-    title: "Mein Lapbook",
-    paper: "#fffdf7",
-    guides: true,
-    elements: [],
-    selectedId: null
-  };
-
-  // Raw text of the last save or load in this tab; used to detect changes from other tabs.
-  let lastStored = null;
-
   state.project = loadProject();
-
-
-
-  // Old saved pocket4 elements become pocket elements; their cards are kept as parts.
-  function migrateType(type) {
-    if (type === "pocket4") return "pocket";
-    return ["accordion", "leporello", "foldsheet"].includes(type) ? "foldstrip" : type;
-  }
-
-  // Old accordion, Leporello and Faltblatt elements become one "foldstrip"; the accordion's
-  // first field moves into the page list.
-  function upgradeLegacy(source) {
-    if (!["accordion", "leporello", "foldsheet"].includes(source.type)) return source;
-    const copy = Object.assign({}, source);
-    const list = Array.isArray(copy.parts) && copy.parts.length ? copy.parts.map(String) : String(copy.secondary || "").split("|").map(function (value) { return value.trim(); });
-    if (copy.type === "accordion") {
-      list.unshift(String(copy.text == null ? "" : copy.text));
-      copy.text = "Akkordeon";
-    }
-    copy.parts = list.slice(0, FOLDSTRIP_MAX);
-    copy.secondary = copy.parts.join("|");
-    copy.dir = copy.type === "accordion" ? "horizontal" : "vertical";
-    copy.type = "foldstrip";
-    return copy;
-  }
-
-  function maxPartsFor(type) {
-    if (type === "booklet") return 7;
-    if (type === "foldstrip") return FOLDSTRIP_MAX;
-    return type === "pocket" ? 10 : MAX_PARTS;
-  }
-
-  // Leaves that can turn: the cover plus one leaf per two inside pages after the cover inside.
-
-  function uid() {
-    return "el-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8);
-  }
-
-
-  function escapeHtml(value) {
-    return String(value == null ? "" : value).replace(/[&<>"']/g, function (char) {
-      return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char];
-    });
-  }
-
-  function normalizeElement(source, regenerateId) {
-    const item = Object.assign({}, upgradeLegacy(source), { type: migrateType(source.type) });
-    const base = templates[item.type];
-    const secondary = String(item.secondary == null ? base.secondary : item.secondary).slice(0, 500);
-    const legacyParts = secondary.split("|").map(function (value) { return value.trim(); }).slice(0, maxPartsFor(item.type));
-    let parts = null;
-
-    if (multiPartCounts[item.type]) {
-      const sourceParts = Array.isArray(item.parts) ? item.parts : legacyParts;
-      parts = sourceParts.map(function (part) { return String(part).slice(0, 500); }).slice(0, maxPartsFor(item.type));
-      if (!parts.length) parts = legacyParts.slice();
-    }
-
-    if ((item.type === "booklet" || item.type === "foldstrip") && parts) {
-      while (parts.length < 2) parts.push("Seite " + (parts.length + 1));
-    }
-    const spine = item.spine === "top" ? "top" : "left";
-    const leafTotal = item.type === "booklet" && parts ? bookletLeafCount(parts.length) : 0;
-    const page = item.type === "booklet" ? clamp(Math.round(Number(item.page)) || (item.open ? 1 : 0), 0, leafTotal) : 0;
-
-    const centerSidesAuto = item.centerSidesAuto !== false;
-    const requestedSides = Number(item.centerSides);
-    const defaultSides = item.type === "flower" && parts && parts.length ? parts.length : 5;
-    const centerSides = centerSidesAuto
-      ? clamp(defaultSides, 3, MAX_PARTS)
-      : clamp(Number.isFinite(requestedSides) && requestedSides ? requestedSides : defaultSides, 3, MAX_PARTS);
-    const width = clamp(Number(item.w) || base.w, 45, 600);
-    const height = clamp(Number(item.h) || base.h, 40, 500);
-
-    return {
-      id: regenerateId ? uid() : (typeof item.id === "string" && item.id ? item.id : uid()),
-      type: item.type,
-      x: clamp(Number(item.x) || 0, 0, 1000 - width),
-      y: clamp(Number(item.y) || 0, 0, 700 - height),
-      w: width,
-      h: height,
-      rotation: clamp(Number(item.rotation) || 0, -360, 360),
-      text: String(item.text == null ? base.text : item.text).slice(0, 500),
-      secondary: secondary,
-      parts: parts,
-      centerSides: centerSides,
-      centerSidesAuto: centerSidesAuto,
-      points: pointRanges[item.type] ? clamp(Math.round(Number(item.points)) || base.points, pointRanges[item.type][0], pointRanges[item.type][1]) : undefined,
-      bg: /^#[0-9a-f]{6}$/i.test(item.bg) ? item.bg : base.bg,
-      color: /^#[0-9a-f]{6}$/i.test(item.color) ? item.color : base.color,
-      open: item.type === "booklet" ? page > 0 : Boolean(item.open),
-      spine: item.type === "booklet" ? spine : undefined,
-      dir: item.type === "foldstrip" ? (item.dir === "horizontal" ? "horizontal" : "vertical") : undefined,
-      page: item.type === "booklet" ? page : undefined,
-      openPanels: Array.isArray(item.openPanels)
-        ? item.openPanels.filter(function (index) { return Number.isInteger(index) && index >= 0 && index < MAX_PARTS; })
-        : []
-    };
-  }
-
-  function readStored() {
-    try { return localStorage.getItem(STORAGE_KEY); } catch (error) { return null; }
-  }
-
-  function loadProject() {
-    try {
-      const stored = localStorage.getItem(STORAGE_KEY);
-      lastStored = stored;
-      if (!stored) return cloneData(defaults);
-      const parsed = JSON.parse(stored);
-      if (!parsed || !Array.isArray(parsed.elements)) return cloneData(defaults);
-
-      const usedIds = new Set();
-      const elements = parsed.elements
-        .filter(function (item) { return item && Object.hasOwn(templates, migrateType(item.type)) && typeof item.id === "string" && item.id; })
-        .map(function (item) {
-          const normalized = normalizeElement(item, false);
-          if (usedIds.has(normalized.id)) normalized.id = uid();
-          usedIds.add(normalized.id);
-          return normalized;
-        });
-
-      return {
-        title: String(parsed.title || defaults.title).slice(0, 60),
-        paper: /^#[0-9a-f]{6}$/i.test(parsed.paper) ? parsed.paper : defaults.paper,
-        guides: parsed.guides !== false,
-        elements: elements,
-        selectedId: null
-      };
-    } catch (error) {
-      console.warn("Could not load saved lapbook:", error);
-      return cloneData(defaults);
-    }
-  }
-
-  // Undo/redo: snapshots of the state.project, taken whenever it is saved.
-  function persist(forceStep) {
-    const state = projectSnapshot();
-    trackHistory(state, forceStep === true);
-    updateHistoryButtons();
-    // Another tab saved in the meantime: keep the work in memory and ask instead of overwriting.
-    const current = readStored();
-    if (current !== lastStored) {
-      saveState.innerHTML = '<span class="save-dot" style="background:#d59c52"></span> Nicht gespeichert';
-      showSyncBanner();
-      return;
-    }
-    try {
-      localStorage.setItem(STORAGE_KEY, state);
-      lastStored = state;
-      saveState.innerHTML = '<span class="save-dot"></span> Lokal gespeichert';
-    } catch (error) {
-      saveState.innerHTML = '<span class="save-dot" style="background:#d59c52"></span> Speicher voll';
-      console.warn("Could not save lapbook:", error);
-      showToast("Speichern nicht möglich – exportiere dein Lapbook als Datei.");
-    }
-  }
-
-  const syncBanner = document.getElementById("sync-banner");
-
-  function showSyncBanner() {
-    if (syncBanner) syncBanner.hidden = false;
-  }
-
-  if (syncBanner) {
-    document.getElementById("sync-reload").addEventListener("click", function () {
-      // Load the other tab's version from storage.
-      location.reload();
-    });
-    document.getElementById("sync-overwrite").addEventListener("click", function () {
-      // Accept the other tab's version as the base and save this tab's work on top of it.
-      lastStored = readStored();
-      syncBanner.hidden = true;
-      persist();
-    });
-  }
-
-  // Changes from other tabs arrive as storage events; show the banner right away.
-  window.addEventListener("storage", function (event) {
-    if (event.key !== STORAGE_KEY || event.newValue === lastStored) return;
-    showSyncBanner();
-  });
 
   function selectElement(id) {
     state.project.selectedId = id;
@@ -276,7 +75,6 @@ import { bookletLeafCount } from "./js/render.js?v=modules-7";
     return names[type] || "Element";
   }
 
-
   // Card popup for pocket elements: flip through the cards with arrows or the keyboard.
   inspector.addEventListener("click", function (event) {
     const button = event.target.closest("[data-inspector-action]");
@@ -288,8 +86,7 @@ import { bookletLeafCount } from "./js/render.js?v=modules-7";
     if (action === "back") moveLayer(-1);
   });
 
-  setElementsContext({ persist, typeName, maxPartsFor, uid });
-  setFileContext({ defaults, persist, migrateType, normalizeElement });
+  setElementsContext({ typeName });
   initFileButtons();
 
   projectTitle.value = state.project.title;

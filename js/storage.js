@@ -1,0 +1,93 @@
+// Saving and loading the project in localStorage, plus the warning when another tab changed it.
+import { templates } from "./data.js?v=modules-7";
+import { defaults, cloneData, migrateType, normalizeElement, uid } from "./model.js?v=modules-7";
+import { projectSnapshot, trackHistory, updateHistoryButtons } from "./history.js?v=modules-7";
+import { showToast } from "./ui.js?v=modules-7";
+
+const STORAGE_KEY = "lapbook-maker-project-v1";
+const saveState = document.getElementById("save-state");
+// Raw text of the last save or load in this tab; used to detect changes from other tabs.
+let lastStored = null;
+
+export function readStored() {
+  try { return localStorage.getItem(STORAGE_KEY); } catch (error) { return null; }
+}
+
+export function loadProject() {
+  try {
+    const stored = localStorage.getItem(STORAGE_KEY);
+    lastStored = stored;
+    if (!stored) return cloneData(defaults);
+    const parsed = JSON.parse(stored);
+    if (!parsed || !Array.isArray(parsed.elements)) return cloneData(defaults);
+
+    const usedIds = new Set();
+    const elements = parsed.elements
+      .filter(function (item) { return item && Object.hasOwn(templates, migrateType(item.type)) && typeof item.id === "string" && item.id; })
+      .map(function (item) {
+        const normalized = normalizeElement(item, false);
+        if (usedIds.has(normalized.id)) normalized.id = uid();
+        usedIds.add(normalized.id);
+        return normalized;
+      });
+
+    return {
+      title: String(parsed.title || defaults.title).slice(0, 60),
+      paper: /^#[0-9a-f]{6}$/i.test(parsed.paper) ? parsed.paper : defaults.paper,
+      guides: parsed.guides !== false,
+      elements: elements,
+      selectedId: null
+    };
+  } catch (error) {
+    console.warn("Could not load saved lapbook:", error);
+    return cloneData(defaults);
+  }
+}
+
+// Undo/redo: snapshots of the state.project, taken whenever it is saved.
+export function persist(forceStep) {
+  const snapshot = projectSnapshot();
+  trackHistory(snapshot, forceStep === true);
+  updateHistoryButtons();
+  // Another tab saved in the meantime: keep the work in memory and ask instead of overwriting.
+  const current = readStored();
+  if (current !== lastStored) {
+    saveState.innerHTML = '<span class="save-dot" style="background:#d59c52"></span> Nicht gespeichert';
+    showSyncBanner();
+    return;
+  }
+  try {
+    localStorage.setItem(STORAGE_KEY, snapshot);
+    lastStored = snapshot;
+    saveState.innerHTML = '<span class="save-dot"></span> Lokal gespeichert';
+  } catch (error) {
+    saveState.innerHTML = '<span class="save-dot" style="background:#d59c52"></span> Speicher voll';
+    console.warn("Could not save lapbook:", error);
+    showToast("Speichern nicht möglich – exportiere dein Lapbook als Datei.");
+  }
+}
+
+const syncBanner = document.getElementById("sync-banner");
+
+export function showSyncBanner() {
+  if (syncBanner) syncBanner.hidden = false;
+}
+
+if (syncBanner) {
+  document.getElementById("sync-reload").addEventListener("click", function () {
+    // Load the other tab's version from storage.
+    location.reload();
+  });
+  document.getElementById("sync-overwrite").addEventListener("click", function () {
+    // Accept the other tab's version as the base and save this tab's work on top of it.
+    lastStored = readStored();
+    syncBanner.hidden = true;
+    persist();
+  });
+}
+
+// Changes from other tabs arrive as storage events; show the banner right away.
+window.addEventListener("storage", function (event) {
+  if (event.key !== STORAGE_KEY || event.newValue === lastStored) return;
+  showSyncBanner();
+});

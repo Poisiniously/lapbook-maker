@@ -6,6 +6,8 @@ import { MAX_ELEMENTS } from "./history.js?v=modules-7";
 import { replayClass, renderStage } from "./stage.js?v=modules-7";
 import { renderInspector } from "./inspector.js?v=modules-7";
 import { showToast } from "./ui.js?v=modules-7";
+import { uid, maxPartsFor } from "./model.js?v=modules-7";
+import { persist } from "./storage.js?v=modules-7";
 
 const app = {};
 const stageElements = document.getElementById("stage-elements");
@@ -30,13 +32,13 @@ export function addElement(type) {
   const item = Object.assign({}, template, {
     bg: vibrantColors[Math.floor(Math.random() * vibrantColors.length)],
     color: INK_COLOR,
-    id: app.uid(),
+    id: uid(),
     x: clamp(120 + (count % 5) * 38, 0, 1000 - template.w),
     y: clamp(100 + (count % 4) * 35, 0, 700 - template.h),
     rotation: 0,
     open: false,
     openPanels: [],
-    parts: (multiPartCounts[type] ? String(template.secondary || "").split("|").map(function (part) { return part.trim(); }).slice(0, app.maxPartsFor(type)) : []),
+    parts: (multiPartCounts[type] ? String(template.secondary || "").split("|").map(function (part) { return part.trim(); }).slice(0, maxPartsFor(type)) : []),
     centerSides: type === "flower" ? String(template.secondary || "").split("|").length : 5,
     centerSidesAuto: true
   });
@@ -44,7 +46,7 @@ export function addElement(type) {
   state.project.selectedId = item.id;
   renderStage();
   renderInspector();
-  app.persist(true);
+  persist(true);
   replayClass(stageElements.querySelector('[data-id="' + item.id + '"]'), "pop-in");
   showToast(app.typeName(type) + " hinzugefügt");
 }
@@ -57,7 +59,7 @@ export function duplicateSelected() {
     return;
   }
   const copy = Object.assign({}, item, {
-    id: app.uid(),
+    id: uid(),
     x: clamp(item.x + 25, 0, 1000 - item.w),
     y: clamp(item.y + 25, 0, 700 - item.h),
     open: false,
@@ -69,7 +71,7 @@ export function duplicateSelected() {
   state.project.selectedId = copy.id;
   renderStage();
   renderInspector();
-  app.persist(true);
+  persist(true);
 }
 
 export function deleteSelected() {
@@ -78,7 +80,7 @@ export function deleteSelected() {
   state.project.selectedId = null;
   renderStage();
   renderInspector();
-  app.persist(true);
+  persist(true);
   showToast("Element entfernt");
 }
 
@@ -92,5 +94,5 @@ export function moveLayer(direction) {
   state.project.elements[target] = temp;
   renderStage();
   renderInspector();
-  app.persist(true);
+  persist(true);
 }

@@ -5,13 +5,8 @@ import { MAX_ELEMENTS } from "./history.js?v=modules-7";
 import { renderStage } from "./stage.js?v=modules-7";
 import { renderInspector } from "./inspector.js?v=modules-7";
 import { showToast } from "./ui.js?v=modules-7";
-
-const app = {};
-
-// Called once by app.js with the functions this module needs from the rest of the app.
-export function setFileContext(context) {
-  Object.assign(app, context);
-}
+import { defaults, migrateType, normalizeElement } from "./model.js?v=modules-7";
+import { persist } from "./storage.js?v=modules-7";
 
 export function download(filename, content, type) {
   const blob = new Blob([content], { type: type });
@@ -28,10 +23,10 @@ export function download(filename, content, type) {
 export function loadFromImport(parsed) {
   return {
     title: String(parsed.title || "Importiertes Lapbook").slice(0, 60),
-    paper: /^#[0-9a-f]{6}$/i.test(parsed.paper) ? parsed.paper : app.defaults.paper,
+    paper: /^#[0-9a-f]{6}$/i.test(parsed.paper) ? parsed.paper : defaults.paper,
     guides: parsed.guides !== false,
     selectedId: null,
-    elements: parsed.elements.map(function (item) { return app.normalizeElement(item, true); })
+    elements: parsed.elements.map(function (item) { return normalizeElement(item, true); })
   };
 }
 
@@ -58,10 +53,10 @@ export function initFileButtons() {
         const next = { title: String(parsed.title || "Importiertes Lapbook").slice(0, 60), paper: parsed.paper, guides: parsed.guides !== false, elements: parsed.elements, selectedId: null };
         // Drop the removed "tab" element type instead of rejecting the whole file.
         next.elements = next.elements.filter(function (item) { return !(item && item.type === "tab"); });
-        const valid = next.elements.every(function (item) { return item && typeof item === "object" && Object.hasOwn(templates, app.migrateType(item.type)); });
+        const valid = next.elements.every(function (item) { return item && typeof item === "object" && Object.hasOwn(templates, migrateType(item.type)); });
         if (!valid) throw new Error("Die Datei enthält unbekannte Elemente.");
 
-        const hasCurrentProject = state.project.elements.length > 0 || state.project.title !== app.defaults.title || state.project.paper !== app.defaults.paper || state.project.guides !== app.defaults.guides;
+        const hasCurrentProject = state.project.elements.length > 0 || state.project.title !== defaults.title || state.project.paper !== defaults.paper || state.project.guides !== defaults.guides;
         if (hasCurrentProject && !window.confirm("Der Import ersetzt dein aktuelles Lapbook. Möchtest du fortfahren?")) {
           showToast("Import abgebrochen");
           importInput.value = "";
@@ -72,7 +67,7 @@ export function initFileButtons() {
         projectTitle.value = state.project.title;
         renderStage();
         renderInspector();
-        app.persist(true);
+        persist(true);
         showToast("Lapbook importiert");
       } catch (error) {
         showToast(error.message || "Datei konnte nicht importiert werden.");
