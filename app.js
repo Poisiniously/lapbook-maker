@@ -1,10 +1,11 @@
-import { pointRanges, templates, vibrantColors, INK_COLOR, FOLDSTRIP_MAX, catalogTypes, multiPartCounts, minPartCounts, templateInfo } from "./js/data.js?v=modules-5";
-import { SVG_NS, outlineShapes, HEART_PATH, tintColor, shadeColor, fitPoints, shapePoints, shapeTextBox, makeShape, polygonClipPath } from "./js/shapes.js?v=modules-5";
-import { clamp, makeLabel } from "./js/util.js?v=modules-5";
+import { pointRanges, templates, vibrantColors, INK_COLOR, FOLDSTRIP_MAX, catalogTypes, multiPartCounts, minPartCounts, templateInfo } from "./js/data.js?v=modules-6";
+import { SVG_NS, outlineShapes, HEART_PATH, tintColor, shadeColor, fitPoints, shapePoints, shapeTextBox, makeShape, polygonClipPath } from "./js/shapes.js?v=modules-6";
+import { clamp, makeLabel } from "./js/util.js?v=modules-6";
 import { state } from "./js/state.js";
-import { replayClass, renderStage, applyZoom, closePocket, stepPocket, setStageContext } from "./js/stage.js?v=modules-5";
-import { renderInspector, setInspectorContext } from "./js/inspector.js?v=modules-5";
-import { foldFlapTypes, syncToggleButton, getPanelTexts, syncParts, renderElement, bookletLeafCount } from "./js/render.js?v=modules-5";
+import { MAX_ELEMENTS, projectSnapshot, trackHistory, updateHistoryButtons, undo, redo, setHistoryContext } from "./js/history.js?v=modules-6";
+import { replayClass, renderStage, applyZoom, closePocket, stepPocket, setStageContext } from "./js/stage.js?v=modules-6";
+import { renderInspector, setInspectorContext } from "./js/inspector.js?v=modules-6";
+import { foldFlapTypes, syncToggleButton, getPanelTexts, syncParts, renderElement, bookletLeafCount } from "./js/render.js?v=modules-6";
 
 (() => {
   "use strict";
@@ -24,6 +25,11 @@ import { foldFlapTypes, syncToggleButton, getPanelTexts, syncParts, renderElemen
   const toast = document.getElementById("toast");
 
   const MAX_PARTS = 12;
+  setHistoryContext({
+    showToast,
+    loadFromImport,
+    persist
+  });
   setStageContext({
     addElement: (type) => addElement(type),
     getSelected,
@@ -197,64 +203,6 @@ import { foldFlapTypes, syncToggleButton, getPanelTexts, syncParts, renderElemen
   }
 
   // Undo/redo: snapshots of the state.project, taken whenever it is saved.
-  const MAX_ELEMENTS = 500;
-  const history = { undo: [], redo: [], last: null, lastTime: 0, restoring: false };
-
-  function projectSnapshot() {
-    return JSON.stringify({ title: state.project.title, paper: state.project.paper, guides: state.project.guides !== false, elements: state.project.elements });
-  }
-
-  // Open/closed state alone is not worth an undo step.
-  function historySignature(json) {
-    return json.replace(/"open":(true|false),?/g, "").replace(/"openPanels":\[[^\]]*\],?/g, "");
-  }
-
-  function trackHistory(state, forceStep) {
-    if (history.restoring) return;
-    if (history.last === null) { history.last = state; return; }
-    if (historySignature(state) === historySignature(history.last)) { history.last = state; return; }
-    const now = Date.now();
-    // Changes in quick succession (typing, sliders) share one undo step.
-    if (forceStep || now - history.lastTime > 700 || history.undo.length === 0) {
-      history.undo.push(history.last);
-      if (history.undo.length > 60) history.undo.shift();
-    }
-    history.lastTime = now;
-    history.redo.length = 0;
-    history.last = state;
-  }
-
-  function updateHistoryButtons() {
-    const undoButton = document.getElementById("undo");
-    const redoButton = document.getElementById("redo");
-    if (undoButton) undoButton.disabled = history.undo.length === 0;
-    if (redoButton) redoButton.disabled = history.redo.length === 0;
-  }
-
-  function stepHistory(from, to, emptyMessage) {
-    if (!from.length) { showToast(emptyMessage); return; }
-    const target = from.pop();
-    to.push(history.last);
-    const parsed = JSON.parse(target);
-    const selectedId = state.project.selectedId;
-    state.project = loadFromImport({ title: parsed.title, paper: parsed.paper, guides: parsed.guides, elements: parsed.elements });
-    // Keep ids stable so the selection survives.
-    state.project.elements.forEach(function (item, index) { item.id = parsed.elements[index].id; });
-    state.project.selectedId = state.project.elements.some(function (item) { return item.id === selectedId; }) ? selectedId : null;
-    projectTitle.value = state.project.title;
-    history.last = target;
-    history.lastTime = 0;
-    history.restoring = true;
-    renderStage();
-    renderInspector();
-    persist();
-    history.restoring = false;
-  }
-
-  function undo() { stepHistory(history.undo, history.redo, "Nichts zum Rückgängigmachen"); }
-  function redo() { stepHistory(history.redo, history.undo, "Nichts zum Wiederholen"); }
-
-  // forceStep = true: this change is its own undo step (add, delete, state.drag, ...).
   function persist(forceStep) {
     const state = projectSnapshot();
     trackHistory(state, forceStep === true);

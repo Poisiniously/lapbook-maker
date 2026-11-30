@@ -1,0 +1,71 @@
+// Undo and redo: snapshots of the project, grouped so quick changes form one step.
+import { state } from "./state.js";
+import { renderStage } from "./stage.js?v=modules-6";
+import { renderInspector } from "./inspector.js?v=modules-6";
+
+const app = {};
+const projectTitleInput = document.getElementById("project-title");
+
+// Called once by app.js with the functions this module needs from the rest of the app.
+export function setHistoryContext(context) {
+  Object.assign(app, context);
+}
+
+export const MAX_ELEMENTS = 500;
+export const history = { undo: [], redo: [], last: null, lastTime: 0, restoring: false };
+
+export function projectSnapshot() {
+  return JSON.stringify({ title: state.project.title, paper: state.project.paper, guides: state.project.guides !== false, elements: state.project.elements });
+}
+
+// Open/closed state alone is not worth an undo step.
+export function historySignature(json) {
+  return json.replace(/"open":(true|false),?/g, "").replace(/"openPanels":\[[^\]]*\],?/g, "");
+}
+
+export function trackHistory(snapshot, forceStep) {
+  if (history.restoring) return;
+  if (history.last === null) { history.last = snapshot; return; }
+  if (historySignature(snapshot) === historySignature(history.last)) { history.last = snapshot; return; }
+  const now = Date.now();
+  // Changes in quick succession (typing, sliders) share one undo step.
+  if (forceStep || now - history.lastTime > 700 || history.undo.length === 0) {
+    history.undo.push(history.last);
+    if (history.undo.length > 60) history.undo.shift();
+  }
+  history.lastTime = now;
+  history.redo.length = 0;
+  history.last = snapshot;
+}
+
+export function updateHistoryButtons() {
+  const undoButton = document.getElementById("undo");
+  const redoButton = document.getElementById("redo");
+  if (undoButton) undoButton.disabled = history.undo.length === 0;
+  if (redoButton) redoButton.disabled = history.redo.length === 0;
+}
+
+export function stepHistory(from, to, emptyMessage) {
+  if (!from.length) { app.showToast(emptyMessage); return; }
+  const target = from.pop();
+  to.push(history.last);
+  const parsed = JSON.parse(target);
+  const selectedId = state.project.selectedId;
+  state.project = app.loadFromImport({ title: parsed.title, paper: parsed.paper, guides: parsed.guides, elements: parsed.elements });
+  // Keep ids stable so the selection survives.
+  state.project.elements.forEach(function (item, index) { item.id = parsed.elements[index].id; });
+  state.project.selectedId = state.project.elements.some(function (item) { return item.id === selectedId; }) ? selectedId : null;
+  projectTitleInput.value = state.project.title;
+  history.last = target;
+  history.lastTime = 0;
+  history.restoring = true;
+  renderStage();
+  renderInspector();
+  app.persist();
+  history.restoring = false;
+}
+
+export function undo() { stepHistory(history.undo, history.redo, "Nichts zum Rückgängigmachen"); }
+export function redo() { stepHistory(history.redo, history.undo, "Nichts zum Wiederholen"); }
+
+// forceStep = true: this change is its own undo step (add, delete, state.drag, ...).
