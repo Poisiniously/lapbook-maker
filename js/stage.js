@@ -1,10 +1,10 @@
 // Stage: element rendering on the paper, selection, dragging, zoom and the card popup.
 import { state } from "./state.js";
-import { renderElement } from "./render.js?v=modules-6";
-import { clamp } from "./util.js?v=modules-6";
-import { catalogTypes, templates, FOLDSTRIP_MAX } from "./data.js?v=modules-6";
-import { outlineShapes } from "./shapes.js?v=modules-6";
-import { getPanelTexts, syncParts, syncToggleButton, foldFlapTypes, bookletLeafCount } from "./render.js?v=modules-6";
+import { renderElement } from "./render.js?v=modules-7";
+import { clamp } from "./util.js?v=modules-7";
+import { catalogTypes, templates, FOLDSTRIP_MAX } from "./data.js?v=modules-7";
+import { outlineShapes } from "./shapes.js?v=modules-7";
+import { getPanelTexts, syncParts, syncToggleButton, foldFlapTypes, bookletLeafCount } from "./render.js?v=modules-7";
 
 const app = {};
 const stage = document.getElementById("lapbook-stage");

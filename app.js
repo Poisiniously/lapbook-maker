@@ -1,11 +1,12 @@
-import { pointRanges, templates, vibrantColors, INK_COLOR, FOLDSTRIP_MAX, catalogTypes, multiPartCounts, minPartCounts, templateInfo } from "./js/data.js?v=modules-6";
-import { SVG_NS, outlineShapes, HEART_PATH, tintColor, shadeColor, fitPoints, shapePoints, shapeTextBox, makeShape, polygonClipPath } from "./js/shapes.js?v=modules-6";
-import { clamp, makeLabel } from "./js/util.js?v=modules-6";
+import { pointRanges, templates, vibrantColors, INK_COLOR, FOLDSTRIP_MAX, catalogTypes, multiPartCounts, minPartCounts, templateInfo } from "./js/data.js?v=modules-7";
+import { SVG_NS, outlineShapes, HEART_PATH, tintColor, shadeColor, fitPoints, shapePoints, shapeTextBox, makeShape, polygonClipPath } from "./js/shapes.js?v=modules-7";
+import { clamp, makeLabel } from "./js/util.js?v=modules-7";
 import { state } from "./js/state.js";
-import { MAX_ELEMENTS, projectSnapshot, trackHistory, updateHistoryButtons, undo, redo, setHistoryContext } from "./js/history.js?v=modules-6";
-import { replayClass, renderStage, applyZoom, closePocket, stepPocket, setStageContext } from "./js/stage.js?v=modules-6";
-import { renderInspector, setInspectorContext } from "./js/inspector.js?v=modules-6";
-import { foldFlapTypes, syncToggleButton, getPanelTexts, syncParts, renderElement, bookletLeafCount } from "./js/render.js?v=modules-6";
+import { showToast, openInfo, closeInfo, isInfoOpen, setUiContext } from "./js/ui.js?v=modules-7";
+import { MAX_ELEMENTS, projectSnapshot, trackHistory, updateHistoryButtons, undo, redo, setHistoryContext } from "./js/history.js?v=modules-7";
+import { replayClass, renderStage, applyZoom, closePocket, stepPocket, setStageContext } from "./js/stage.js?v=modules-7";
+import { renderInspector, setInspectorContext } from "./js/inspector.js?v=modules-7";
+import { foldFlapTypes, syncToggleButton, getPanelTexts, syncParts, renderElement, bookletLeafCount } from "./js/render.js?v=modules-7";
 
 (() => {
   "use strict";
@@ -22,9 +23,12 @@ import { foldFlapTypes, syncToggleButton, getPanelTexts, syncParts, renderElemen
   const scaler = document.getElementById("canvas-scaler");
   const zoomLabel = document.getElementById("zoom-label");
   const paperColor = document.getElementById("paper-color");
-  const toast = document.getElementById("toast");
 
   const MAX_PARTS = 12;
+  setUiContext({
+    typeName,
+    escapeHtml
+  });
   setHistoryContext({
     showToast,
     loadFromImport,
@@ -68,7 +72,6 @@ import { foldFlapTypes, syncToggleButton, getPanelTexts, syncParts, renderElemen
   state.project = loadProject();
 
 
-  let toastTimer = null;
 
   // Old saved pocket4 elements become pocket elements; their cards are kept as parts.
   function migrateType(type) {
@@ -250,13 +253,6 @@ import { foldFlapTypes, syncToggleButton, getPanelTexts, syncParts, renderElemen
     showSyncBanner();
   });
 
-  function showToast(message) {
-    toast.textContent = message;
-    toast.classList.add("visible");
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { toast.classList.remove("visible"); }, 2300);
-  }
-
   function getSelected() {
     return state.project.elements.find(function (item) { return item.id === state.project.selectedId; }) || null;
   }
@@ -283,36 +279,6 @@ import { foldFlapTypes, syncToggleButton, getPanelTexts, syncParts, renderElemen
     return names[type] || "Element";
   }
 
-
-  const infoModal = document.getElementById("info-modal");
-  const infoBody = document.getElementById("info-modal-body");
-  const infoTitle = document.getElementById("info-modal-title");
-  let infoReturnFocus = null;
-
-  function openInfo(type) {
-    const info = templateInfo[type];
-    if (!info) return;
-    infoTitle.textContent = typeName(type);
-    infoBody.innerHTML = '<p>' + escapeHtml(info.what) + '</p><h3>So bastelst du es</h3><ol>' +
-      info.steps.map(function (step) { return '<li>' + escapeHtml(step) + '</li>'; }).join("") +
-      '</ol><p class="info-tip"><strong>Tipp:</strong> ' + escapeHtml(info.tip) + '</p>';
-    infoReturnFocus = document.activeElement;
-    infoModal.hidden = false;
-    document.getElementById("info-modal-close").focus();
-  }
-
-  function closeInfo() {
-    infoModal.hidden = true;
-    if (infoReturnFocus && typeof infoReturnFocus.focus === "function") infoReturnFocus.focus();
-    infoReturnFocus = null;
-  }
-
-  document.getElementById("info-modal-close").addEventListener("click", closeInfo);
-  infoModal.addEventListener("click", function (event) { if (event.target === infoModal) closeInfo(); });
-  inspector.addEventListener("click", function (event) {
-    const button = event.target.closest("[data-info-type]");
-    if (button) openInfo(button.dataset.infoType);
-  });
 
   function addElement(type) {
     const template = templates[type];
@@ -529,7 +495,7 @@ import { foldFlapTypes, syncToggleButton, getPanelTexts, syncParts, renderElemen
   document.getElementById("redo").addEventListener("click", redo);
 
   document.addEventListener("keydown", function (event) {
-    if (!infoModal.hidden) {
+    if (isInfoOpen()) {
       if (event.key === "Escape") closeInfo();
       return;
     }
@@ -591,33 +557,4 @@ import { foldFlapTypes, syncToggleButton, getPanelTexts, syncParts, renderElemen
   renderInspector();
   persist();
   applyZoom();
-})();
-
-// Theme toggle: switches light and dark and remembers the choice.
-(function () {
-  const toggle = document.getElementById("theme-toggle");
-  if (!toggle) return;
-  // Keep the browser UI color (mobile address bar) in line with the theme.
-  function syncThemeColor() {
-    const meta = document.querySelector('meta[name="theme-color"]');
-    const color = getComputedStyle(document.documentElement).getPropertyValue("--workspace").trim();
-    if (meta && color) meta.setAttribute("content", color);
-  }
-  syncThemeColor();
-  toggle.addEventListener("click", function () {
-    const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
-    document.documentElement.dataset.theme = next;
-    syncThemeColor();
-    try { localStorage.setItem("lapbook-theme", next); } catch (error) { /* storage unavailable */ }
-  });
-
-  // Shows the commit the site was built from. A workflow writes version.json on every push.
-  (function showVersion() {
-    const node = document.getElementById("app-version");
-    if (!node) return;
-    fetch("version.json", { cache: "no-store" })
-      .then(function (response) { if (!response.ok) throw new Error(String(response.status)); return response.json(); })
-      .then(function (data) { node.textContent = "Version " + String(data.sha).slice(0, 7); })
-      .catch(function () { node.textContent = "Version unbekannt"; });
-  })();
 })();

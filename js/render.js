@@ -1,7 +1,7 @@
 // Builds the DOM for every element type (folds, cards, shapes, booklets, wheels).
-import { clamp, makeLabel } from "./util.js?v=modules-6";
-import { shadeColor, tintColor, polygonClipPath, makeShape, outlineShapes } from "./shapes.js?v=modules-6";
-import { catalogTypes, templates, multiPartCounts } from "./data.js?v=modules-6";
+import { clamp, makeLabel } from "./util.js?v=modules-7";
+import { shadeColor, tintColor, polygonClipPath, makeShape, outlineShapes } from "./shapes.js?v=modules-7";
+import { catalogTypes, templates, multiPartCounts } from "./data.js?v=modules-7";
 
 export const foldFlapTypes = new Set(["flower", "foldcross", "foldheart"]);
 

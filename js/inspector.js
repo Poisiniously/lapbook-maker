@@ -1,7 +1,7 @@
 // Properties panel: field markup, part editors and the bindings that write changes back.
-import { clamp } from "./util.js?v=modules-6";
-import { getPanelTexts, syncParts } from "./render.js?v=modules-6";
-import { multiPartCounts, minPartCounts, pointRanges, templates, templateInfo } from "./data.js?v=modules-6";
+import { clamp } from "./util.js?v=modules-7";
+import { getPanelTexts, syncParts } from "./render.js?v=modules-7";
+import { multiPartCounts, minPartCounts, pointRanges, templates, templateInfo } from "./data.js?v=modules-7";
 
 const app = {};
 const inspector = document.getElementById("inspector-content");
