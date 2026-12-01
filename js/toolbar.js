@@ -52,9 +52,9 @@ export function initToolbar() {
       return;
     }
     const ok = await confirmAction({
-      title: "Neues Lapbook starten?",
+      title: "Lapbook zurücksetzen?",
       message: "Alle Elemente werden entfernt und das Lapbook wird zurückgesetzt. Mit Strg+Z kannst du den Schritt rückgängig machen.",
-      confirmLabel: "Neues Lapbook",
+      confirmLabel: "Reset",
       danger: true
     });
     if (!ok) return;
@@ -64,7 +64,7 @@ export function initToolbar() {
     renderInspector();
     persist(true);
     replayClass(stage, "paper-new");
-    showToast("Neues Lapbook erstellt");
+    showToast("Lapbook zurückgesetzt");
   });
 
   document.getElementById("zoom-in").addEventListener("click", function () { state.zoom = clamp(state.zoom + 0.1, 0.6, 1.5); applyZoom(); });
