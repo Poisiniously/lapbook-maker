@@ -7,7 +7,7 @@ import { showToast } from "./js/ui.js?v=modules-7";
 import { setHistoryContext } from "./js/history.js?v=modules-7";
 import { renderStage, applyZoom, setStageContext } from "./js/stage.js?v=modules-7";
 import { renderInspector, setInspectorContext } from "./js/inspector.js?v=modules-7";
-import { getSelected, addElement, selectElement, bindInspectorActions } from "./js/elements.js?v=modules-7";
+import { getSelected, addElement, selectElement, bindInspectorActions, updateQuickActions } from "./js/elements.js?v=modules-7";
 import { initToolbar } from "./js/toolbar.js?v=modules-7";
 import { initKeyboard } from "./js/keyboard.js?v=modules-7";
 import { initFileButtons, loadFromImport } from "./js/file.js?v=modules-7";
@@ -27,6 +27,7 @@ setStageContext({
 setInspectorContext({
   getProject: () => state.project,
   getSelected,
+  updateQuickActions,
   persist,
   renderStage,
   typeName,

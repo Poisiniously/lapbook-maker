@@ -6,7 +6,7 @@ import { MAX_ELEMENTS } from "./history.js?v=modules-7";
 import { replayClass, renderStage } from "./stage.js?v=modules-7";
 import { renderInspector } from "./inspector.js?v=modules-7";
 import { showToast } from "./ui.js?v=modules-7";
-import { uid, maxPartsFor } from "./model.js?v=modules-7";
+import { uid, maxPartsFor, cloneData } from "./model.js?v=modules-7";
 import { persist } from "./storage.js?v=modules-7";
 
 const stageElements = document.getElementById("stage-elements");
@@ -14,6 +14,28 @@ const selectionLabel = document.getElementById("selection-label");
 
 export function getSelected() {
   return state.project.elements.find(function (item) { return item.id === state.project.selectedId; }) || null;
+}
+
+export function updateQuickActions() {
+  const bar = document.getElementById("inspector-actions");
+  if (!bar) return;
+  const item = getSelected();
+  const hasSelection = Boolean(item);
+  const index = hasSelection ? state.project.elements.indexOf(item) : -1;
+  const lastIndex = state.project.elements.length - 1;
+  const states = {
+    copy: !hasSelection,
+    cut: !hasSelection,
+    paste: !state.clipboard,
+    duplicate: !hasSelection,
+    front: !hasSelection || index >= lastIndex,
+    back: !hasSelection || index <= 0,
+    delete: !hasSelection
+  };
+  bar.querySelectorAll("[data-inspector-action]").forEach(function (button) {
+    const action = button.dataset.inspectorAction;
+    if (Object.hasOwn(states, action)) button.disabled = states[action];
+  });
 }
 
 export function addElement(type) {
@@ -46,6 +68,57 @@ export function addElement(type) {
   showToast(typeName(type) + " hinzugefügt");
 }
 
+export function copySelected() {
+  const item = getSelected();
+  if (!item) return;
+  state.clipboard = cloneData(item);
+  state.clipboardFromCut = false;
+  state.pasteCount = 0;
+  updateQuickActions();
+  showToast("Element kopiert");
+}
+
+export function cutSelected() {
+  const item = getSelected();
+  if (!item) return;
+  state.clipboard = cloneData(item);
+  state.clipboardFromCut = true;
+  state.pasteCount = 0;
+  state.project.elements = state.project.elements.filter(function (entry) { return entry.id !== item.id; });
+  state.project.selectedId = null;
+  renderStage();
+  renderInspector();
+  persist(true);
+  showToast("Element ausgeschnitten");
+}
+
+export function pasteClipboard() {
+  if (!state.clipboard) return;
+  if (state.project.elements.length >= MAX_ELEMENTS) {
+    showToast("Maximal " + MAX_ELEMENTS + " Elemente möglich.");
+    return;
+  }
+  const offset = state.clipboardFromCut && state.pasteCount === 0 ? 0 : 24 * (state.pasteCount + 1);
+  const copy = Object.assign(cloneData(state.clipboard), {
+    id: uid(),
+    x: clamp(state.clipboard.x + offset, 0, 1000 - state.clipboard.w),
+    y: clamp(state.clipboard.y + offset, 0, 700 - state.clipboard.h),
+    open: false,
+    openPanels: [],
+    page: state.clipboard.type === "booklet" ? 0 : state.clipboard.page
+  });
+  state.pasteCount += 1;
+  const selectedIndex = state.project.elements.findIndex(function (entry) { return entry.id === state.project.selectedId; });
+  if (selectedIndex >= 0) state.project.elements.splice(selectedIndex + 1, 0, copy);
+  else state.project.elements.push(copy);
+  state.project.selectedId = copy.id;
+  renderStage();
+  renderInspector();
+  persist(true);
+  replayClass(stageElements.querySelector('[data-id="' + copy.id + '"]'), "pop-in");
+  showToast("Element eingefügt");
+}
+
 export function duplicateSelected() {
   const item = getSelected();
   if (!item) return;
@@ -68,6 +141,8 @@ export function duplicateSelected() {
   renderStage();
   renderInspector();
   persist(true);
+  replayClass(stageElements.querySelector('[data-id="' + copy.id + '"]'), "pop-in");
+  showToast("Element dupliziert");
 }
 
 export function deleteSelected() {
@@ -103,16 +178,21 @@ export function selectElement(id) {
   renderInspector();
 }
 
-// Duplicate, delete and layer buttons in the inspector (also used for pocket cards).
+// Top quick-action bar in the Eigenschaften sidebar.
 export function bindInspectorActions() {
-  const inspector = document.getElementById("inspector-content");
-  inspector.addEventListener("click", function (event) {
+  const actionsBar = document.getElementById("inspector-actions");
+  if (!actionsBar) return;
+  actionsBar.addEventListener("click", function (event) {
     const button = event.target.closest("[data-inspector-action]");
-    if (!button) return;
+    if (!button || button.disabled) return;
     const action = button.dataset.inspectorAction;
-    if (action === "duplicate") duplicateSelected();
-    if (action === "delete") deleteSelected();
-    if (action === "front") moveLayer(1);
-    if (action === "back") moveLayer(-1);
+    if (action === "copy") copySelected();
+    else if (action === "cut") cutSelected();
+    else if (action === "paste") pasteClipboard();
+    else if (action === "duplicate") duplicateSelected();
+    else if (action === "delete") deleteSelected();
+    else if (action === "front") moveLayer(1);
+    else if (action === "back") moveLayer(-1);
   });
+  updateQuickActions();
 }

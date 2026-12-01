@@ -20,20 +20,21 @@
     })();
   </script>
   <header class="topbar">
-    <a class="brand" href="#" aria-label="Lapbook Maker Startseite">
-      <span class="brand-mark">L</span>
+    <div class="brand" aria-label="Lapbook Maker">
+      <span class="brand-mark" aria-hidden="true">L</span>
       <span class="brand-text">
         <span>lapbook<span class="brand-light">maker</span></span>
         <span id="app-version" class="app-version">Version wird geladen …</span>
       </span>
-    </a>
+    </div>
     <div class="project-name">
       <label class="sr-only" for="project-title">Name des Lapbooks</label>
       <input id="project-title" type="text" value="Mein Lapbook" maxlength="60" spellcheck="false">
       <span class="save-state" id="save-state"><span class="save-dot"></span> Lokal gespeichert</span>
     </div>
     <div class="top-actions">
-      <button class="button button-quiet" id="theme-toggle" type="button" title="Hell oder dunkel umschalten" aria-label="Farbschema umschalten">◐</button>
+      <button class="button button-quiet button-icon-only" id="theme-toggle" type="button" title="Farbschema umschalten" aria-label="Farbschema umschalten" aria-pressed="false">☾</button>
+      <span class="action-divider" aria-hidden="true"></span>
       <button class="button button-quiet" id="new-project" type="button" title="Neues Lapbook">Neu</button>
       <button class="button button-danger" id="clear-all" type="button" title="Alle Elemente von der Arbeitsfläche löschen">Alles löschen</button>
       <button class="button button-quiet" id="import-project" type="button" title="Lapbook importieren">Importieren</button>
@@ -45,10 +46,7 @@
   <main class="editor-layout">
     <aside class="panel tools-panel" aria-label="Elemente hinzufügen">
       <div class="panel-heading">
-        <div>
-          <p class="eyebrow">BAUKASTEN</p>
-          <h1>Elemente</h1>
-        </div>
+        <h1>Elemente</h1>
         <span class="count-pill" id="element-count">0</span>
       </div>
       <p class="panel-hint">Klicke auf ein Element, um es auf dein Lapbook zu setzen.</p>
@@ -111,14 +109,16 @@
 
     <section class="workspace" aria-label="Lapbook-Arbeitsfläche">
       <div class="workspace-toolbar">
-        <div class="canvas-label"><span class="online-dot"></span><strong>Arbeitsfläche</strong><span class="separator">/</span><span id="selection-label">Nichts ausgewählt</span></div>
+        <div class="canvas-label"><strong>Arbeitsfläche</strong><span class="separator">/</span><span id="selection-label">Nichts ausgewählt</span></div>
         <div class="canvas-actions">
           <button class="icon-button" id="undo" type="button" aria-label="Rückgängig" title="Rückgängig (Strg+Z)" disabled>↶</button>
           <button class="icon-button" id="redo" type="button" aria-label="Wiederholen" title="Wiederholen (Strg+Umschalt+Z)" disabled>↷</button>
+          <span class="toolbar-divider" aria-hidden="true"></span>
           <button class="icon-button" id="zoom-out" type="button" aria-label="Verkleinern" title="Verkleinern">−</button>
-          <span id="zoom-label">100%</span>
+          <button class="zoom-reset" id="zoom-label" type="button" title="Zoom auf 100 % zurücksetzen (Strg+0)">100%</button>
           <button class="icon-button" id="zoom-in" type="button" aria-label="Vergrößern" title="Vergrößern">+</button>
           <button class="icon-button" id="zoom-fit" type="button" aria-label="Ansicht einpassen" title="Ansicht einpassen">⤢</button>
+          <span class="toolbar-divider" aria-hidden="true"></span>
           <button class="button button-quiet guide-toggle" id="toggle-guides" type="button" aria-pressed="true" title="Schnitt-, Falz- und Klebelinien ein- oder ausblenden">Linien: An</button>
         </div>
       </div>
@@ -130,7 +130,12 @@
             <div class="stage-panel panel-right"></div>
             <div class="fold-line fold-line-one"></div>
             <div class="fold-line fold-line-two"></div>
-            <div class="stage-empty" id="stage-empty" aria-hidden="true"></div>
+            <div class="stage-empty" id="stage-empty" aria-hidden="true">
+              <div class="stage-empty-card">
+                <p class="stage-empty-title">Dein Lapbook ist noch leer</p>
+                <p class="stage-empty-copy">Wähle links eine Klappe, Tasche oder Faltform aus, um sie auf das Papier zu setzen.</p>
+              </div>
+            </div>
             <div class="stage-elements" id="stage-elements"></div>
           </div>
         </div>
@@ -146,8 +151,38 @@
 
     <aside class="panel inspector-panel" aria-label="Eigenschaften">
       <div class="panel-heading">
-        <div><p class="eyebrow">FEINSCHLIFF</p><h2>Eigenschaften</h2></div>
+        <h2>Eigenschaften</h2>
         <span class="inspector-symbol" aria-hidden="true">✎</span>
+      </div>
+      <div class="inspector-quick-actions" id="inspector-actions" role="toolbar" aria-label="Element-Aktionen">
+        <button type="button" class="small-action quick-action-btn" data-inspector-action="copy" title="Kopieren (Strg+C)" disabled>
+          <svg class="action-icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2"/></svg>
+          <span>Kopieren</span>
+        </button>
+        <button type="button" class="small-action quick-action-btn" data-inspector-action="cut" title="Ausschneiden (Strg+X)" disabled>
+          <svg class="action-icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="4.5" cy="4.5" r="2"/><circle cx="4.5" cy="11.5" r="2"/><path d="M6.2 5.6 13.5 11.5M6.2 10.4 13.5 4.5"/></svg>
+          <span>Ausschneiden</span>
+        </button>
+        <button type="button" class="small-action quick-action-btn" data-inspector-action="paste" title="Einfügen (Strg+V)" disabled>
+          <svg class="action-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 3H4a1 1 0 0 0-1 1v9.5a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V4a1 1 0 0 0-1-1h-1.5"/><rect x="5.5" y="1.75" width="5" height="2.5" rx=".75"/></svg>
+          <span>Einfügen</span>
+        </button>
+        <button type="button" class="small-action quick-action-btn" data-inspector-action="duplicate" title="Duplizieren (Strg+D)" disabled>
+          <svg class="action-icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2M9.5 7.75v3.5M7.75 9.5h3.5"/></svg>
+          <span>Duplizieren</span>
+        </button>
+        <button type="button" class="small-action quick-action-btn" data-inspector-action="front" title="Eine Ebene nach oben" disabled>
+          <svg class="action-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 12.5V3.5M4.5 7 8 3.5 11.5 7"/></svg>
+          <span>Ebene hoch</span>
+        </button>
+        <button type="button" class="small-action quick-action-btn" data-inspector-action="back" title="Eine Ebene nach unten" disabled>
+          <svg class="action-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3.5v9M4.5 9 8 12.5 11.5 9"/></svg>
+          <span>Ebene runter</span>
+        </button>
+        <button type="button" class="small-action quick-action-btn delete-action quick-action-delete" data-inspector-action="delete" title="Ausgewähltes Element löschen (Entf)" disabled>
+          <svg class="action-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.75 4.25h10.5M6 4.25V3a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v1.25M4.25 4.25l.6 8.5a1 1 0 0 0 1 .95h4.3a1 1 0 0 0 1-.95l.6-8.5"/></svg>
+          <span>Löschen</span>
+        </button>
       </div>
       <div id="inspector-content" class="inspector-content">
         <div class="inspector-empty">
@@ -157,9 +192,16 @@
         </div>
       </div>
       <div class="paper-settings">
-        <p class="eyebrow">PAPIER</p>
-        <label for="paper-color">Hintergrundfarbe</label>
+        <label for="paper-color">Papierfarbe</label>
         <div class="color-row"><input type="color" id="paper-color" value="#fffdf7"><span>Lapbook-Untergrund</span></div>
+        <div class="swatch-row paper-swatches" role="group" aria-label="Schnellauswahl Papierfarbe">
+          <button type="button" class="color-swatch" data-paper-swatch="#fffdf7" style="background:#fffdf7" title="Naturweiß" aria-label="Naturweiß"></button>
+          <button type="button" class="color-swatch" data-paper-swatch="#f7efe1" style="background:#f7efe1" title="Warmes Kraftpapier" aria-label="Warmes Kraftpapier"></button>
+          <button type="button" class="color-swatch" data-paper-swatch="#eef4fa" style="background:#eef4fa" title="Eisblau" aria-label="Eisblau"></button>
+          <button type="button" class="color-swatch" data-paper-swatch="#f3eefb" style="background:#f3eefb" title="Zartes Lavendel" aria-label="Zartes Lavendel"></button>
+          <button type="button" class="color-swatch" data-paper-swatch="#eef7f0" style="background:#eef7f0" title="Salbei" aria-label="Salbei"></button>
+          <button type="button" class="color-swatch" data-paper-swatch="#fdf0f4" style="background:#fdf0f4" title="Rosé" aria-label="Rosé"></button>
+        </div>
       </div>
     </aside>
   </main>
@@ -184,6 +226,19 @@
         <button type="button" class="pocket-modal-close" id="info-modal-close" aria-label="Schließen">×</button>
       </header>
       <div class="info-body" id="info-modal-body"></div>
+    </div>
+  </div>
+  <div class="pocket-modal" id="confirm-modal" hidden>
+    <div class="pocket-modal-dialog confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="confirm-modal-title" aria-describedby="confirm-modal-message">
+      <header class="pocket-modal-head">
+        <h2 id="confirm-modal-title">Bestätigen</h2>
+        <button type="button" class="pocket-modal-close" id="confirm-modal-close" aria-label="Schließen">×</button>
+      </header>
+      <p class="confirm-message" id="confirm-modal-message"></p>
+      <div class="confirm-actions">
+        <button type="button" class="button" id="confirm-cancel">Abbrechen</button>
+        <button type="button" class="button button-danger" id="confirm-ok">Fortfahren</button>
+      </div>
     </div>
   </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>

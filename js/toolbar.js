@@ -2,7 +2,7 @@
 import { state } from "./state.js";
 import { clamp } from "./util.js?v=modules-7";
 import { defaults, cloneData } from "./model.js?v=modules-7";
-import { showToast } from "./ui.js?v=modules-7";
+import { showToast, confirmAction } from "./ui.js?v=modules-7";
 import { undo, redo } from "./history.js?v=modules-7";
 import { replayClass, renderStage, applyZoom } from "./stage.js?v=modules-7";
 import { renderInspector } from "./inspector.js?v=modules-7";
@@ -13,6 +13,16 @@ export function initToolbar() {
   const projectTitle = document.getElementById("project-title");
   const paperColor = document.getElementById("paper-color");
 
+  function setPaperColor(hex, forceStep) {
+    state.project.paper = hex;
+    paperColor.value = hex;
+    stage.style.backgroundColor = hex;
+    document.querySelectorAll("[data-paper-swatch]").forEach(function (button) {
+      button.classList.toggle("is-active", button.dataset.paperSwatch.toLowerCase() === hex.toLowerCase());
+    });
+    persist(forceStep);
+  }
+
   projectTitle.value = state.project.title;
   projectTitle.addEventListener("input", function () {
     state.project.title = projectTitle.value.slice(0, 60);
@@ -20,9 +30,13 @@ export function initToolbar() {
   });
 
   paperColor.addEventListener("input", function () {
-    state.project.paper = paperColor.value;
-    stage.style.backgroundColor = state.project.paper;
-    persist();
+    setPaperColor(paperColor.value, false);
+  });
+
+  document.querySelectorAll("[data-paper-swatch]").forEach(function (button) {
+    button.addEventListener("click", function () {
+      setPaperColor(button.dataset.paperSwatch, true);
+    });
   });
 
   document.getElementById("toggle-guides").addEventListener("click", function () {
@@ -31,9 +45,17 @@ export function initToolbar() {
     persist(true);
   });
 
-  document.getElementById("new-project").addEventListener("click", function () {
+  document.getElementById("new-project").addEventListener("click", async function () {
     const hasUnsavedWork = state.project.elements.length > 0 || state.project.title !== defaults.title || state.project.paper !== defaults.paper || state.project.guides !== defaults.guides;
-    if (hasUnsavedWork && !window.confirm("Ein neues Lapbook starten? Exportiere dein aktuelles Projekt vorher, wenn du es behalten möchtest.")) return;
+    if (hasUnsavedWork) {
+      const ok = await confirmAction({
+        title: "Neues Lapbook starten?",
+        message: "Dein aktuelles Lapbook wird ersetzt. Exportiere es vorher als Datei, wenn du es behalten möchtest.",
+        confirmLabel: "Neu starten",
+        danger: true
+      });
+      if (!ok) return;
+    }
     state.project = cloneData(defaults);
     projectTitle.value = state.project.title;
     renderStage();
@@ -43,12 +65,18 @@ export function initToolbar() {
     showToast("Neues Lapbook erstellt");
   });
 
-  document.getElementById("clear-all").addEventListener("click", function () {
+  document.getElementById("clear-all").addEventListener("click", async function () {
     if (state.project.elements.length === 0) {
       showToast("Die Arbeitsfläche ist bereits leer");
       return;
     }
-    if (!window.confirm("Wirklich alle Elemente von der Arbeitsfläche löschen? Mit Strg+Z kannst du das rückgängig machen.")) return;
+    const ok = await confirmAction({
+      title: "Alle Elemente löschen?",
+      message: "Alle Elemente werden von der Arbeitsfläche entfernt. Mit Strg+Z kannst du den Schritt rückgängig machen.",
+      confirmLabel: "Alles löschen",
+      danger: true
+    });
+    if (!ok) return;
     state.project.elements = [];
     state.project.selectedId = null;
     renderStage();
@@ -59,6 +87,7 @@ export function initToolbar() {
 
   document.getElementById("zoom-in").addEventListener("click", function () { state.zoom = clamp(state.zoom + 0.1, 0.6, 1.5); applyZoom(); });
   document.getElementById("zoom-out").addEventListener("click", function () { state.zoom = clamp(state.zoom - 0.1, 0.6, 1.5); applyZoom(); });
+  document.getElementById("zoom-label").addEventListener("click", function () { state.zoom = 1; applyZoom(); });
   document.getElementById("zoom-fit").addEventListener("click", function () {
     // Fit the whole stage (10:7) into the visible workspace.
     const viewport = document.getElementById("canvas-viewport");

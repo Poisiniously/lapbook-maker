@@ -48,6 +48,9 @@ export function renderStage() {
     guideButton.setAttribute("aria-pressed", String(state.project.guides !== false));
   }
   paperColor.value = state.project.paper;
+  document.querySelectorAll("[data-paper-swatch]").forEach(function (button) {
+    button.classList.toggle("is-active", button.dataset.paperSwatch.toLowerCase() === state.project.paper.toLowerCase());
+  });
   const selected = app.getSelected();
   selectionLabel.textContent = selected ? app.typeName(selected.type) : "Nichts ausgewählt";
 }
@@ -57,6 +60,10 @@ export function applyZoom() {
   scaler.style.maxWidth = "none";
   scaler.style.width = "min(" + Math.round(900 * state.zoom) + "px, " + Math.round(state.zoom * 100) + "%)";
   zoomLabel.textContent = Math.round(state.zoom * 100) + "%";
+  const zoomOut = document.getElementById("zoom-out");
+  const zoomIn = document.getElementById("zoom-in");
+  if (zoomOut) zoomOut.disabled = state.zoom <= 0.601;
+  if (zoomIn) zoomIn.disabled = state.zoom >= 1.499;
 }
 
 const pocketModal = document.getElementById("pocket-modal");
@@ -164,6 +171,7 @@ stage.addEventListener("pointermove", function (event) {
   if (yInput) yInput.value = String(item.y);
   const node = stageElements.querySelector('[data-id="' + item.id + '"]');
   if (node) {
+    node.classList.add("is-dragging");
     node.style.left = (item.x / 10) + "%";
     node.style.top = (item.y / 7) + "%";
   }
@@ -198,6 +206,8 @@ function finishDrag(event) {
   if (!state.drag || (event && state.drag.pointerId !== event.pointerId)) return;
   const finished = state.drag;
   state.drag = null;
+  const draggedNode = stageElements.querySelector('[data-id="' + finished.id + '"]');
+  if (draggedNode) draggedNode.classList.remove("is-dragging");
   if (event && event.type === "pointerup") {
     suppressNextClick = true;
     window.setTimeout(function () { suppressNextClick = false; }, 0);
@@ -265,7 +275,7 @@ function toggleItem(item, direction) {
       const rotInput = document.getElementById("element-rotation");
       const rotValue = document.getElementById("element-rotation-value");
       if (rotInput) rotInput.value = String(item.rotation);
-      if (rotValue) rotValue.textContent = String(item.rotation);
+      if (rotValue) rotValue.textContent = item.rotation + "°";
     }
     app.persist();
     return;

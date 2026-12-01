@@ -39,6 +39,50 @@ export function closeInfo() {
   infoReturnFocus = null;
 }
 
+const confirmModal = document.getElementById("confirm-modal");
+const confirmTitle = document.getElementById("confirm-modal-title");
+const confirmMessage = document.getElementById("confirm-modal-message");
+const confirmOk = document.getElementById("confirm-ok");
+const confirmCancel = document.getElementById("confirm-cancel");
+const confirmClose = document.getElementById("confirm-modal-close");
+let confirmResolve = null;
+let confirmReturnFocus = null;
+
+export function confirmAction(options) {
+  if (!confirmModal) return Promise.resolve(false);
+  if (confirmResolve) closeConfirm(false);
+  confirmTitle.textContent = options.title || "Bestätigen";
+  confirmMessage.textContent = options.message || "";
+  confirmOk.textContent = options.confirmLabel || "Fortfahren";
+  confirmCancel.textContent = options.cancelLabel || "Abbrechen";
+  confirmOk.className = options.danger ? "button button-danger" : "button button-accent";
+  confirmReturnFocus = document.activeElement;
+  confirmModal.hidden = false;
+  confirmOk.focus();
+  return new Promise(function (resolve) { confirmResolve = resolve; });
+}
+
+export function isConfirmOpen() {
+  return Boolean(confirmModal && !confirmModal.hidden);
+}
+
+export function closeConfirm(result) {
+  if (!confirmModal || confirmModal.hidden) return;
+  confirmModal.hidden = true;
+  const resolve = confirmResolve;
+  confirmResolve = null;
+  if (confirmReturnFocus && typeof confirmReturnFocus.focus === "function") confirmReturnFocus.focus();
+  confirmReturnFocus = null;
+  if (resolve) resolve(Boolean(result));
+}
+
+if (confirmModal) {
+  confirmOk.addEventListener("click", function () { closeConfirm(true); });
+  confirmCancel.addEventListener("click", function () { closeConfirm(false); });
+  confirmClose.addEventListener("click", function () { closeConfirm(false); });
+  confirmModal.addEventListener("click", function (event) { if (event.target === confirmModal) closeConfirm(false); });
+}
+
 document.getElementById("info-modal-close").addEventListener("click", closeInfo);
 infoModal.addEventListener("click", function (event) { if (event.target === infoModal) closeInfo(); });
 inspectorPanel.addEventListener("click", function (event) {
@@ -54,12 +98,22 @@ function syncThemeColor() {
   if (meta && color) meta.setAttribute("content", color);
 }
 const themeToggle = document.getElementById("theme-toggle");
+function syncThemeButton() {
+  if (!themeToggle) return;
+  const dark = document.documentElement.dataset.theme === "dark";
+  themeToggle.textContent = dark ? "☀" : "☾";
+  themeToggle.setAttribute("aria-pressed", String(dark));
+  themeToggle.title = dark ? "Helles Design aktivieren" : "Dunkles Design aktivieren";
+  themeToggle.setAttribute("aria-label", themeToggle.title);
+}
 if (themeToggle) {
   syncThemeColor();
+  syncThemeButton();
   themeToggle.addEventListener("click", function () {
     const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
     document.documentElement.dataset.theme = next;
     syncThemeColor();
+    syncThemeButton();
     try { localStorage.setItem("lapbook-theme", next); } catch (error) { /* storage unavailable */ }
   });
 }

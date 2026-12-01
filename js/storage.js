@@ -52,16 +52,19 @@ export function persist(forceStep) {
   // Another tab saved in the meantime: keep the work in memory and ask instead of overwriting.
   const current = readStored();
   if (current !== lastStored) {
-    saveState.innerHTML = '<span class="save-dot" style="background:#d59c52"></span> Nicht gespeichert';
+    saveState.classList.add("is-warning");
+    saveState.innerHTML = '<span class="save-dot"></span> Nicht gespeichert';
     showSyncBanner();
     return;
   }
   try {
     localStorage.setItem(STORAGE_KEY, snapshot);
     lastStored = snapshot;
+    saveState.classList.remove("is-warning");
     saveState.innerHTML = '<span class="save-dot"></span> Lokal gespeichert';
   } catch (error) {
-    saveState.innerHTML = '<span class="save-dot" style="background:#d59c52"></span> Speicher voll';
+    saveState.classList.add("is-warning");
+    saveState.innerHTML = '<span class="save-dot"></span> Speicher voll';
     console.warn("Could not save lapbook:", error);
     showToast("Speichern nicht möglich – exportiere dein Lapbook als Datei.");
   }

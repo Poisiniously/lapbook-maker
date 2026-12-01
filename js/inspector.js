@@ -38,10 +38,22 @@ function renderPartFields(item) {
   return html;
 }
 
+const elementSwatches = [
+  { hex: "#e7dafa", label: "Lavendel" },
+  { hex: "#f8d3df", label: "Rosé" },
+  { hex: "#ffe7ae", label: "Sonnengelb" },
+  { hex: "#d5e9df", label: "Mintgrün" },
+  { hex: "#d9e7f7", label: "Himmelblau" },
+  { hex: "#ff9f43", label: "Orange" },
+  { hex: "#ff6b6b", label: "Koralle" },
+  { hex: "#54a0ff", label: "Azurblau" }
+];
+
 function fieldMarkup(label, id, value, options) {
   options = options || {};
   const kind = options.kind || "text";
   const maxLength = options.maxLength || 100;
+  const unit = options.unit || "";
   if (kind === "textarea") {
     return '<label class="field"><span class="field-label">' + label + '</span><textarea id="' + id + '" maxlength="' + maxLength + '">' + app.escapeHtml(value) + '</textarea></label>';
   }
@@ -49,7 +61,7 @@ function fieldMarkup(label, id, value, options) {
     ? ' min="' + options.min + '" max="' + options.max + '" step="' + (options.step || 1) + '"'
     : '';
   const valueDisplay = kind === "range"
-    ? '<output class="field-value" id="' + id + '-value">' + app.escapeHtml(value) + '</output>'
+    ? '<output class="field-value' + (options.resetTitle ? ' is-resettable' : '') + '" id="' + id + '-value"' + (options.resetTitle ? ' title="' + app.escapeHtml(options.resetTitle) + '"' : '') + '>' + app.escapeHtml(value) + unit + '</output>'
     : '';
   return '<label class="field"><span class="field-label">' + label + valueDisplay + '</span><input id="' + id + '" type="' + kind + '" value="' + app.escapeHtml(value) + '"' + bounds + '></label>';
 }
@@ -84,13 +96,13 @@ document.querySelectorAll(".tool-section h2").forEach(makeCollapsible);
 
 
 export function renderInspector() {
+  if (app.updateQuickActions) app.updateQuickActions();
   const item = app.getSelected();
   if (!item) {
     inspector.innerHTML = '<div class="inspector-empty"><div class="empty-selection-icon">＋</div><strong>Wähle ein Element aus</strong><p>Klicke auf ein Element auf der Arbeitsfläche, um Text, Größe, Farbe und Form anzupassen.</p></div>';
     return;
   }
 
-  const selectedIndex = app.getProject().elements.indexOf(item);
   const primaryLabels = {
     foldstrip: "Titel", wheel: "Titel", flower: "Text in der Mitte",
     pocket: "Beschriftung der Tasche", fan1: "Titel", fan2: "Titel",
@@ -133,16 +145,20 @@ export function renderInspector() {
   }
   html += '</section>';
   html += '<section class="inspector-group"><div class="group-heading"><h3>Größe & Position</h3></div>';
-  if (squareTypes.has(item.type)) {
-    html += fieldMarkup("Größe", "element-size", item.w, { kind: "range", min: 45, max: 500, step: 5 });
-  } else {
+  if (item.type === "banner") {
     html += '<div class="inline-fields">' + fieldMarkup("Breite", "element-width", item.w, { kind: "range", min: 45, max: 600, step: 5 }) + fieldMarkup("Höhe", "element-height", item.h, { kind: "range", min: 40, max: 500, step: 5 }) + '</div>';
+  } else {
+    const spec = sizeSpecFor(item);
+    html += fieldMarkup("Größe", "element-size", spec.currentPct, { kind: "range", min: spec.minPct, max: spec.maxPct, step: 5, unit: "%", resetTitle: "Klicken, um auf 100 % zurückzusetzen" });
   }
   html += '<div class="inline-fields position-fields">' + fieldMarkup("X-Position", "element-x", item.x, { kind: "number", min: 0, max: 1000, step: 1 }) + fieldMarkup("Y-Position", "element-y", item.y, { kind: "number", min: 0, max: 700, step: 1 }) + '</div>';
-  html += fieldMarkup("Drehung", "element-rotation", item.rotation, { kind: "range", min: -360, max: 360, step: 5 });
+  html += fieldMarkup("Drehung", "element-rotation", item.rotation, { kind: "range", min: -360, max: 360, step: 5, unit: "°", resetTitle: "Klicken, um auf 0° zurückzusetzen" });
   html += '</section>';
-  html += '<section class="inspector-group"><div class="group-heading"><h3>Farben</h3></div><div class="color-controls"><label class="color-control">Papierfarbe<input id="element-bg" type="color" value="' + app.escapeHtml(item.bg) + '"></label><label class="color-control">Schriftfarbe<input id="element-color" type="color" value="' + app.escapeHtml(item.color) + '"></label></div></section>';
-  html += '<section class="inspector-group"><div class="group-heading"><h3>Anordnen</h3></div><div class="layer-actions"><button type="button" class="small-action" data-inspector-action="duplicate">⧉ Duplizieren</button><button type="button" class="small-action" data-inspector-action="front"' + (selectedIndex >= app.getProject().elements.length - 1 ? ' disabled' : '') + '>Ebene hoch</button><button type="button" class="small-action" data-inspector-action="back"' + (selectedIndex <= 0 ? ' disabled' : '') + '>Ebene runter</button><button type="button" class="small-action delete-action" data-inspector-action="delete">Entfernen</button></div></section>';
+  const swatchesHtml = elementSwatches.map(function (swatch) {
+    const active = swatch.hex.toLowerCase() === String(item.bg || "").toLowerCase() ? " is-active" : "";
+    return '<button type="button" class="color-swatch' + active + '" data-element-swatch="' + swatch.hex + '" style="background:' + swatch.hex + '" title="' + swatch.label + '" aria-label="Papierfarbe ' + swatch.label + '"></button>';
+  }).join("");
+  html += '<section class="inspector-group"><div class="group-heading"><h3>Farben</h3></div><div class="color-controls"><label class="color-control">Papierfarbe<input id="element-bg" type="color" value="' + app.escapeHtml(item.bg) + '"></label><label class="color-control">Schriftfarbe<input id="element-color" type="color" value="' + app.escapeHtml(item.color) + '"></label></div><div class="swatch-row element-swatches" role="group" aria-label="Schnellauswahl Papierfarbe">' + swatchesHtml + '</div></section>';
   inspector.innerHTML = html;
   inspector.querySelectorAll(".inspector-group .group-heading h3").forEach(makeCollapsible);
   bindInspector(item);
@@ -184,6 +200,19 @@ inspector.addEventListener("click", function (event) {
   app.persist(true);
 });
 
+function sizeSpecFor(item) {
+  const base = templates[item.type];
+  const horizontalStrip = item.type === "foldstrip" && item.dir === "horizontal";
+  const baseW = horizontalStrip ? base.h : base.w;
+  const baseH = horizontalStrip ? base.w : base.h;
+  const maxW = squareTypes.has(item.type) ? 500 : 600;
+  const maxH = 500;
+  const minPct = Math.ceil(Math.max(45 / baseW, 40 / baseH) * 100 / 5) * 5;
+  const maxPct = Math.floor(Math.min(maxW / baseW, maxH / baseH) * 100 / 5) * 5;
+  const rawPct = Math.round(((item.w / baseW + item.h / baseH) / 2) * 100);
+  return { baseW: baseW, baseH: baseH, maxW: maxW, maxH: maxH, minPct: minPct, maxPct: maxPct, currentPct: clamp(rawPct, minPct, maxPct) };
+}
+
 function updateItem(property, value) {
   const item = app.getSelected();
   if (!item) return;
@@ -198,12 +227,17 @@ function updateItem(property, value) {
     }
     const numericValue = Number(value);
     if (!Number.isFinite(numericValue)) return;
+    let displayValue = null;
     if (property === "size") {
-      const size = clamp(numericValue, 45, 500);
-      item.w = size;
-      item.h = size;
-      item.x = clamp(item.x, 0, 1000 - size);
-      item.y = clamp(item.y, 0, 700 - size);
+      const spec = sizeSpecFor(item);
+      const pct = clamp(numericValue, spec.minPct, spec.maxPct);
+      const nextW = clamp(Math.round(spec.baseW * pct / 100), 45, spec.maxW);
+      const nextH = squareTypes.has(item.type) ? nextW : clamp(Math.round(spec.baseH * pct / 100), 40, spec.maxH);
+      item.w = nextW;
+      item.h = nextH;
+      item.x = clamp(item.x, 0, 1000 - item.w);
+      item.y = clamp(item.y, 0, 700 - item.h);
+      displayValue = Math.round(pct) + "%";
     } else if (property === "w") {
       item.w = clamp(numericValue, 45, 600);
       item.x = clamp(item.x, 0, 1000 - item.w);
@@ -224,7 +258,8 @@ function updateItem(property, value) {
     const rangeIds = { size: "element-size-value", w: "element-width-value", h: "element-height-value", rotation: "element-rotation-value" };
     if (rangeIds[property]) {
       const output = document.getElementById(rangeIds[property]);
-      if (output) output.textContent = String(property === "size" ? item.w : item[property]);
+      const suffix = property === "rotation" ? "°" : "";
+      if (output) output.textContent = displayValue !== null ? displayValue : String(item[property]) + suffix;
     }
   } else {
     item[property] = value;
@@ -254,10 +289,12 @@ function bindInspector(item) {
     const next = dirSelect.value === "horizontal" ? "horizontal" : "vertical";
     if (next === item.dir) return;
     item.dir = next;
-    // Swap width and height so the strip keeps its proportions.
-    const width = item.w;
-    item.w = clamp(item.h, 45, 600);
-    item.h = clamp(width, 40, 500);
+    // Swap width and height proportionally while staying within stage bounds.
+    const nextW = item.h;
+    const nextH = item.w;
+    const fit = Math.min(1, 600 / nextW, 500 / nextH);
+    item.w = clamp(Math.round(nextW * fit), 45, 600);
+    item.h = clamp(Math.round(nextH * fit), 40, 500);
     item.x = clamp(item.x, 0, 1000 - item.w);
     item.y = clamp(item.y, 0, 700 - item.h);
     app.renderStage();
@@ -309,12 +346,51 @@ function bindInspector(item) {
   const x = document.getElementById("element-x");
   const y = document.getElementById("element-y");
   const rotation = document.getElementById("element-rotation");
-  if (bg) bg.addEventListener("input", function () { updateItem("bg", bg.value); });
+  if (bg) bg.addEventListener("input", function () {
+    updateItem("bg", bg.value);
+    inspector.querySelectorAll("[data-element-swatch]").forEach(function (button) {
+      button.classList.toggle("is-active", button.dataset.elementSwatch.toLowerCase() === bg.value.toLowerCase());
+    });
+  });
+  inspector.querySelectorAll("[data-element-swatch]").forEach(function (button) {
+    button.addEventListener("click", function () {
+      const hex = button.dataset.elementSwatch;
+      if (bg) bg.value = hex;
+      item.bg = hex;
+      inspector.querySelectorAll("[data-element-swatch]").forEach(function (swatch) {
+        swatch.classList.toggle("is-active", swatch === button);
+      });
+      app.renderStage();
+      app.persist(true);
+    });
+  });
   if (color) color.addEventListener("input", function () { updateItem("color", color.value); });
-  if (size) size.addEventListener("input", function () { updateItem("size", size.value); });
+  if (size) {
+    size.addEventListener("input", function () { updateItem("size", size.value); });
+    const resetSize = function (event) {
+      event.preventDefault();
+      size.value = "100";
+      updateItem("size", 100);
+      app.persist(true);
+    };
+    size.addEventListener("dblclick", resetSize);
+    const sizeOutput = document.getElementById("element-size-value");
+    if (sizeOutput) sizeOutput.addEventListener("click", resetSize);
+  }
   if (width) width.addEventListener("input", function () { updateItem("w", width.value); });
   if (height) height.addEventListener("input", function () { updateItem("h", height.value); });
   if (x) x.addEventListener("change", function () { updateItem("x", x.value); });
   if (y) y.addEventListener("change", function () { updateItem("y", y.value); });
-  if (rotation) rotation.addEventListener("input", function () { updateItem("rotation", rotation.value); });
+  if (rotation) {
+    rotation.addEventListener("input", function () { updateItem("rotation", rotation.value); });
+    const resetRotation = function (event) {
+      event.preventDefault();
+      rotation.value = "0";
+      updateItem("rotation", 0);
+      app.persist(true);
+    };
+    rotation.addEventListener("dblclick", resetRotation);
+    const rotOutput = document.getElementById("element-rotation-value");
+    if (rotOutput) rotOutput.addEventListener("click", resetRotation);
+  }
 }

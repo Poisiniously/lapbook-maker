@@ -1,15 +1,19 @@
 // Keyboard shortcuts: delete, undo/redo, arrow keys, duplicate and deselect.
 import { state } from "./state.js";
 import { clamp } from "./util.js?v=modules-7";
-import { isInfoOpen, closeInfo } from "./ui.js?v=modules-7";
+import { isInfoOpen, closeInfo, isConfirmOpen, closeConfirm } from "./ui.js?v=modules-7";
 import { undo, redo } from "./history.js?v=modules-7";
-import { closePocket, stepPocket } from "./stage.js?v=modules-7";
+import { closePocket, stepPocket, applyZoom } from "./stage.js?v=modules-7";
 import { persist } from "./storage.js?v=modules-7";
-import { getSelected, selectElement, deleteSelected, duplicateSelected } from "./elements.js?v=modules-7";
+import { getSelected, selectElement, deleteSelected, duplicateSelected, copySelected, cutSelected, pasteClipboard } from "./elements.js?v=modules-7";
 
 export function initKeyboard() {
   const stageElements = document.getElementById("stage-elements");
   document.addEventListener("keydown", function (event) {
+    if (isConfirmOpen()) {
+      if (event.key === "Escape") closeConfirm(false);
+      return;
+    }
     if (isInfoOpen()) {
       if (event.key === "Escape") closeInfo();
       return;
@@ -59,7 +63,29 @@ export function initKeyboard() {
       persist();
       return;
     }
-    if (!editing && mod && event.key.toLowerCase() === "d") {
+    if (!editing && mod && event.key === "0") {
+      event.preventDefault();
+      state.zoom = 1;
+      applyZoom();
+      return;
+    }
+    const key = event.key.toLowerCase();
+    if (!editing && mod && key === "c" && !window.getSelection().toString() && getSelected()) {
+      event.preventDefault();
+      copySelected();
+      return;
+    }
+    if (!editing && mod && key === "x" && !window.getSelection().toString() && getSelected()) {
+      event.preventDefault();
+      cutSelected();
+      return;
+    }
+    if (!editing && mod && key === "v" && state.clipboard) {
+      event.preventDefault();
+      pasteClipboard();
+      return;
+    }
+    if (!editing && mod && key === "d") {
       event.preventDefault();
       duplicateSelected();
       return;

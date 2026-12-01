@@ -4,7 +4,7 @@ import { templates } from "./data.js?v=modules-7";
 import { MAX_ELEMENTS } from "./history.js?v=modules-7";
 import { renderStage } from "./stage.js?v=modules-7";
 import { renderInspector } from "./inspector.js?v=modules-7";
-import { showToast } from "./ui.js?v=modules-7";
+import { showToast, confirmAction } from "./ui.js?v=modules-7";
 import { defaults, migrateType, normalizeElement } from "./model.js?v=modules-7";
 import { persist } from "./storage.js?v=modules-7";
 
@@ -45,7 +45,7 @@ export function initFileButtons() {
     const file = importInput.files && importInput.files[0];
     if (!file) return;
     const reader = new FileReader();
-    reader.onload = function () {
+    reader.onload = async function () {
       try {
         const parsed = JSON.parse(String(reader.result));
         if (!parsed || !Array.isArray(parsed.elements)) throw new Error("Ungültige Lapbook-Datei");
@@ -57,10 +57,18 @@ export function initFileButtons() {
         if (!valid) throw new Error("Die Datei enthält unbekannte Elemente.");
 
         const hasCurrentProject = state.project.elements.length > 0 || state.project.title !== defaults.title || state.project.paper !== defaults.paper || state.project.guides !== defaults.guides;
-        if (hasCurrentProject && !window.confirm("Der Import ersetzt dein aktuelles Lapbook. Möchtest du fortfahren?")) {
-          showToast("Import abgebrochen");
-          importInput.value = "";
-          return;
+        if (hasCurrentProject) {
+          const ok = await confirmAction({
+            title: "Lapbook importieren?",
+            message: "Der Import ersetzt dein aktuelles Lapbook. Möchtest du fortfahren?",
+            confirmLabel: "Importieren",
+            danger: false
+          });
+          if (!ok) {
+            showToast("Import abgebrochen");
+            importInput.value = "";
+            return;
+          }
         }
 
         state.project = loadFromImport(next);
