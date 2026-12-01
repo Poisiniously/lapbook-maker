@@ -82,6 +82,18 @@ function makeTemplatePanel(item, index, className, text) {
   return panel;
 }
 
+// Fan parts have no own state: a tap toggles the whole fan.
+function makeFanPart(item, className, text) {
+  const part = document.createElement("div");
+  part.className = "template-panel " + className;
+  part.dataset.tap = "toggle";
+  part.textContent = text;
+  part.style.backgroundColor = item.bg;
+  part.style.color = item.color;
+  part.style.borderColor = item.color;
+  return part;
+}
+
 // Hinged paper flap (flower, fold cross, fold heart): the front carries the text,
 // the back is the plain underside. Closed, the flap lies folded over the center.
 // Text on a flap that points downwards gets turned by 180° so it stays readable.
@@ -335,17 +347,17 @@ function renderCatalogElement(item, node) {
     addConstructionGuide(layout, "guide-glue pocket-glue");
   } else if (item.type === "fan1") {
     labels.forEach(function (label, index) {
-      const blade = makeTemplatePanel(item, index, "fan1-blade fan1-blade-" + index, label);
+      const blade = makeFanPart(item, "fan1-blade fan1-blade-" + index, label);
       const baseAngle = count === 1 ? 0 : -27 + index * 54 / (count - 1);
-      // Spread angle for the open fan; a clicked blade nudges a bit further out.
+      // Spread angle for the open fan.
       blade.style.setProperty("--fan-angle", baseAngle + "deg");
-      blade.style.setProperty("--fan-nudge", (index < count / 2 ? -6 : 6) + "deg");
       blade.style.setProperty("--i", String(index));
       blade.style.zIndex = String(index + 2);
       layout.append(blade);
     });
     const pivot = document.createElement("span");
     pivot.className = "fan-pivot";
+    pivot.dataset.tap = "toggle";
     layout.append(pivot, makeToggle(item, "Fächer auffächern"));
     addConstructionGuide(layout, "guide-cut fan-cut");
     addConstructionGuide(layout, "guide-fold fan-pivot-line");
@@ -354,15 +366,21 @@ function renderCatalogElement(item, node) {
     glue.className = "fan2-glue";
     glue.textContent = "Kleben";
     layout.append(glue);
+    // Open, strip i slides right by i steps; the last strip ends at the stage's right edge.
+    // translateX uses % of the strip's own width, so the step is converted to that unit.
+    const stripWidth = 60;
+    const stairStep = (83 - stripWidth) / Math.max(1, count - 1);
     labels.forEach(function (label, index) {
-      const strip = makeTemplatePanel(item, index, "fan2-strip fan2-strip-" + index, label);
-      strip.style.top = (index * (100 / count)) + "%";
+      const strip = makeFanPart(item, "fan2-strip fan2-strip-" + index, label);
+      strip.style.top = (index * 100 / count) + "%";
       strip.style.height = (100 / count) + "%";
-      strip.style.width = (83 * (1 - index * 0.42 / count)) + "%";
+      strip.style.width = stripWidth + "%";
       strip.style.zIndex = String(index + 1);
-      if ((item.openPanels || []).includes(index)) strip.classList.add("is-expanded");
+      strip.style.setProperty("--i", String(index));
+      strip.style.setProperty("--step", (stairStep / stripWidth * 100).toFixed(2) + "%");
       layout.append(strip);
     });
+    layout.append(makeToggle(item, "Treppenfächer auf- oder zuklappen"));
     addConstructionGuide(layout, "guide-fold fan2-fold");
     addConstructionGuide(layout, "guide-glue fan2-glue-guide");
   } else if (item.type === "foldstrip") {

@@ -178,7 +178,7 @@ stage.addEventListener("pointermove", function (event) {
 });
 
 // Types whose single panels only depend on the panel's own classes.
-const inPlacePanelTypes = new Set(["flipflap", "fan2", "foldcross", "flower", "foldheart", "fan1"]);
+const inPlacePanelTypes = new Set(["flipflap", "foldcross", "flower", "foldheart"]);
 
 function togglePanel(panelItem, panelNode, panelIndex) {
   const current = new Set(panelItem.openPanels || []);
@@ -190,7 +190,6 @@ function togglePanel(panelItem, panelNode, panelIndex) {
     const isOpen = current.has(panelIndex);
     // Keep the node so the panel animates.
     panelToggle.classList.toggle("is-open", isOpen);
-    if (panelItem.type === "fan2") panelToggle.classList.toggle("is-expanded", isOpen);
     panelToggle.setAttribute("aria-pressed", String(isOpen));
     if (foldFlapTypes.has(panelItem.type)) {
       panelItem.open = current.size >= panelNode.querySelectorAll(".template-panel").length;
