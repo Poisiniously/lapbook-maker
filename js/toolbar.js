@@ -47,15 +47,17 @@ export function initToolbar() {
 
   document.getElementById("new-project").addEventListener("click", async function () {
     const hasUnsavedWork = state.project.elements.length > 0 || state.project.title !== defaults.title || state.project.paper !== defaults.paper || state.project.guides !== defaults.guides;
-    if (hasUnsavedWork) {
-      const ok = await confirmAction({
-        title: "Neues Lapbook starten?",
-        message: "Dein aktuelles Lapbook wird ersetzt. Exportiere es vorher als Datei, wenn du es behalten möchtest.",
-        confirmLabel: "Neu starten",
-        danger: true
-      });
-      if (!ok) return;
+    if (!hasUnsavedWork) {
+      showToast("Dein Lapbook ist bereits leer");
+      return;
     }
+    const ok = await confirmAction({
+      title: "Neues Lapbook starten?",
+      message: "Alle Elemente werden entfernt und das Lapbook wird zurückgesetzt. Mit Strg+Z kannst du den Schritt rückgängig machen.",
+      confirmLabel: "Neues Lapbook",
+      danger: true
+    });
+    if (!ok) return;
     state.project = cloneData(defaults);
     projectTitle.value = state.project.title;
     renderStage();
@@ -63,26 +65,6 @@ export function initToolbar() {
     persist(true);
     replayClass(stage, "paper-new");
     showToast("Neues Lapbook erstellt");
-  });
-
-  document.getElementById("clear-all").addEventListener("click", async function () {
-    if (state.project.elements.length === 0) {
-      showToast("Die Arbeitsfläche ist bereits leer");
-      return;
-    }
-    const ok = await confirmAction({
-      title: "Alle Elemente löschen?",
-      message: "Alle Elemente werden von der Arbeitsfläche entfernt. Mit Strg+Z kannst du den Schritt rückgängig machen.",
-      confirmLabel: "Alles löschen",
-      danger: true
-    });
-    if (!ok) return;
-    state.project.elements = [];
-    state.project.selectedId = null;
-    renderStage();
-    renderInspector();
-    persist(true);
-    showToast("Alle Elemente gelöscht");
   });
 
   document.getElementById("zoom-in").addEventListener("click", function () { state.zoom = clamp(state.zoom + 0.1, 0.6, 1.5); applyZoom(); });

@@ -7,6 +7,7 @@ import { renderInspector } from "./inspector.js?v=modules-7";
 import { showToast, confirmAction } from "./ui.js?v=modules-7";
 import { defaults, migrateType, normalizeElement } from "./model.js?v=modules-7";
 import { persist } from "./storage.js?v=modules-7";
+import { sanitizeExportFilename } from "./util.js?v=modules-7";
 
 function download(filename, content, type) {
   const blob = new Blob([content], { type: type });
@@ -34,7 +35,7 @@ export function loadFromImport(parsed) {
 export function initFileButtons() {
   const projectTitle = document.getElementById("project-title");
   document.getElementById("export-project").addEventListener("click", function () {
-    const safeName = (state.project.title || "lapbook").trim().replace(/[^a-z0-9-_]+/gi, "-").replace(/^-+|-+$/g, "").toLowerCase() || "lapbook";
+    const safeName = sanitizeExportFilename(state.project.title);
     download(safeName + ".lapbook.json", JSON.stringify({ format: "lapbook-maker", version: 2, title: state.project.title, paper: state.project.paper, guides: state.project.guides !== false, elements: state.project.elements }, null, 2), "application/json");
     showToast("Lapbook exportiert");
   });

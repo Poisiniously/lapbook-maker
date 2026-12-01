@@ -121,7 +121,7 @@ pocketModal.addEventListener("click", function (event) {
 
 document.querySelectorAll("[data-add]").forEach(function (button) {
   button.addEventListener("click", function () {
-    app.addElement(button.dataset.add);
+    app.addElement(button.dataset.add, button);
     replayClass(button, "is-pulsing");
   });
 });
@@ -182,8 +182,21 @@ const inPlacePanelTypes = new Set(["flipflap", "foldcross", "flower", "foldheart
 
 function togglePanel(panelItem, panelNode, panelIndex) {
   const current = new Set(panelItem.openPanels || []);
-  if (current.has(panelIndex)) current.delete(panelIndex);
-  else current.add(panelIndex);
+  const openingClosedFan = panelItem.type === "fan1" && !panelItem.open;
+  if (openingClosedFan) {
+    panelItem.open = true;
+    current.add(panelIndex);
+    if (panelNode) {
+      panelNode.classList.add("is-open");
+      const layout = panelNode.querySelector(".catalog-layout");
+      if (layout) layout.classList.add("is-open");
+      syncToggleButton(panelNode, panelItem);
+    }
+  } else if (current.has(panelIndex)) {
+    current.delete(panelIndex);
+  } else {
+    current.add(panelIndex);
+  }
   panelItem.openPanels = Array.from(current).sort(function (a, b) { return a - b; });
   const panelToggle = panelNode && panelNode.querySelector('[data-action="panel-toggle"][data-panel-index="' + panelIndex + '"]');
   if (panelToggle && inPlacePanelTypes.has(panelItem.type)) {
@@ -350,4 +363,24 @@ stage.addEventListener("click", function (event) {
   if (!event.target.closest(".element")) {
     app.selectElement(null);
   }
+});
+
+stage.addEventListener("focusin", function (event) {
+  const itemNode = event.target.closest(".element");
+  if (!itemNode) return;
+  const id = itemNode.dataset.id;
+  if (id && state.project.selectedId !== id) {
+    app.selectElement(id);
+  }
+});
+
+stage.addEventListener("keydown", function (event) {
+  if (event.target !== event.target.closest(".element")) return;
+  if (event.key !== "Enter" && event.key !== " ") return;
+  const item = state.project.elements.find(function (entry) { return entry.id === event.target.dataset.id; });
+  if (!item) return;
+  const hasToggle = Boolean(event.target.querySelector('[data-action="toggle"]'));
+  if (!hasToggle) return;
+  event.preventDefault();
+  toggleItem(item);
 });

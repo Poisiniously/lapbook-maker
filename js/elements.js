@@ -38,7 +38,64 @@ export function updateQuickActions() {
   });
 }
 
-export function addElement(type) {
+function animateFlyOut(sourceButton, targetNode) {
+  const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (reducedMotion || !sourceButton || !targetNode || typeof targetNode.animate !== "function") {
+    replayClass(targetNode, "pop-in");
+    return;
+  }
+  const art = sourceButton.querySelector(".tool-art") || sourceButton;
+  const sourceRect = art.getBoundingClientRect();
+  const targetRect = targetNode.getBoundingClientRect();
+  if (!sourceRect.width || !targetRect.width) {
+    replayClass(targetNode, "pop-in");
+    return;
+  }
+
+  const fromX = sourceRect.left + sourceRect.width / 2;
+  const fromY = sourceRect.top + sourceRect.height / 2;
+  const toX = targetRect.left + targetRect.width / 2;
+  const toY = targetRect.top + targetRect.height / 2;
+  const dx = toX - fromX;
+  const dy = toY - fromY;
+  const arcLift = Math.min(-26, -Math.abs(dx) * 0.08);
+
+  const ghost = document.createElement("div");
+  ghost.className = "tool-fly-ghost";
+  ghost.setAttribute("aria-hidden", "true");
+  ghost.style.left = sourceRect.left + "px";
+  ghost.style.top = sourceRect.top + "px";
+  ghost.style.width = sourceRect.width + "px";
+  ghost.style.height = sourceRect.height + "px";
+  const svg = art.querySelector("svg");
+  if (svg) ghost.append(svg.cloneNode(true));
+  document.body.append(ghost);
+
+  const ghostAnim = ghost.animate([
+    { transform: "translate3d(0, 0, 0) scale(1) rotate(0deg)", opacity: 1 },
+    { transform: "translate3d(" + (dx * 0.55) + "px, " + (dy * 0.55 + arcLift) + "px, 0) scale(1.55) rotate(-7deg)", opacity: 0.95, offset: 0.55 },
+    { transform: "translate3d(" + dx + "px, " + dy + "px, 0) scale(2.05) rotate(2deg)", opacity: 0 }
+  ], {
+    duration: 400,
+    easing: "cubic-bezier(.22, 1, .36, 1)",
+    fill: "forwards"
+  });
+  ghostAnim.onfinish = function () { ghost.remove(); };
+  ghostAnim.oncancel = function () { ghost.remove(); };
+
+  const startScale = clamp(sourceRect.width / targetRect.width, 0.25, 0.72);
+  targetNode.animate([
+    { translate: (-dx * 0.45) + "px " + (-dy * 0.45 + arcLift * 0.5) + "px", scale: String(startScale), opacity: 0 },
+    { translate: (-dx * 0.06) + "px " + (-dy * 0.06 - 6) + "px", scale: "1.05", opacity: 1, offset: 0.72 },
+    { translate: "0px 0px", scale: "1", opacity: 1 }
+  ], {
+    duration: 430,
+    easing: "cubic-bezier(.2, .92, .3, 1)",
+    fill: "none"
+  });
+}
+
+export function addElement(type, sourceButton) {
   const template = templates[type];
   if (!template) return;
   if (state.project.elements.length >= MAX_ELEMENTS) {
@@ -64,7 +121,7 @@ export function addElement(type) {
   renderStage();
   renderInspector();
   persist(true);
-  replayClass(stageElements.querySelector('[data-id="' + item.id + '"]'), "pop-in");
+  animateFlyOut(sourceButton, stageElements.querySelector('[data-id="' + item.id + '"]'));
   showToast(typeName(type) + " hinzugefügt");
 }
 

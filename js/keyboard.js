@@ -1,6 +1,6 @@
 // Keyboard shortcuts: delete, undo/redo, arrow keys, duplicate and deselect.
 import { state } from "./state.js";
-import { clamp } from "./util.js?v=modules-7";
+import { clamp, trapModalFocus } from "./util.js?v=modules-7";
 import { isInfoOpen, closeInfo, isConfirmOpen, closeConfirm } from "./ui.js?v=modules-7";
 import { undo, redo } from "./history.js?v=modules-7";
 import { closePocket, stepPocket, applyZoom } from "./stage.js?v=modules-7";
@@ -9,13 +9,18 @@ import { getSelected, selectElement, deleteSelected, duplicateSelected, copySele
 
 export function initKeyboard() {
   const stageElements = document.getElementById("stage-elements");
+  const confirmModal = document.getElementById("confirm-modal");
+  const infoModal = document.getElementById("info-modal");
+  const pocketModal = document.getElementById("pocket-modal");
   document.addEventListener("keydown", function (event) {
     if (isConfirmOpen()) {
       if (event.key === "Escape") closeConfirm(false);
+      else trapModalFocus(confirmModal, event);
       return;
     }
     if (isInfoOpen()) {
       if (event.key === "Escape") closeInfo();
+      else trapModalFocus(infoModal, event);
       return;
     }
     if (state.pocketView) {
@@ -23,6 +28,7 @@ export function initKeyboard() {
       if (event.key === "Escape") closePocket();
       else if (event.key === "ArrowLeft") stepPocket(-1);
       else if (event.key === "ArrowRight") stepPocket(1);
+      else trapModalFocus(pocketModal, event);
       return;
     }
     const tag = event.target && event.target.tagName;

@@ -1,7 +1,7 @@
 // Builds the DOM for every element type (folds, cards, shapes, booklets, wheels).
 import { clamp, makeLabel } from "./util.js?v=modules-7";
 import { shadeColor, tintColor, polygonClipPath, makeShape, outlineShapes } from "./shapes.js?v=modules-7";
-import { catalogTypes, multiPartCounts, squareTypes } from "./data.js?v=modules-7";
+import { catalogTypes, multiPartCounts, squareTypes, typeName } from "./data.js?v=modules-7";
 
 export const foldFlapTypes = new Set(["flower", "foldcross", "foldheart"]);
 
@@ -536,6 +536,9 @@ export function renderElement(item, index, selected) {
   const node = document.createElement("div");
   node.className = "element type-" + item.type + (item.open ? " is-open" : "");
   node.dataset.id = item.id;
+  node.tabIndex = 0;
+  const snippet = String(item.text || "").replace(/\s+/g, " ").trim().slice(0, 40);
+  node.setAttribute("aria-label", snippet ? typeName(item.type) + ": " + snippet : typeName(item.type));
   node.style.left = (item.x / 10) + "%";
   node.style.top = (item.y / 7) + "%";
   node.style.width = (item.w / 10) + "%";

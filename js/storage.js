@@ -3,6 +3,7 @@ import { templates } from "./data.js?v=modules-7";
 import { defaults, cloneData, migrateType, normalizeElement, uid } from "./model.js?v=modules-7";
 import { projectSnapshot, trackHistory, updateHistoryButtons } from "./history.js?v=modules-7";
 import { showToast } from "./ui.js?v=modules-7";
+import { isQuotaExceededError, storageErrorLabel } from "./util.js?v=modules-7";
 
 const STORAGE_KEY = "lapbook-maker-project-v1";
 const saveState = document.getElementById("save-state");
@@ -64,9 +65,12 @@ export function persist(forceStep) {
     saveState.innerHTML = '<span class="save-dot"></span> Lokal gespeichert';
   } catch (error) {
     saveState.classList.add("is-warning");
-    saveState.innerHTML = '<span class="save-dot"></span> Speicher voll';
+    const label = storageErrorLabel(error);
+    saveState.innerHTML = '<span class="save-dot"></span> ' + label;
     console.warn("Could not save lapbook:", error);
-    showToast("Speichern nicht möglich – exportiere dein Lapbook als Datei.");
+    showToast(isQuotaExceededError(error)
+      ? "Speicher voll – exportiere dein Lapbook als Datei."
+      : "Speichern im Browser blockiert – exportiere dein Lapbook als Datei.");
   }
 }
 

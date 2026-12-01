@@ -33,12 +33,11 @@
       <span class="save-state" id="save-state"><span class="save-dot"></span> Lokal gespeichert</span>
     </div>
     <div class="top-actions">
-      <button class="button button-quiet button-icon-only" id="theme-toggle" type="button" title="Farbschema umschalten" aria-label="Farbschema umschalten" aria-pressed="false">☾</button>
+      <button class="button button-icon-only" id="theme-toggle" type="button" title="Farbschema umschalten" aria-label="Farbschema umschalten" aria-pressed="false">☾</button>
       <span class="action-divider" aria-hidden="true"></span>
-      <button class="button button-quiet" id="new-project" type="button" title="Neues Lapbook">Neu</button>
-      <button class="button button-danger" id="clear-all" type="button" title="Alle Elemente von der Arbeitsfläche löschen">Alles löschen</button>
-      <button class="button button-quiet" id="import-project" type="button" title="Lapbook importieren">Importieren</button>
-      <button class="button button-quiet" id="export-project" type="button" title="Lapbook als Datei exportieren">Exportieren</button>
+      <button class="button button-danger" id="new-project" type="button" title="Neues leeres Lapbook starten">Neues Lapbook</button>
+      <button class="button" id="import-project" type="button" title="Lapbook importieren">Importieren</button>
+      <button class="button" id="export-project" type="button" title="Lapbook als Datei exportieren">Exportieren</button>
       <input id="import-file" type="file" accept="application/json,.json" hidden>
     </div>
   </header>
@@ -54,57 +53,249 @@
       <section class="tool-section">
         <h2>Klappen &amp; Taschen</h2>
         <div class="tool-grid">
-          <button class="tool-card" type="button" data-add="flap"><span class="tool-art art-flap"><i></i></span><span>Klappe</span></button>
-          <button class="tool-card" type="button" data-add="booklet"><span class="tool-art art-booklet"><i></i></span><span>Mini-Buch</span></button>
-          <button class="tool-card" type="button" data-add="pocket"><span class="tool-art art-pocket"><i></i></span><span>Tasche</span></button>
+          <button class="tool-card" type="button" data-add="flap">
+            <span class="tool-art" aria-hidden="true">
+              <svg class="tool-svg" viewBox="0 0 44 36">
+                <rect x="7" y="7" width="30" height="23" rx="2.5" fill="#fffaf0" stroke="#6f4eb8" stroke-width="1.35"/>
+                <path d="M12 22.5h18M12 26h12" stroke="#c3b2e3" stroke-width="1.3" stroke-linecap="round"/>
+                <path d="M7 7h30v9.5c0 1.4-1.1 2.5-2.5 2.5H9.5C8.1 19 7 17.9 7 16.5V7Z" fill="#dfd1fa" stroke="#6f4eb8" stroke-width="1.35"/>
+                <line x1="9.5" y1="10.5" x2="34.5" y2="10.5" stroke="#6f4eb8" stroke-width="1.2" stroke-dasharray="2.4 2.2"/>
+                <path d="M30.5 15.8l2.6-2.6m0 0h-2.1m2.1 0v2.1" fill="none" stroke="#6f4eb8" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </span>
+            <span>Klappe</span>
+          </button>
+          <button class="tool-card" type="button" data-add="booklet">
+            <span class="tool-art" aria-hidden="true">
+              <svg class="tool-svg" viewBox="0 0 44 36">
+                <rect x="13" y="6" width="23" height="24" rx="2" fill="#fffaf0" stroke="#6f4eb8" stroke-width="1.3"/>
+                <rect x="10.5" y="6" width="22.5" height="24" rx="2" fill="#f5f0ff" stroke="#6f4eb8" stroke-width="1.3"/>
+                <rect x="8" y="6" width="22" height="24" rx="2" fill="#dfd1fa" stroke="#6f4eb8" stroke-width="1.35"/>
+                <line x1="13" y1="7" x2="13" y2="29" stroke="#6f4eb8" stroke-width="1.2" stroke-dasharray="2.2 2"/>
+                <path d="M16.5 14h9M16.5 18.2h6.5" stroke="#6f4eb8" stroke-width="1.35" stroke-linecap="round"/>
+              </svg>
+            </span>
+            <span>Mini-Buch</span>
+          </button>
+          <button class="tool-card" type="button" data-add="pocket">
+            <span class="tool-art" aria-hidden="true">
+              <svg class="tool-svg" viewBox="0 0 44 36">
+                <rect x="14.5" y="4.5" width="15.5" height="17" rx="1.8" fill="#ffeab3" stroke="#6f4eb8" stroke-width="1.25" transform="rotate(6 22 13)"/>
+                <rect x="11.5" y="5" width="16.5" height="18" rx="1.8" fill="#fffdf7" stroke="#6f4eb8" stroke-width="1.3" transform="rotate(-5 19.5 14)"/>
+                <path d="M14.5 10.5h9M15 13.5h6" stroke="#b9a4de" stroke-width="1.2" stroke-linecap="round"/>
+                <path d="M7 15.5l15 6.3 15-6.3v13.8c0 1.4-1.1 2.5-2.5 2.5h-25c-1.4 0-2.5-1.1-2.5-2.5V15.5Z" fill="#d9c8f7" stroke="#6f4eb8" stroke-width="1.35" stroke-linejoin="round"/>
+                <line x1="10.5" y1="28.5" x2="33.5" y2="28.5" stroke="#6f4eb8" stroke-width="1.15" stroke-dasharray="2.2 2" opacity=".7"/>
+              </svg>
+            </span>
+            <span>Tasche</span>
+          </button>
         </div>
       </section>
 
       <section class="tool-section">
         <h2>Aufklappen &amp; Blättern</h2>
         <div class="tool-grid">
-          <button class="tool-card" type="button" data-add="foldstrip"><span class="tool-art art-foldstrip">▥</span><span>Faltbuch</span></button>
-          <button class="tool-card" type="button" data-add="flipflap"><span class="tool-art art-flip">▥</span><span>Flip-Flap</span></button>
+          <button class="tool-card" type="button" data-add="foldstrip">
+            <span class="tool-art" aria-hidden="true">
+              <svg class="tool-svg" viewBox="0 0 44 36">
+                <polygon points="5,10 16,6 16,26.5 5,30.5" fill="#d5e4fb" stroke="#4c6fa8" stroke-width="1.35" stroke-linejoin="round"/>
+                <polygon points="16,6 28,10 28,30.5 16,26.5" fill="#eff5ff" stroke="#4c6fa8" stroke-width="1.35" stroke-linejoin="round"/>
+                <polygon points="28,10 39,6 39,26.5 28,30.5" fill="#c5daf9" stroke="#4c6fa8" stroke-width="1.35" stroke-linejoin="round"/>
+                <path d="M8.5 16l4-1.4M8.5 20l4-1.4M19.5 15l5 1.7M19.5 19l4 1.3M31.5 16l4-1.4" stroke="#4c6fa8" stroke-width="1.2" stroke-linecap="round" opacity=".65"/>
+              </svg>
+            </span>
+            <span>Faltbuch</span>
+          </button>
+          <button class="tool-card" type="button" data-add="flipflap">
+            <span class="tool-art" aria-hidden="true">
+              <svg class="tool-svg" viewBox="0 0 44 36">
+                <rect x="21" y="5" width="16" height="26" rx="2" fill="#eff5ff" stroke="#4c6fa8" stroke-width="1.35"/>
+                <rect x="7" y="5" width="14" height="8" rx="1.2" fill="#d5e4fb" stroke="#4c6fa8" stroke-width="1.3"/>
+                <rect x="7" y="14" width="14" height="8" rx="1.2" fill="#fffaf0" stroke="#4c6fa8" stroke-width="1.2"/>
+                <polygon points="21,14 21,22 12.5,20.5 12.5,15.5" fill="#b7d0f7" stroke="#4c6fa8" stroke-width="1.3" stroke-linejoin="round"/>
+                <rect x="7" y="23" width="14" height="8" rx="1.2" fill="#d5e4fb" stroke="#4c6fa8" stroke-width="1.3"/>
+                <line x1="21" y1="6.5" x2="21" y2="29.5" stroke="#4c6fa8" stroke-width="1.25" stroke-dasharray="2.2 2"/>
+                <path d="M25 14h8M25 18h6M25 22h7" stroke="#4c6fa8" stroke-width="1.2" stroke-linecap="round" opacity=".55"/>
+              </svg>
+            </span>
+            <span>Flip-Flap</span>
+          </button>
         </div>
       </section>
 
       <section class="tool-section">
         <h2>Drehen &amp; Fächern</h2>
         <div class="tool-grid">
-          <button class="tool-card" type="button" data-add="wheel"><span class="tool-art art-wheel">✳</span><span>Drehscheibe</span></button>
-          <button class="tool-card" type="button" data-add="fan1"><span class="tool-art art-fan">≋</span><span>Fächer 1</span></button>
-          <button class="tool-card" type="button" data-add="fan2"><span class="tool-art art-fan">▤</span><span>Fächer 2</span></button>
+          <button class="tool-card" type="button" data-add="wheel">
+            <span class="tool-art" aria-hidden="true">
+              <svg class="tool-svg" viewBox="0 0 44 36">
+                <circle cx="22" cy="18" r="13" fill="#ffeab3" stroke="#6f4eb8" stroke-width="1.35"/>
+                <line x1="22" y1="18" x2="31.2" y2="8.8" stroke="#c89e46" stroke-width="1.15"/>
+                <path d="M22 18 L34.2 13.6 A13 13 0 1 1 22 5 Z" fill="#dfd1fa" stroke="#6f4eb8" stroke-width="1.35" stroke-linejoin="round"/>
+                <circle cx="22" cy="18" r="2.6" fill="#fffdf7" stroke="#6f4eb8" stroke-width="1.35"/>
+              </svg>
+            </span>
+            <span>Drehscheibe</span>
+          </button>
+          <button class="tool-card" type="button" data-add="fan1">
+            <span class="tool-art" aria-hidden="true">
+              <svg class="tool-svg" viewBox="0 0 44 36">
+                <rect x="8.5" y="14.5" width="25.5" height="8" rx="3" fill="#f3ecfe" stroke="#6f4eb8" stroke-width="1.3" transform="rotate(-28 11.5 18.5)"/>
+                <rect x="8.5" y="14.5" width="25.5" height="8" rx="3" fill="#dfd1fa" stroke="#6f4eb8" stroke-width="1.3"/>
+                <rect x="8.5" y="14.5" width="25.5" height="8" rx="3" fill="#cbb6f4" stroke="#6f4eb8" stroke-width="1.3" transform="rotate(26 11.5 18.5)"/>
+                <circle cx="11.5" cy="18.5" r="2.6" fill="#fffdf7" stroke="#6f4eb8" stroke-width="1.35"/>
+              </svg>
+            </span>
+            <span>Fächer 1</span>
+          </button>
+          <button class="tool-card" type="button" data-add="fan2">
+            <span class="tool-art" aria-hidden="true">
+              <svg class="tool-svg" viewBox="0 0 44 36">
+                <rect x="5" y="5" width="6.5" height="26" rx="1.2" fill="#e6e0f2" stroke="#6f4eb8" stroke-width="1.25"/>
+                <rect x="11.5" y="5.5" width="15.5" height="5.5" rx="1.2" fill="#f3ecfe" stroke="#6f4eb8" stroke-width="1.25"/>
+                <rect x="14.5" y="12" width="16.5" height="5.5" rx="1.2" fill="#e2d5fa" stroke="#6f4eb8" stroke-width="1.25"/>
+                <rect x="17.5" y="18.5" width="17.5" height="5.5" rx="1.2" fill="#d3bff7" stroke="#6f4eb8" stroke-width="1.25"/>
+                <rect x="20.5" y="25" width="18" height="5.5" rx="1.2" fill="#c5abf3" stroke="#6f4eb8" stroke-width="1.25"/>
+                <line x1="11.5" y1="6.5" x2="11.5" y2="29.5" stroke="#6f4eb8" stroke-width="1.2" stroke-dasharray="2 2"/>
+              </svg>
+            </span>
+            <span>Fächer 2</span>
+          </button>
         </div>
       </section>
 
       <section class="tool-section">
         <h2>Faltformen</h2>
         <div class="tool-grid">
-          <button class="tool-card" type="button" data-add="flower"><span class="tool-art art-flower">✿</span><span>Blume</span></button>
-          <button class="tool-card" type="button" data-add="foldheart"><span class="tool-art art-heart">♥</span><span>Faltherz</span></button>
-          <button class="tool-card" type="button" data-add="foldcross"><span class="tool-art art-cross">✚</span><span>Faltkreuz</span></button>
-          <button class="tool-card" type="button" data-add="hexfold"><span class="tool-art art-hexagon"></span><span>Falt-Sechseck</span></button>
+          <button class="tool-card" type="button" data-add="flower">
+            <span class="tool-art" aria-hidden="true">
+              <svg class="tool-svg" viewBox="0 0 44 36">
+                <ellipse cx="22" cy="9.5" rx="4.3" ry="6" fill="#f9d5e4" stroke="#a34d74" stroke-width="1.25"/>
+                <ellipse cx="22" cy="9.5" rx="4.3" ry="6" fill="#f9d5e4" stroke="#a34d74" stroke-width="1.25" transform="rotate(72 22 18)"/>
+                <ellipse cx="22" cy="9.5" rx="4.3" ry="6" fill="#f9d5e4" stroke="#a34d74" stroke-width="1.25" transform="rotate(144 22 18)"/>
+                <ellipse cx="22" cy="9.5" rx="4.3" ry="6" fill="#f9d5e4" stroke="#a34d74" stroke-width="1.25" transform="rotate(216 22 18)"/>
+                <ellipse cx="22" cy="9.5" rx="4.3" ry="6" fill="#f9d5e4" stroke="#a34d74" stroke-width="1.25" transform="rotate(288 22 18)"/>
+                <circle cx="22" cy="18" r="5.2" fill="#ffeab3" stroke="#a34d74" stroke-width="1.3"/>
+                <circle cx="22" cy="18" r="2.9" fill="none" stroke="#a34d74" stroke-width="1" stroke-dasharray="1.8 1.8" opacity=".65"/>
+              </svg>
+            </span>
+            <span>Blume</span>
+          </button>
+          <button class="tool-card" type="button" data-add="foldheart">
+            <span class="tool-art" aria-hidden="true">
+              <svg class="tool-svg" viewBox="0 0 44 36">
+                <path d="M22 16.8 C18.5 12.8 16.4 9.3 18.6 7.2 C20 5.8 21.4 6.8 22 8.2 C22.6 6.8 24 5.8 25.4 7.2 C27.6 9.3 25.5 12.8 22 16.8 Z" fill="#f9d5e4" stroke="#a34d74" stroke-width="1.2" stroke-linejoin="round"/>
+                <path d="M22 16.8 C18.5 12.8 16.4 9.3 18.6 7.2 C20 5.8 21.4 6.8 22 8.2 C22.6 6.8 24 5.8 25.4 7.2 C27.6 9.3 25.5 12.8 22 16.8 Z" fill="#f9d5e4" stroke="#a34d74" stroke-width="1.2" stroke-linejoin="round" transform="rotate(90 22 18)"/>
+                <path d="M22 16.8 C18.5 12.8 16.4 9.3 18.6 7.2 C20 5.8 21.4 6.8 22 8.2 C22.6 6.8 24 5.8 25.4 7.2 C27.6 9.3 25.5 12.8 22 16.8 Z" fill="#f9d5e4" stroke="#a34d74" stroke-width="1.2" stroke-linejoin="round" transform="rotate(180 22 18)"/>
+                <path d="M22 16.8 C18.5 12.8 16.4 9.3 18.6 7.2 C20 5.8 21.4 6.8 22 8.2 C22.6 6.8 24 5.8 25.4 7.2 C27.6 9.3 25.5 12.8 22 16.8 Z" fill="#f9d5e4" stroke="#a34d74" stroke-width="1.2" stroke-linejoin="round" transform="rotate(270 22 18)"/>
+                <circle cx="22" cy="18" r="3.4" fill="#fff5f8" stroke="#a34d74" stroke-width="1.25"/>
+              </svg>
+            </span>
+            <span>Faltherz</span>
+          </button>
+          <button class="tool-card" type="button" data-add="foldcross">
+            <span class="tool-art" aria-hidden="true">
+              <svg class="tool-svg" viewBox="0 0 44 36">
+                <rect x="17" y="3.5" width="10" height="9.5" rx="1.2" fill="#dfd1fa" stroke="#6f4eb8" stroke-width="1.25"/>
+                <rect x="17" y="23" width="10" height="9.5" rx="1.2" fill="#dfd1fa" stroke="#6f4eb8" stroke-width="1.25"/>
+                <rect x="7.5" y="13" width="9.5" height="10" rx="1.2" fill="#efe7fd" stroke="#6f4eb8" stroke-width="1.25"/>
+                <rect x="27" y="13" width="9.5" height="10" rx="1.2" fill="#efe7fd" stroke="#6f4eb8" stroke-width="1.25"/>
+                <rect x="17" y="13" width="10" height="10" fill="#fffdf7" stroke="#6f4eb8" stroke-width="1.25" stroke-dasharray="2.2 1.8"/>
+              </svg>
+            </span>
+            <span>Faltkreuz</span>
+          </button>
+          <button class="tool-card" type="button" data-add="hexfold">
+            <span class="tool-art" aria-hidden="true">
+              <svg class="tool-svg" viewBox="0 0 44 36">
+                <polygon points="15,4 29,4 35,11 29,18 15,18 9,11" fill="#dfd1fa" stroke="#6f4eb8" stroke-width="1.3" stroke-linejoin="round"/>
+                <polygon points="15,18 29,18 35,25 29,32 15,32 9,25" fill="#f5f0ff" stroke="#6f4eb8" stroke-width="1.3" stroke-linejoin="round"/>
+                <line x1="14.5" y1="18" x2="29.5" y2="18" stroke="#6f4eb8" stroke-width="1.5" stroke-dasharray="2.3 1.9"/>
+              </svg>
+            </span>
+            <span>Falt-Sechseck</span>
+          </button>
         </div>
       </section>
 
       <section class="tool-section">
         <h2>Formen &amp; Karten</h2>
         <div class="tool-grid">
-          <button class="tool-card" type="button" data-add="banner"><span class="tool-art art-banner">Titel</span><span>Banner</span></button>
-          <button class="tool-card" type="button" data-add="triangle"><span class="tool-art art-triangle"></span><span>Dreieck</span></button>
-          <button class="tool-card" type="button" data-add="heart"><span class="tool-art art-heart">♡</span><span>Herz</span></button>
-          <button class="tool-card" type="button" data-add="circle"><span class="tool-art art-circle"></span><span>Kreis</span></button>
-          <button class="tool-card" type="button" data-add="note"><span class="tool-art art-note">Aa</span><span>Notizkarte</span></button>
-          <button class="tool-card" type="button" data-add="roundrect"><span class="tool-art art-roundrect"></span><span>Rechteck</span></button>
-          <button class="tool-card" type="button" data-add="star"><span class="tool-art art-star">★</span><span>Stern</span></button>
-          <button class="tool-card" type="button" data-add="hexagon"><span class="tool-art art-hexagon"></span><span>Vieleck</span></button>
+          <button class="tool-card" type="button" data-add="banner">
+            <span class="tool-art" aria-hidden="true">
+              <svg class="tool-svg" viewBox="0 0 44 36">
+                <polygon points="4,13.5 11,13.5 11,25 4,25 7.5,19.25" fill="#f0b3cd" stroke="#a34d74" stroke-width="1.25" stroke-linejoin="round"/>
+                <polygon points="40,13.5 33,13.5 33,25 40,25 36.5,19.25" fill="#f0b3cd" stroke="#a34d74" stroke-width="1.25" stroke-linejoin="round"/>
+                <rect x="9" y="10.5" width="26" height="13.5" rx="2" fill="#f9d5e4" stroke="#a34d74" stroke-width="1.35"/>
+                <line x1="14.5" y1="17.25" x2="29.5" y2="17.25" stroke="#a34d74" stroke-width="1.6" stroke-linecap="round"/>
+              </svg>
+            </span>
+            <span>Banner</span>
+          </button>
+          <button class="tool-card" type="button" data-add="triangle">
+            <span class="tool-art" aria-hidden="true">
+              <svg class="tool-svg" viewBox="0 0 44 36">
+                <polygon points="22,5.5 36.5,30 7.5,30" fill="#d0eedc" stroke="#468362" stroke-width="1.35" stroke-linejoin="round"/>
+                <line x1="18" y1="24.5" x2="26" y2="24.5" stroke="#468362" stroke-width="1.3" stroke-linecap="round" opacity=".55"/>
+              </svg>
+            </span>
+            <span>Dreieck</span>
+          </button>
+          <button class="tool-card" type="button" data-add="heart">
+            <span class="tool-art" aria-hidden="true">
+              <svg class="tool-svg" viewBox="0 0 44 36">
+                <path d="M22 30.5 C12 24 8 18.5 8 13.5 C8 9.2 11.4 6.5 15 6.5 C18 6.5 20.5 8.2 22 10.6 C23.5 8.2 26 6.5 29 6.5 C32.6 6.5 36 9.2 36 13.5 C36 18.5 32 24 22 30.5 Z" fill="#f9d5e4" stroke="#a34d74" stroke-width="1.35" stroke-linejoin="round"/>
+              </svg>
+            </span>
+            <span>Herz</span>
+          </button>
+          <button class="tool-card" type="button" data-add="circle">
+            <span class="tool-art" aria-hidden="true">
+              <svg class="tool-svg" viewBox="0 0 44 36">
+                <circle cx="22" cy="18" r="12.5" fill="#e2d6fa" stroke="#6f4eb8" stroke-width="1.35"/>
+                <path d="M15.5 12.5a8.5 8.5 0 0 1 6.5-3" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" opacity=".8"/>
+              </svg>
+            </span>
+            <span>Kreis</span>
+          </button>
+          <button class="tool-card" type="button" data-add="note">
+            <span class="tool-art" aria-hidden="true">
+              <svg class="tool-svg" viewBox="0 0 44 36">
+                <path d="M8.5 5.5h20.5l6.5 6.5v16.5a2 2 0 0 1-2 2h-25a2 2 0 0 1-2-2v-21a2 2 0 0 1 2-2Z" fill="#ffeab3" stroke="#9e7426" stroke-width="1.35" stroke-linejoin="round"/>
+                <polygon points="29,5.5 29,12 35.5,12" fill="#f5d073" stroke="#9e7426" stroke-width="1.25" stroke-linejoin="round"/>
+                <path d="M13 16.5h16M13 21h14M13 25.5h10" stroke="#b98e3d" stroke-width="1.3" stroke-linecap="round"/>
+              </svg>
+            </span>
+            <span>Notizkarte</span>
+          </button>
+          <button class="tool-card" type="button" data-add="roundrect">
+            <span class="tool-art" aria-hidden="true">
+              <svg class="tool-svg" viewBox="0 0 44 36">
+                <rect x="6" y="8" width="32" height="20" rx="6" fill="#d5e4fb" stroke="#4c6fa8" stroke-width="1.35"/>
+                <path d="M13 16h18M16 20.5h12" stroke="#4c6fa8" stroke-width="1.35" stroke-linecap="round" opacity=".55"/>
+              </svg>
+            </span>
+            <span>Rechteck</span>
+          </button>
+          <button class="tool-card" type="button" data-add="star">
+            <span class="tool-art" aria-hidden="true">
+              <svg class="tool-svg" viewBox="0 0 44 36">
+                <polygon points="22,4.5 25.8,12.6 34.7,13.8 28.2,19.9 29.8,28.8 22,24.5 14.2,28.8 15.8,19.9 9.3,13.8 18.2,12.6" fill="#ffeab3" stroke="#9e7426" stroke-width="1.35" stroke-linejoin="round"/>
+              </svg>
+            </span>
+            <span>Stern</span>
+          </button>
+          <button class="tool-card" type="button" data-add="hexagon">
+            <span class="tool-art" aria-hidden="true">
+              <svg class="tool-svg" viewBox="0 0 44 36">
+                <polygon points="14.5,6.5 29.5,6.5 36.5,18 29.5,29.5 14.5,29.5 7.5,18" fill="#d0eedc" stroke="#468362" stroke-width="1.35" stroke-linejoin="round"/>
+                <line x1="16" y1="18" x2="28" y2="18" stroke="#468362" stroke-width="1.3" stroke-linecap="round" opacity=".55"/>
+              </svg>
+            </span>
+            <span>Vieleck</span>
+          </button>
         </div>
       </section>
-
-      <div class="tip-card">
-        <span class="tip-icon">✦</span>
-        <div><strong>Kleiner Tipp</strong><p>Element anklicken, verschieben und rechts die Texte und Farben anpassen.</p></div>
-      </div>
     </aside>
 
     <section class="workspace" aria-label="Lapbook-Arbeitsfläche">
@@ -119,7 +310,7 @@
           <button class="icon-button" id="zoom-in" type="button" aria-label="Vergrößern" title="Vergrößern">+</button>
           <button class="icon-button" id="zoom-fit" type="button" aria-label="Ansicht einpassen" title="Ansicht einpassen">⤢</button>
           <span class="toolbar-divider" aria-hidden="true"></span>
-          <button class="button button-quiet guide-toggle" id="toggle-guides" type="button" aria-pressed="true" title="Schnitt-, Falz- und Klebelinien ein- oder ausblenden">Linien: An</button>
+          <button class="button guide-toggle" id="toggle-guides" type="button" aria-pressed="true" title="Schnitt-, Falz- und Klebelinien ein- oder ausblenden">Linien: An</button>
         </div>
       </div>
       <div class="canvas-viewport" id="canvas-viewport">
@@ -155,33 +346,26 @@
         <span class="inspector-symbol" aria-hidden="true">✎</span>
       </div>
       <div class="inspector-quick-actions" id="inspector-actions" role="toolbar" aria-label="Element-Aktionen">
-        <button type="button" class="small-action quick-action-btn" data-inspector-action="copy" title="Kopieren (Strg+C)" disabled>
+        <button type="button" class="small-action quick-action-btn" data-inspector-action="copy" aria-label="Kopieren" title="Kopieren (Strg+C)" disabled>
           <svg class="action-icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2"/></svg>
-          <span>Kopieren</span>
         </button>
-        <button type="button" class="small-action quick-action-btn" data-inspector-action="cut" title="Ausschneiden (Strg+X)" disabled>
+        <button type="button" class="small-action quick-action-btn" data-inspector-action="cut" aria-label="Ausschneiden" title="Ausschneiden (Strg+X)" disabled>
           <svg class="action-icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="4.5" cy="4.5" r="2"/><circle cx="4.5" cy="11.5" r="2"/><path d="M6.2 5.6 13.5 11.5M6.2 10.4 13.5 4.5"/></svg>
-          <span>Ausschneiden</span>
         </button>
-        <button type="button" class="small-action quick-action-btn" data-inspector-action="paste" title="Einfügen (Strg+V)" disabled>
+        <button type="button" class="small-action quick-action-btn" data-inspector-action="paste" aria-label="Einfügen" title="Einfügen (Strg+V)" disabled>
           <svg class="action-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 3H4a1 1 0 0 0-1 1v9.5a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V4a1 1 0 0 0-1-1h-1.5"/><rect x="5.5" y="1.75" width="5" height="2.5" rx=".75"/></svg>
-          <span>Einfügen</span>
         </button>
-        <button type="button" class="small-action quick-action-btn" data-inspector-action="duplicate" title="Duplizieren (Strg+D)" disabled>
+        <button type="button" class="small-action quick-action-btn" data-inspector-action="duplicate" aria-label="Duplizieren" title="Duplizieren (Strg+D)" disabled>
           <svg class="action-icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2M9.5 7.75v3.5M7.75 9.5h3.5"/></svg>
-          <span>Duplizieren</span>
         </button>
-        <button type="button" class="small-action quick-action-btn" data-inspector-action="front" title="Eine Ebene nach oben" disabled>
+        <button type="button" class="small-action quick-action-btn" data-inspector-action="front" aria-label="Ebene hoch" title="Eine Ebene nach oben" disabled>
           <svg class="action-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 12.5V3.5M4.5 7 8 3.5 11.5 7"/></svg>
-          <span>Ebene hoch</span>
         </button>
-        <button type="button" class="small-action quick-action-btn" data-inspector-action="back" title="Eine Ebene nach unten" disabled>
+        <button type="button" class="small-action quick-action-btn" data-inspector-action="back" aria-label="Ebene runter" title="Eine Ebene nach unten" disabled>
           <svg class="action-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3.5v9M4.5 9 8 12.5 11.5 9"/></svg>
-          <span>Ebene runter</span>
         </button>
-        <button type="button" class="small-action quick-action-btn delete-action quick-action-delete" data-inspector-action="delete" title="Ausgewähltes Element löschen (Entf)" disabled>
+        <button type="button" class="small-action quick-action-btn delete-action" data-inspector-action="delete" aria-label="Löschen" title="Ausgewähltes Element löschen (Entf)" disabled>
           <svg class="action-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.75 4.25h10.5M6 4.25V3a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v1.25M4.25 4.25l.6 8.5a1 1 0 0 0 1 .95h4.3a1 1 0 0 0 1-.95l.6-8.5"/></svg>
-          <span>Löschen</span>
         </button>
       </div>
       <div id="inspector-content" class="inspector-content">
@@ -243,9 +427,9 @@
   </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <div class="sync-banner" id="sync-banner" role="alert" hidden>
-    <span>Dieses Lapbook wurde in einem anderen Tab geändert.</span>
+    <span>Dieses Lapbook wurde in einem anderen Tab geändert. Beim Überschreiben gehen die Änderungen aus dem anderen Tab verloren.</span>
     <button class="button" id="sync-reload" type="button">Neu laden</button>
-    <button class="button" id="sync-overwrite" type="button">Trotzdem speichern</button>
+    <button class="button button-danger" id="sync-overwrite" type="button">Anderen Tab überschreiben</button>
   </div>
 </body>
 </html>
