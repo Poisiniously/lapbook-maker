@@ -9,7 +9,7 @@ const saveState = document.getElementById("save-state");
 // Raw text of the last save or load in this tab; used to detect changes from other tabs.
 let lastStored = null;
 
-export function readStored() {
+function readStored() {
   try { return localStorage.getItem(STORAGE_KEY); } catch (error) { return null; }
 }
 
@@ -69,7 +69,7 @@ export function persist(forceStep) {
 
 const syncBanner = document.getElementById("sync-banner");
 
-export function showSyncBanner() {
+function showSyncBanner() {
   if (syncBanner) syncBanner.hidden = false;
 }
 

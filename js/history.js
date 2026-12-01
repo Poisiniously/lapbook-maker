@@ -19,10 +19,11 @@ export function projectSnapshot() {
 }
 
 // Open/closed state alone is not worth an undo step.
-export function historySignature(json) {
+function historySignature(json) {
   return json.replace(/"open":(true|false),?/g, "").replace(/"openPanels":\[[^\]]*\],?/g, "");
 }
 
+// forceStep = true: this change is its own undo step (add, delete, drag, ...).
 export function trackHistory(snapshot, forceStep) {
   if (history.restoring) return;
   if (history.last === null) { history.last = snapshot; return; }
@@ -45,7 +46,7 @@ export function updateHistoryButtons() {
   if (redoButton) redoButton.disabled = history.redo.length === 0;
 }
 
-export function stepHistory(from, to, emptyMessage) {
+function stepHistory(from, to, emptyMessage) {
   if (!from.length) { app.showToast(emptyMessage); return; }
   const target = from.pop();
   to.push(history.last);
@@ -67,5 +68,3 @@ export function stepHistory(from, to, emptyMessage) {
 
 export function undo() { stepHistory(history.undo, history.redo, "Nichts zum Rückgängigmachen"); }
 export function redo() { stepHistory(history.redo, history.undo, "Nichts zum Wiederholen"); }
-
-// forceStep = true: this change is its own undo step (add, delete, state.drag, ...).

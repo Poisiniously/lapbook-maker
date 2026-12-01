@@ -11,14 +11,13 @@ export function setInspectorContext(context) {
   Object.assign(app, context);
 }
 
-export function renderPartFields(item) {
+function renderPartFields(item) {
   const maxParts = app.maxPartsFor(item.type);
   const parts = getPanelTexts(item, multiPartCounts[item.type] || 2).slice(0, maxParts);
   const partNames = {
     foldstrip: "Seite", wheel: "Segment", flower: "Blütenblatt",
     pocket: "Karte", fan1: "Fächerblatt", fan2: "Fächerteil",
     foldcross: "Klappe",
-    hexfold: "Innenseite",
     flipflap: "Klappe", foldheart: "Herzblatt", booklet: "Seite"
   };
   const partName = partNames[item.type] || "Teil";
@@ -39,8 +38,7 @@ export function renderPartFields(item) {
   return html;
 }
 
-
-export function fieldMarkup(label, id, value, options) {
+function fieldMarkup(label, id, value, options) {
   options = options || {};
   const kind = options.kind || "text";
   const maxLength = options.maxLength || 100;
@@ -57,9 +55,9 @@ export function fieldMarkup(label, id, value, options) {
 }
 
 // Collapsible categories. The open/closed state is kept in memory only, not saved.
-export const collapsedSections = new Set();
+const collapsedSections = new Set();
 
-export function makeCollapsible(heading) {
+function makeCollapsible(heading) {
   const title = heading.textContent.trim();
   const button = document.createElement("button");
   button.type = "button";
@@ -186,7 +184,7 @@ inspector.addEventListener("click", function (event) {
   app.persist(true);
 });
 
-export function updateItem(property, value) {
+function updateItem(property, value) {
   const item = app.getSelected();
   if (!item) return;
 
@@ -236,7 +234,7 @@ export function updateItem(property, value) {
   app.persist();
 }
 
-export function bindInspector(item) {
+function bindInspector(item) {
   const textInput = document.getElementById("element-text");
   if (textInput) textInput.addEventListener("input", function () { updateItem("text", textInput.value); });
 

@@ -3,9 +3,9 @@ import { clamp, makeLabel } from "./util.js?v=modules-7";
 import { pointRanges, templates } from "./data.js?v=modules-7";
 
 // Cut-paper shapes are drawn as SVG so the outline keeps the same width at every size.
-export const SVG_NS = "http://www.w3.org/2000/svg";
+const SVG_NS = "http://www.w3.org/2000/svg";
 export const outlineShapes = new Set(["triangle", "star", "hexagon", "banner", "heart"]);
-export const HEART_PATH = "M50 94 C8 62 0 36 11 19 C22 3 44 8 50 27 C56 8 78 3 89 19 C100 36 92 62 50 94 Z";
+const HEART_PATH = "M50 94 C8 62 0 36 11 19 C22 3 44 8 50 27 C56 8 78 3 89 19 C100 36 92 62 50 94 Z";
 
 // Mixes a color with white (amount 0..1).
 export function tintColor(hex, amount) {
@@ -22,7 +22,7 @@ export function shadeColor(hex, amount) {
 }
 
 // Scale a point list so it fills the whole 0-100 box.
-export function fitPoints(points) {
+function fitPoints(points) {
   const xs = points.map(function (point) { return point[0]; });
   const ys = points.map(function (point) { return point[1]; });
   const minX = Math.min.apply(null, xs), maxX = Math.max.apply(null, xs);
@@ -32,7 +32,7 @@ export function fitPoints(points) {
   });
 }
 
-export function shapePoints(item) {
+function shapePoints(item) {
   if (item.type === "triangle") return [[50, 0], [100, 100], [0, 100]];
   if (item.type === "banner") {
     // The notch depth stays the same in absolute size, whatever the width.
@@ -61,7 +61,7 @@ export function shapePoints(item) {
 }
 
 // Area (in %) where the text of a shape may sit without touching the outline.
-export function shapeTextBox(item) {
+function shapeTextBox(item) {
   if (item.type === "triangle" || (item.type === "hexagon" && Number(item.points) === 3)) return { top: 40, right: 22, bottom: 6, left: 22 };
   if (item.type === "star") return { top: 32, right: 28, bottom: 26, left: 28 };
   if (item.type === "heart") return { top: 20, right: 16, bottom: 26, left: 16 };

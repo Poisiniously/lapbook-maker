@@ -1,7 +1,7 @@
 // Builds the DOM for every element type (folds, cards, shapes, booklets, wheels).
 import { clamp, makeLabel } from "./util.js?v=modules-7";
 import { shadeColor, tintColor, polygonClipPath, makeShape, outlineShapes } from "./shapes.js?v=modules-7";
-import { catalogTypes, templates, multiPartCounts, squareTypes } from "./data.js?v=modules-7";
+import { catalogTypes, multiPartCounts, squareTypes } from "./data.js?v=modules-7";
 
 export const foldFlapTypes = new Set(["flower", "foldcross", "foldheart"]);
 
@@ -28,7 +28,7 @@ export function syncBookletToggle(button, page, total) {
   button.setAttribute("aria-label", button.title);
 }
 
-export function makeToggle(item, label) {
+function makeToggle(item, label) {
   const button = document.createElement("button");
   button.type = "button";
   button.className = "fold-toggle";
@@ -47,7 +47,7 @@ export function getPanelTexts(item, fallbackCount) {
   return values.slice(0, count);
 }
 
-export function getDefaultParts(item) {
+function getDefaultParts(item) {
   const count = multiPartCounts[item.type] || 0;
   const legacy = String(item.secondary || "").split("|").map(function (value) { return value.trim(); });
   while (legacy.length < count) legacy.push("Feld " + (legacy.length + 1));
@@ -60,15 +60,14 @@ export function syncParts(item) {
   item.secondary = item.parts.join("|");
 }
 
-
-export function addConstructionGuide(parent, className) {
+function addConstructionGuide(parent, className) {
   const guide = document.createElement("span");
   guide.className = "construction-guide " + className;
   guide.setAttribute("aria-hidden", "true");
   parent.append(guide);
 }
 
-export function makeTemplatePanel(item, index, className, text) {
+function makeTemplatePanel(item, index, className, text) {
   const panel = document.createElement("button");
   panel.type = "button";
   panel.className = "template-panel " + className;
@@ -86,12 +85,12 @@ export function makeTemplatePanel(item, index, className, text) {
 // Hinged paper flap (flower, fold cross, fold heart): the front carries the text,
 // the back is the plain underside. Closed, the flap lies folded over the center.
 // Text on a flap that points downwards gets turned by 180° so it stays readable.
-export function setUprightText(flap, rotation) {
+function setUprightText(flap, rotation) {
   const turn = ((rotation % 360) + 360) % 360;
   if (turn > 100 && turn < 260) flap.style.setProperty("--text-rot", "180deg");
 }
 
-export function makeFoldFlap(item, index, className, text) {
+function makeFoldFlap(item, index, className, text) {
   const panel = makeTemplatePanel(item, index, "fold-flap " + className, "");
   panel.style.backgroundColor = "transparent";
   panel.style.borderColor = "transparent";
@@ -119,7 +118,7 @@ export function makeFoldFlap(item, index, className, text) {
 
 // Zigzag fold (Faltbuch): closed, the pages lie stacked at the start edge;
 // open, they unfold one after another along the creases (down or to the right).
-export function renderFoldstrip(layout, item, labels) {
+function renderFoldstrip(layout, item, labels) {
   const count = labels.length;
   const horizontal = item.dir === "horizontal";
   layout.classList.add(horizontal ? "strip-h" : "strip-v");
@@ -147,7 +146,7 @@ export function renderFoldstrip(layout, item, labels) {
 
 // Real mini book: leaf 0 is the cover, every later leaf carries two inside pages;
 // for even page counts, the final page sits on the fixed base so no blank spread appears.
-export function renderBooklet(item, node) {
+function renderBooklet(item, node) {
   const parts = getPanelTexts(item, 2);
   const total = bookletLeafCount(parts.length);
   const page = clamp(item.page || 0, 0, total);
@@ -183,7 +182,7 @@ export function renderBooklet(item, node) {
   node.append(glue, toggleBtn);
 }
 
-export function renderCatalogElement(item, node) {
+function renderCatalogElement(item, node) {
   const layout = document.createElement("div");
   layout.className = "catalog-layout " + item.type + "-layout" + (item.open ? " is-open" : "");
   const fallbackCount = multiPartCounts[item.type] || 2;
@@ -567,9 +566,6 @@ export function renderElement(item, index, selected) {
       node.style.setProperty("--fold", shadeColor(item.bg, 0.08));
     }
   }
-  if (!catalogTypes.has(item.type) && !outlineShapes.has(item.type) && item.type !== "flap" && item.type !== "booklet") {
-    node.style.backgroundColor = item.bg;
-  }
   // Hover hint on everything that reacts to a click.
   node.querySelectorAll("[data-tap], [data-action='panel-toggle']").forEach(function (target) {
     if (!target.title) target.title = item.type === "booklet" ? (target.dataset.tap === "prev" ? "Klicken zum Zurückblättern" : "Klicken zum Umblättern") : item.type === "pocket" ? "Klicken, um die Karten anzusehen" : "Klicken zum Auf- und Zuklappen";
@@ -578,8 +574,7 @@ export function renderElement(item, index, selected) {
   return node;
 }
 
-// Restarts a one-shot CSS animation class; it removes itself when the animation ends.
-
+// Turnable leaves: the cover plus one leaf per pair of inside pages; an even final page sits on the fixed base.
 export function bookletLeafCount(partCount) {
   return Math.ceil(Math.max(1, partCount) / 2);
 }

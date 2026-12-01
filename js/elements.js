@@ -80,7 +80,7 @@ export function deleteSelected() {
   showToast("Element entfernt");
 }
 
-export function moveLayer(direction) {
+function moveLayer(direction) {
   const index = state.project.elements.findIndex(function (item) { return item.id === state.project.selectedId; });
   if (index < 0) return;
   const target = clamp(index + direction, 0, state.project.elements.length - 1);
@@ -99,7 +99,7 @@ export function selectElement(id) {
     node.classList.toggle("selected", node.dataset.id === id);
   });
   const selected = getSelected();
-  selectionLabel.textContent = selected ? (templates[selected.type] ? typeName(selected.type) : "Element") : "Nichts ausgewählt";
+  selectionLabel.textContent = selected ? typeName(selected.type) : "Nichts ausgewählt";
   renderInspector();
 }
 

@@ -26,7 +26,7 @@ export function migrateType(type) {
 
 // Old accordion, Leporello and Faltblatt elements become one "foldstrip"; the accordion's
 // first field moves into the page list.
-export function upgradeLegacy(source) {
+function upgradeLegacy(source) {
   if (!["accordion", "leporello", "foldsheet"].includes(source.type)) return source;
   const copy = Object.assign({}, source);
   const list = Array.isArray(copy.parts) && copy.parts.length ? copy.parts.map(String) : String(copy.secondary || "").split("|").map(function (value) { return value.trim(); });
@@ -46,8 +46,6 @@ export function maxPartsFor(type) {
   if (type === "foldstrip") return FOLDSTRIP_MAX;
   return type === "pocket" ? 10 : MAX_PARTS;
 }
-
-// Leaves that can turn: the cover plus one leaf per two inside pages after the cover inside.
 
 export function uid() {
   return "el-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8);

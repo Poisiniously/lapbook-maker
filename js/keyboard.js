@@ -26,6 +26,7 @@ export function initKeyboard() {
     if (!editing && (event.key === "Delete" || event.key === "Backspace")) {
       event.preventDefault();
       deleteSelected();
+      return;
     }
     const mod = event.ctrlKey || event.metaKey;
     if (!editing && mod && event.key.toLowerCase() === "z") {
@@ -58,12 +59,12 @@ export function initKeyboard() {
       persist();
       return;
     }
-    if (!editing && (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "d") {
+    if (!editing && mod && event.key.toLowerCase() === "d") {
       event.preventDefault();
       duplicateSelected();
+      return;
     }
     if (!editing && event.key === "Escape") {
-      state.project.selectedId = null;
       selectElement(null);
     }
   });

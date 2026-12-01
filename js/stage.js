@@ -1,10 +1,7 @@
 // Stage: element rendering on the paper, selection, dragging, zoom and the card popup.
 import { state } from "./state.js";
-import { renderElement } from "./render.js?v=modules-7";
 import { clamp } from "./util.js?v=modules-7";
-import { catalogTypes, templates, FOLDSTRIP_MAX } from "./data.js?v=modules-7";
-import { outlineShapes } from "./shapes.js?v=modules-7";
-import { getPanelTexts, syncParts, syncToggleButton, syncBookletToggle, foldFlapTypes, bookletLeafCount } from "./render.js?v=modules-7";
+import { renderElement, getPanelTexts, syncToggleButton, syncBookletToggle, foldFlapTypes, bookletLeafCount } from "./render.js?v=modules-7";
 
 let suppressNextClick = false;
 const sweepTimers = new WeakMap();
@@ -24,6 +21,7 @@ export function setStageContext(context) {
   Object.assign(app, context);
 }
 
+// Restarts a one-shot CSS animation class; it removes itself when the animation ends.
 export function replayClass(node, className) {
   if (!node) return;
   node.classList.remove(className);
@@ -37,8 +35,8 @@ export function replayClass(node, className) {
 
 export function renderStage() {
   stageElements.replaceChildren();
-  state.project.elements.forEach(function (item) {
-    stageElements.append(renderElement(item, state.project.elements.indexOf(item), state.project.selectedId === item.id));
+  state.project.elements.forEach(function (item, index) {
+    stageElements.append(renderElement(item, index, state.project.selectedId === item.id));
   });
   stageEmpty.hidden = state.project.elements.length > 0;
   elementCount.textContent = String(state.project.elements.length);
@@ -50,7 +48,8 @@ export function renderStage() {
     guideButton.setAttribute("aria-pressed", String(state.project.guides !== false));
   }
   paperColor.value = state.project.paper;
-  selectionLabel.textContent = app.getSelected() ? app.typeName(app.getSelected().type) : "Nichts ausgewählt";
+  const selected = app.getSelected();
+  selectionLabel.textContent = selected ? app.typeName(selected.type) : "Nichts ausgewählt";
 }
 
 export function applyZoom() {
@@ -60,15 +59,15 @@ export function applyZoom() {
   zoomLabel.textContent = Math.round(state.zoom * 100) + "%";
 }
 
-export const pocketModal = document.getElementById("pocket-modal");
-export const pocketModalTitle = document.getElementById("pocket-modal-title");
-export const pocketModalCard = document.getElementById("pocket-modal-card");
-export const pocketModalCount = document.getElementById("pocket-modal-count");
-export const pocketPrev = document.getElementById("pocket-prev");
-export const pocketNext = document.getElementById("pocket-next");
-export const pocketClose = document.getElementById("pocket-modal-close");
+const pocketModal = document.getElementById("pocket-modal");
+const pocketModalTitle = document.getElementById("pocket-modal-title");
+const pocketModalCard = document.getElementById("pocket-modal-card");
+const pocketModalCount = document.getElementById("pocket-modal-count");
+const pocketPrev = document.getElementById("pocket-prev");
+const pocketNext = document.getElementById("pocket-next");
+const pocketClose = document.getElementById("pocket-modal-close");
 
-export function renderPocketView() {
+function renderPocketView() {
   const item = state.project.elements.find(function (entry) { return entry.id === state.pocketView.id; });
   if (!item) {
     closePocket();
@@ -85,7 +84,7 @@ export function renderPocketView() {
   pocketNext.disabled = state.pocketView.index === cards.length - 1;
 }
 
-export function openPocket(id) {
+function openPocket(id) {
   state.pocketView = { id: id, index: 0, returnFocus: document.activeElement };
   renderPocketView();
   pocketModal.hidden = false;
@@ -171,7 +170,7 @@ stage.addEventListener("pointermove", function (event) {
 });
 
 // Types whose single panels only depend on the panel's own classes.
-export const inPlacePanelTypes = new Set(["flipflap", "fan2", "foldcross", "flower", "foldheart", "fan1"]);
+const inPlacePanelTypes = new Set(["flipflap", "fan2", "foldcross", "flower", "foldheart", "fan1"]);
 
 function togglePanel(panelItem, panelNode, panelIndex) {
   const current = new Set(panelItem.openPanels || []);
@@ -195,7 +194,7 @@ function togglePanel(panelItem, panelNode, panelIndex) {
   app.persist();
 }
 
-export function finishDrag(event) {
+function finishDrag(event) {
   if (!state.drag || (event && state.drag.pointerId !== event.pointerId)) return;
   const finished = state.drag;
   state.drag = null;
@@ -220,7 +219,7 @@ export function finishDrag(event) {
 }
 
 // Turns one leaf forward or back; the toggle button turns forward page by page, and closes from the last spread.
-export function turnBooklet(item, node, direction) {
+function turnBooklet(item, node, direction) {
   const total = bookletLeafCount(getPanelTexts(item, 2).length);
   const current = clamp(item.page || 0, 0, total);
   let next = direction === "prev" ? current - 1 : current + 1;
@@ -243,7 +242,7 @@ export function turnBooklet(item, node, direction) {
 }
 
 // Opens or closes an element in place, so the CSS transition can play.
-export function toggleItem(item, direction) {
+function toggleItem(item, direction) {
   if (item.type === "pocket") {
     openPocket(item.id);
     return;
@@ -340,7 +339,6 @@ stage.addEventListener("click", function (event) {
     return;
   }
   if (!event.target.closest(".element")) {
-    state.project.selectedId = null;
     app.selectElement(null);
   }
 });

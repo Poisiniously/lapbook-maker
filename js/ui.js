@@ -17,7 +17,7 @@ export function showToast(message) {
   toastTimer = setTimeout(function () { toast.classList.remove("visible"); }, 2300);
 }
 
-export function openInfo(type) {
+function openInfo(type) {
   const info = templateInfo[type];
   if (!info) return;
   infoTitle.textContent = typeName(type);
@@ -68,9 +68,22 @@ if (themeToggle) {
 function showVersion() {
   const node = document.getElementById("app-version");
   if (!node) return;
-  fetch("version.json", { cache: "no-store" })
+  fetch("./version.json", { cache: "no-store" })
     .then(function (response) { if (!response.ok) throw new Error(String(response.status)); return response.json(); })
-    .then(function (data) { node.textContent = "Version " + String(data.sha).slice(0, 7); })
+    .then(function (data) {
+      const sha = data && typeof data.sha === "string" ? data.sha.trim() : "";
+      if (/^[0-9a-f]{7,40}$/i.test(sha)) {
+        node.textContent = "Version " + sha.slice(0, 7);
+        node.title = "Commit " + sha;
+        return;
+      }
+      const version = data && typeof data.version === "string" ? data.version.trim() : "";
+      if (version) {
+        node.textContent = "Version " + version;
+        return;
+      }
+      node.textContent = "Version unbekannt";
+    })
     .catch(function () { node.textContent = "Version unbekannt"; });
 }
 showVersion();

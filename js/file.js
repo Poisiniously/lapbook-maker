@@ -8,7 +8,7 @@ import { showToast } from "./ui.js?v=modules-7";
 import { defaults, migrateType, normalizeElement } from "./model.js?v=modules-7";
 import { persist } from "./storage.js?v=modules-7";
 
-export function download(filename, content, type) {
+function download(filename, content, type) {
   const blob = new Blob([content], { type: type });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
