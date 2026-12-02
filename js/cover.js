@@ -1,8 +1,8 @@
 // Closed lapbook cover: freehand drawing canvas and picture upload for the front page.
 import { state } from "./state.js";
-import { normalizeCover } from "./model.js?v=modules-7";
-import { showToast } from "./ui.js?v=modules-7";
-import { persist } from "./storage.js?v=modules-7";
+import { normalizeCover } from "./model.js?v=modules-8";
+import { showToast } from "./ui.js?v=modules-8";
+import { persist } from "./storage.js?v=modules-8";
 
 const app = {};
 const brush = { tool: "pen", color: "#2b2540", size: 6 };
@@ -129,7 +129,8 @@ export function setClosed(closed, animate) {
 }
 
 export function compressImageFile(file, onSuccess) {
-  if (!file || !file.type || !file.type.startsWith("image/")) {
+  const looksLikeImage = file && ((file.type && file.type.startsWith("image/")) || /\.(png|jpe?g|jfif|webp|gif|bmp|avif|svg)$/i.test(file.name || ""));
+  if (!looksLikeImage) {
     showToast("Bitte wähle eine Bilddatei aus (PNG, JPG, WebP).");
     return;
   }
@@ -149,16 +150,19 @@ export function compressImageFile(file, onSuccess) {
       showToast("Bild konnte nicht verarbeitet werden.");
       return;
     }
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, w, h);
     ctx.drawImage(img, 0, 0, w, h);
     let dataUrl = offscreen.toDataURL("image/webp", 0.85);
     if (!dataUrl.startsWith("data:image/webp")) {
       dataUrl = offscreen.toDataURL("image/jpeg", 0.86);
     }
+    if (dataUrl.length > 2 * 1024 * 1024) dataUrl = offscreen.toDataURL("image/jpeg", 0.6);
     onSuccess(dataUrl);
   };
   img.onerror = function () {
     URL.revokeObjectURL(url);
-    showToast("Bild konnte nicht geladen werden.");
+    showToast("Bild konnte nicht geladen werden. Bitte nutze PNG, JPG oder WebP (HEIC wird nicht unterstützt).");
   };
   img.src = url;
 }

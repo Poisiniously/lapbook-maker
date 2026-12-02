@@ -1,11 +1,11 @@
 // Stage: element rendering on the paper, selection, dragging, zoom and the card popup.
 import { state } from "./state.js";
-import { clamp } from "./util.js?v=modules-7";
-import { isOutsideStage } from "./model.js?v=modules-7";
-import { tintColor } from "./shapes.js?v=modules-7";
-import { renderElement, getPanelTexts, syncToggleButton, syncBookletToggle, foldFlapTypes, bookletLeafCount } from "./render.js?v=modules-7";
-import { compressImageFile } from "./cover.js?v=modules-7";
-import { showToast } from "./ui.js?v=modules-7";
+import { clamp } from "./util.js?v=modules-8";
+import { isOutsideStage } from "./model.js?v=modules-8";
+import { tintColor } from "./shapes.js?v=modules-8";
+import { renderElement, getPanelTexts, syncToggleButton, syncBookletToggle, foldFlapTypes, bookletLeafCount } from "./render.js?v=modules-8";
+import { compressImageFile } from "./cover.js?v=modules-8";
+import { showToast } from "./ui.js?v=modules-8";
 
 let suppressNextClick = false;
 const sweepTimers = new WeakMap();
