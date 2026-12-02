@@ -452,6 +452,9 @@ function renderCatalogElement(item, node) {
     const backing = document.createElement("div");
     backing.className = "flipflap-backing";
     backing.textContent = item.text;
+    backing.style.backgroundColor = item.bg;
+    backing.style.color = item.color;
+    backing.style.borderColor = item.color;
     labels.forEach(function (label, index) {
       // First line = front of the flap, further lines = text underneath the flap.
       const lines = label.split("\n");
@@ -463,6 +466,7 @@ function renderCatalogElement(item, node) {
       under.style.top = top;
       under.style.height = height;
       under.style.color = item.color;
+      under.style.borderColor = item.color;
       layout.append(under);
       const panel = makeTemplatePanel(item, index, "flipflap-panel flipflap-panel-" + index, "");
       const face = document.createElement("span");
@@ -473,7 +477,7 @@ function renderCatalogElement(item, node) {
       face.style.borderColor = item.color;
       const back = document.createElement("span");
       back.className = "flip-back";
-      back.style.backgroundColor = item.bg;
+      back.style.backgroundColor = shadeColor(item.bg, 0.05);
       back.style.borderColor = item.color;
       panel.replaceChildren(face, back);
       panel.style.backgroundColor = "transparent";
@@ -482,8 +486,6 @@ function renderCatalogElement(item, node) {
       panel.style.height = height;
       layout.append(panel);
     });
-    backing.style.backgroundColor = item.bg;
-    backing.style.color = item.color;
     layout.append(backing);
     addConstructionGuide(layout, "guide-fold flipflap-crease");
     addConstructionGuide(layout, "guide-cut flipflap-cut");

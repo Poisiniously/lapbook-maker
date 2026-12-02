@@ -419,18 +419,23 @@ kbd { padding: 2px 5px; border: 1px solid var(--border); border-radius: 4px; bac
 .hex-face-back { transform: rotateX(180deg); }
 .hexfold-crease { left: 0; right: 0; top: 50%; border-top: 1.5px dashed #655d70; }
 .hexfold-cut { inset: 0; }
-.flipflap-backing { position: absolute; z-index: 1; right: 0; top: 0; bottom: 0; width: 52%; display: grid; place-items: center; border: var(--outline-w) solid var(--outline); background: #fffaf0; font-size: .75em; font-weight: 750; }
-/* Flip-Flap: each strip is hinged at the crease and folds over onto the right half. */
-.flipflap-layout { perspective: 900px; }
-.flipflap-under { position: absolute; left: 0; width: 49%; z-index: 1; display: flex; align-items: center; justify-content: center; padding: 4px; border: var(--outline-thin) solid var(--outline); background: #fffaf0; font-size: .72em; line-height: 1.15; text-align: center; white-space: pre-wrap; overflow-wrap: anywhere; }
-.flipflap-panel { left: 0; width: 49%; padding: 0; z-index: 3; transform-origin: right center; transform-style: preserve-3d; transition: transform .55s ease; }
-.flip-face, .flip-back { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 5px; border: var(--outline-w) solid var(--outline); backface-visibility: hidden; overflow-wrap: anywhere; }
-.flip-back { transform: rotateY(180deg); background-image: linear-gradient(#0000000d, #0000000d); }
-.flipflap-panel.is-open { transform: rotateY(180deg); }
+.flipflap-backing { position: absolute; z-index: 1; right: 0; top: 0; bottom: 0; width: 50%; display: grid; place-items: center; padding: 8px; border: var(--outline-w) solid var(--outline); border-left-width: 0; border-radius: 0 3px 3px 0; background: #fffaf0; background-image: linear-gradient(90deg, #24193818 0%, transparent 18%); box-shadow: inset 7px 0 9px -6px #2419382e, 0 2px 6px #24193816; font-size: .75em; font-weight: 750; }
+/* Flip-Flap: each strip is hinged at the center crease and folds over onto the right half. */
+.flipflap-layout { perspective: 1100px; perspective-origin: 50% 50%; }
+.flipflap-under { position: absolute; left: 0; width: 50%; z-index: 1; display: flex; align-items: center; justify-content: center; padding: 4px 6px; border: var(--outline-thin) solid var(--outline); border-right-width: 0; border-radius: 3px 0 0 3px; background: #fffaf0; box-shadow: inset -8px 0 10px -6px #24193830, inset 0 1px 2px #24193812; font-size: .72em; line-height: 1.15; text-align: center; white-space: pre-wrap; overflow-wrap: anywhere; }
+.flipflap-panel { left: 0; width: 50%; padding: 0; z-index: 3; transform-origin: right center; transform-style: preserve-3d; transition: transform .58s cubic-bezier(.42, 0, .2, 1); }
+.flip-face, .flip-back { position: absolute; top: .75px; bottom: .75px; left: 0; right: 0; display: flex; align-items: center; justify-content: center; padding: 5px 6px; border: var(--outline-w) solid var(--outline); backface-visibility: hidden; overflow-wrap: anywhere; transition: box-shadow .22s ease; }
+.flip-face { border-right-width: 0; border-radius: 3px 0 0 3px; background-image: linear-gradient(90deg, #ffffff28 0%, transparent 18%, transparent 82%, #24193818 100%); box-shadow: inset 1px 0 0 #ffffff55, inset -6px 0 8px -5px #24193830, -1px 2px 4px #2419381c; }
+.flip-back { transform: rotateY(180deg); border-left-width: 0; border-radius: 0 3px 3px 0; background-image: linear-gradient(90deg, #2419381c 0%, transparent 24%, #ffffff18 100%); box-shadow: inset 6px 0 8px -5px #24193833, 2px 2px 6px #24193824; }
+.flipflap-panel:not(.is-open):hover { transform: rotateY(14deg); z-index: 5; }
+.flipflap-panel:not(.is-open):hover .flip-face { box-shadow: inset 1px 0 0 #ffffff66, inset -7px 0 9px -5px #24193836, -5px 4px 10px #2419382a; }
+.flipflap-panel.is-open { transform: rotateY(173deg); z-index: 4; }
+.flipflap-panel.is-open:hover { transform: rotateY(161deg); z-index: 6; }
+.flipflap-panel.is-open:hover .flip-back { box-shadow: inset 7px 0 10px -5px #2419383a, 6px 4px 11px #2419382e; }
 /* A filter would flatten the 3D flip, so the generic panel hover styles are switched off here. */
 .flipflap-panel, .flipflap-panel:hover, .flipflap-panel.is-open { filter: none; box-shadow: none; }
-.flipflap-crease { top: 0; bottom: 0; left: 49%; border-left: 1.5px dashed #655d70; }
-.flipflap-cut { inset: 0; border: var(--outline-w) solid var(--outline); }
+.flipflap-crease { top: 0; bottom: 0; left: 50%; border-left: 1.5px dashed #655d70; }
+.flipflap-cut { inset: 0; border: var(--outline-w) solid var(--outline); border-radius: 3px; }
 .flipflap-glue { right: 0; top: 0; bottom: 0; width: 4%; }
 
 .heart-center { left: 39%; top: 39%; width: 22%; height: 22%; z-index: 4; border: var(--outline-thin) solid var(--outline); border-radius: 50%; background: #fff4f8; }
