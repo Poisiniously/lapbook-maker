@@ -118,26 +118,45 @@ if (themeToggle) {
   });
 }
 
+const REPO_URL = "https://github.com/Poisiniously/lapbook-maker";
+
 // Shows the commit the site was built from. A workflow writes version.json on every push.
 function showVersion() {
   const node = document.getElementById("app-version");
   if (!node) return;
+  const label = node.querySelector(".app-version-label") || node;
+  const setFallback = function (text, title) {
+    node.classList.remove("is-loading");
+    node.removeAttribute("href");
+    node.removeAttribute("target");
+    node.removeAttribute("rel");
+    label.textContent = text;
+    if (title) node.title = title;
+    else node.removeAttribute("title");
+    node.setAttribute("aria-label", title || text);
+  };
   fetch("./version.json", { cache: "no-store" })
     .then(function (response) { if (!response.ok) throw new Error(String(response.status)); return response.json(); })
     .then(function (data) {
       const sha = data && typeof data.sha === "string" ? data.sha.trim() : "";
       if (/^[0-9a-f]{7,40}$/i.test(sha)) {
-        node.textContent = "Version " + sha.slice(0, 7);
-        node.title = "Commit " + sha;
+        const shortSha = sha.slice(0, 7);
+        node.classList.remove("is-loading");
+        node.href = REPO_URL + "/commit/" + sha;
+        node.target = "_blank";
+        node.rel = "noopener noreferrer";
+        label.textContent = shortSha;
+        node.title = "Commit " + sha + " auf GitHub ansehen";
+        node.setAttribute("aria-label", "Commit " + shortSha + " auf GitHub ansehen");
         return;
       }
       const version = data && typeof data.version === "string" ? data.version.trim() : "";
       if (version) {
-        node.textContent = "Version " + version;
+        setFallback("v" + version, "Version " + version);
         return;
       }
-      node.textContent = "Version unbekannt";
+      setFallback("lokal", "Lokale Version");
     })
-    .catch(function () { node.textContent = "Version unbekannt"; });
+    .catch(function () { setFallback("lokal", "Lokale Version"); });
 }
 showVersion();

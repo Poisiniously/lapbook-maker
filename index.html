@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#f7f4ff">
   <meta name="description" content="Gestalte digitale Lapbooks mit Klappen, Faltbüchern, Taschen, Drehscheiben und vielen Papierformen.">
   <title>Lapbook Maker</title>
-  <link rel="stylesheet" href="styles.css?v=folds-36">
+  <link rel="stylesheet" href="styles.css?v=folds-37">
   <script type="module" src="app.js?v=modules-7"></script>
 </head>
 <body>
@@ -23,8 +23,14 @@
     <div class="brand" aria-label="Lapbook Maker">
       <span class="brand-mark" aria-hidden="true">L</span>
       <span class="brand-text">
-        <span>lapbook<span class="brand-light">maker</span></span>
-        <span id="app-version" class="app-version">Version wird geladen …</span>
+        <span class="brand-title">lapbook<span class="brand-light">maker</span></span>
+        <a id="app-version" class="app-version is-loading" aria-label="Commit-Version wird geladen">
+          <svg class="commit-icon" width="11" height="11" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <circle cx="8" cy="8" r="3" stroke="currentColor" stroke-width="1.8"/>
+            <path d="M1 8h4M11 8h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+          <span class="app-version-label">·······</span>
+        </a>
       </span>
     </div>
     <div class="project-name">
