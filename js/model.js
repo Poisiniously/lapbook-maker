@@ -10,10 +10,27 @@ export function cloneData(value) {
   return JSON.parse(JSON.stringify(value));
 }
 
+const DATA_IMAGE_RE = /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/;
+const MAX_COVER_DATA_LEN = 2 * 1024 * 1024;
+
+export function normalizeCover(raw) {
+  const source = raw && typeof raw === "object" ? raw : {};
+  const mode = source.mode === "image" ? "image" : "draw";
+  const imageFit = source.imageFit === "contain" ? "contain" : "cover";
+  const drawing = typeof source.drawing === "string" && source.drawing.length <= MAX_COVER_DATA_LEN && DATA_IMAGE_RE.test(source.drawing)
+    ? source.drawing
+    : null;
+  const image = typeof source.image === "string" && source.image.length <= MAX_COVER_DATA_LEN && DATA_IMAGE_RE.test(source.image)
+    ? source.image
+    : null;
+  return { mode: mode, drawing: drawing, image: image, imageFit: imageFit };
+}
+
 export const defaults = {
   title: "Mein Lapbook",
   paper: "#fffdf7",
   guides: true,
+  cover: { mode: "draw", drawing: null, image: null, imageFit: "cover" },
   elements: [],
   selectedId: null
 };
@@ -30,9 +47,13 @@ export function migrateType(type) {
 function upgradeLegacy(source) {
   if (!["accordion", "leporello", "foldsheet"].includes(source.type)) return source;
   const copy = Object.assign({}, source);
-  const list = Array.isArray(copy.parts) && copy.parts.length ? copy.parts.map(String) : String(copy.secondary || "").split("|").map(function (value) { return value.trim(); });
+  const rawSecondary = String(copy.secondary || "").trim();
+  const list = Array.isArray(copy.parts) && copy.parts.length
+    ? copy.parts.map(String)
+    : (rawSecondary ? rawSecondary.split("|").map(function (value) { return value.trim(); }) : []);
   if (copy.type === "accordion") {
-    list.unshift(String(copy.text == null ? "" : copy.text));
+    const firstPage = String(copy.text == null ? "" : copy.text).trim();
+    if (firstPage) list.unshift(firstPage);
     copy.text = "Akkordeon";
   }
   copy.parts = list.slice(0, FOLDSTRIP_MAX);
@@ -43,9 +64,28 @@ function upgradeLegacy(source) {
 }
 
 export function maxPartsFor(type) {
-  if (type === "booklet") return 7;
+  if (type === "booklet") return 8;
   if (type === "foldstrip") return FOLDSTRIP_MAX;
-  return type === "pocket" ? 10 : MAX_PARTS;
+  if (type === "pocket") return 10;
+  if (type === "fan1") return 8;
+  if (type === "foldheart") return 6;
+  if (type === "foldcross") return 4;
+  if (type === "hexfold") return 4;
+  return MAX_PARTS;
+}
+
+export function defaultPartLabel(type, index) {
+  const n = index + 1;
+  if (type === "flipflap") return "Klappe " + n + "\nText " + n;
+  if (type === "foldheart") return "Herz " + n + "\nText " + n;
+  if (type === "booklet") return index === 0 ? "Innenseite Deckel" : "Seite " + index;
+  if (type === "foldstrip") return "Seite " + n;
+  if (type === "hexfold") return index === 0 ? "Innenseite oben" : (index === 1 ? "Innenseite unten" : "Innenseite unten " + index);
+  if (type === "pocket") return "Karte " + n;
+  if (type === "flower") return "Blatt " + n;
+  if (type === "wheel" || type === "fan1") return "Thema " + n;
+  if (type === "foldcross") return "Klappe " + n;
+  return "Teil " + n;
 }
 
 export function uid() {
@@ -59,47 +99,63 @@ export function escapeHtml(value) {
 }
 
 export function normalizeElement(source, regenerateId) {
-  const item = Object.assign({}, upgradeLegacy(source), { type: migrateType(source.type) });
-  const base = templates[item.type];
+  const migratedType = migrateType(source && source.type);
+  const base = Object.prototype.hasOwnProperty.call(templates, migratedType) ? templates[migratedType] : null;
+  if (!base) throw new Error("Unbekannter Elementtyp: " + String(source && source.type));
+  const item = Object.assign({}, upgradeLegacy(source), { type: migratedType });
+  const maxParts = maxPartsFor(item.type);
   const secondary = String(item.secondary == null ? base.secondary : item.secondary).slice(0, 500);
-  const legacyParts = secondary.split("|").map(function (value) { return value.trim(); }).slice(0, maxPartsFor(item.type));
+  const legacyParts = secondary.trim() ? secondary.split("|").map(function (value) { return value.trim(); }).slice(0, maxParts) : [];
   let parts = null;
 
   if (multiPartCounts[item.type]) {
     const sourceParts = Array.isArray(item.parts) ? item.parts : legacyParts;
-    parts = sourceParts.map(function (part) { return String(part).slice(0, 500); }).slice(0, maxPartsFor(item.type));
+    parts = sourceParts.map(function (part) { return String(part).slice(0, 500); }).slice(0, maxParts);
     if (!parts.length) parts = legacyParts.slice();
   }
 
   const minParts = minPartCounts[item.type] || 0;
   if (parts && minParts > 0) {
-    const fallbackLabel = (item.type === "booklet" || item.type === "foldstrip")
-      ? "Seite "
-      : item.type === "hexfold"
-        ? "Innenseite "
-        : "Teil ";
-    while (parts.length < minParts) parts.push(fallbackLabel + (parts.length + 1));
+    while (parts.length < minParts) parts.push(defaultPartLabel(item.type, parts.length));
   }
   const spine = item.spine === "top" ? "top" : "left";
   const leafTotal = item.type === "booklet" && parts ? bookletLeafCount(parts.length) : 0;
   const page = item.type === "booklet" ? clamp(Math.round(Number(item.page)) || (item.open ? 1 : 0), 0, leafTotal) : 0;
 
-  const centerSidesAuto = item.centerSidesAuto !== false;
-  const requestedSides = Math.round(Number(item.centerSides));
-  const defaultSides = item.type === "flower" && parts && parts.length ? parts.length : 5;
-  const centerSides = centerSidesAuto
-    ? clamp(defaultSides, 3, MAX_PARTS)
-    : clamp(Number.isFinite(requestedSides) && requestedSides ? requestedSides : defaultSides, 3, MAX_PARTS);
+  let centerSides;
+  let centerSidesAuto;
+  if (item.type === "flower") {
+    centerSidesAuto = item.centerSidesAuto !== false;
+    const requestedSides = Math.round(Number(item.centerSides));
+    const defaultSides = parts && parts.length ? parts.length : 5;
+    centerSides = centerSidesAuto
+      ? clamp(defaultSides, 3, MAX_PARTS)
+      : clamp(Number.isFinite(requestedSides) && requestedSides ? requestedSides : defaultSides, 3, MAX_PARTS);
+  }
+
+  const dir = item.type === "foldstrip" ? (item.dir === "horizontal" ? "horizontal" : "vertical") : undefined;
+  const horizontalStrip = item.type === "foldstrip" && dir === "horizontal";
+  const baseW = horizontalStrip ? base.h : base.w;
+  const baseH = horizontalStrip ? base.w : base.h;
+
   const isSquare = squareTypes.has(item.type);
-  const width = clamp(Number(item.w) || base.w, 45, isSquare ? 500 : 600);
-  const height = isSquare ? width : clamp(Number(item.h) || base.h, 40, 500);
+  const width = clamp(Number(item.w) || baseW, 45, isSquare ? 500 : 600);
+  const height = isSquare ? width : clamp(Number(item.h) || baseH, 40, 500);
   const maxOpenIndex = parts ? parts.length : MAX_PARTS;
+
+  let spin;
+  if (item.type === "wheel") {
+    const spinCount = Math.max(2, parts ? parts.length : 4);
+    const parsedSpin = Number(item.spin);
+    const rawSpin = Number.isFinite(parsedSpin) ? Math.round(parsedSpin) : 0;
+    spin = ((rawSpin % spinCount) + spinCount) % spinCount;
+  }
 
   return {
     id: regenerateId ? uid() : (typeof item.id === "string" && item.id ? item.id : uid()),
     type: item.type,
-    x: Math.round(clamp(Number(item.x) || 0, 0, 1000 - width)),
-    y: Math.round(clamp(Number(item.y) || 0, 0, 700 - height)),
+    x: Math.round(clamp(Number(item.x) || 0, 0, Math.floor(Math.max(0, 1000 - width)))),
+    y: Math.round(clamp(Number(item.y) || 0, 0, Math.floor(Math.max(0, 700 - height)))),
     w: width,
     h: height,
     rotation: clamp(Number(item.rotation) || 0, -360, 360),
@@ -113,18 +169,20 @@ export function normalizeElement(source, regenerateId) {
     color: /^#[0-9a-f]{6}$/i.test(item.color) ? item.color : base.color,
     open: item.type === "booklet" ? page > 0 : Boolean(item.open),
     spine: item.type === "booklet" ? spine : undefined,
-    dir: item.type === "foldstrip" ? (item.dir === "horizontal" ? "horizontal" : "vertical") : undefined,
+    dir: dir,
     page: item.type === "booklet" ? page : undefined,
+    spin: spin,
     openPanels: Array.isArray(item.openPanels)
       ? Array.from(new Set(item.openPanels.filter(function (index) { return Number.isInteger(index) && index >= 0 && index < maxOpenIndex; }))).sort(function (a, b) { return a - b; })
       : []
   };
 }
 
-// Open/closed state and booklet page alone are not worth an undo step.
+// Open/closed state, booklet page, and wheel spin alone are not worth an undo step.
 export function historySignature(json) {
   return String(json)
     .replace(/,?"open":(true|false)/g, "")
     .replace(/,?"openPanels":\[[^\]]*\]/g, "")
-    .replace(/,?"page":\d+/g, "");
+    .replace(/,?"page":\d+/g, "")
+    .replace(/,?"spin":\d+/g, "");
 }

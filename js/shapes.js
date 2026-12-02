@@ -7,32 +7,44 @@ const SVG_NS = "http://www.w3.org/2000/svg";
 export const outlineShapes = new Set(["triangle", "star", "hexagon", "banner", "heart"]);
 const HEART_PATH = "M50 94 C8 62 0 36 11 19 C22 3 44 8 50 27 C56 8 78 3 89 19 C100 36 92 62 50 94 Z";
 
+const HEX_COLOR_RE = /^#[0-9a-f]{6}$/i;
+
 // Mixes a color with white (amount 0..1).
 export function tintColor(hex, amount) {
+  if (typeof hex !== "string" || !HEX_COLOR_RE.test(hex)) return "#000000";
+  const ratio = clamp(Number(amount) || 0, 0, 1);
   return "#" + [1, 3, 5].map(function (offset) {
     const value = parseInt(hex.slice(offset, offset + 2), 16);
-    return Math.round(value + (255 - value) * amount).toString(16).padStart(2, "0");
+    return Math.round(value + (255 - value) * ratio).toString(16).padStart(2, "0");
   }).join("");
 }
 
 export function shadeColor(hex, amount) {
+  if (typeof hex !== "string" || !HEX_COLOR_RE.test(hex)) return "#000000";
+  const ratio = clamp(Number(amount) || 0, 0, 1);
   return "#" + [1, 3, 5].map(function (offset) {
-    return Math.round(parseInt(hex.slice(offset, offset + 2), 16) * (1 - amount)).toString(16).padStart(2, "0");
+    return Math.round(parseInt(hex.slice(offset, offset + 2), 16) * (1 - ratio)).toString(16).padStart(2, "0");
   }).join("");
 }
 
-// Scale a point list so it fills the whole 0-100 box.
-function fitPoints(points) {
+// Scale a point list uniformly so it fits cleanly inside the 0-100 box without distortion.
+export function fitPoints(points) {
   const xs = points.map(function (point) { return point[0]; });
   const ys = points.map(function (point) { return point[1]; });
   const minX = Math.min.apply(null, xs), maxX = Math.max.apply(null, xs);
   const minY = Math.min.apply(null, ys), maxY = Math.max.apply(null, ys);
+  const span = Math.max(maxX - minX, maxY - minY) || 1;
+  const offsetX = (span - (maxX - minX)) / 2;
+  const offsetY = (span - (maxY - minY)) / 2;
   return points.map(function (point) {
-    return [(point[0] - minX) / (maxX - minX) * 100, (point[1] - minY) / (maxY - minY) * 100];
+    return [
+      ((point[0] - minX + offsetX) / span) * 100,
+      ((point[1] - minY + offsetY) / span) * 100
+    ];
   });
 }
 
-function shapePoints(item) {
+export function shapePoints(item) {
   if (item.type === "triangle") return [[50, 0], [100, 100], [0, 100]];
   if (item.type === "banner") {
     // The notch depth stays the same in absolute size, whatever the width.
@@ -61,7 +73,7 @@ function shapePoints(item) {
 }
 
 // Area (in %) where the text of a shape may sit without touching the outline.
-function shapeTextBox(item) {
+export function shapeTextBox(item) {
   if (item.type === "triangle" || (item.type === "hexagon" && Number(item.points) === 3)) return { top: 40, right: 22, bottom: 6, left: 22 };
   if (item.type === "star") return { top: 32, right: 28, bottom: 26, left: 28 };
   if (item.type === "heart") return { top: 20, right: 16, bottom: 26, left: 16 };
@@ -82,7 +94,7 @@ export function makeShape(item) {
   if (item.type === "heart") shape.setAttribute("d", HEART_PATH);
   else shape.setAttribute("points", shapePoints(item).map(function (point) { return point[0].toFixed(2) + "," + point[1].toFixed(2); }).join(" "));
   shape.setAttribute("fill", item.bg);
-  shape.setAttribute("stroke", "#7a7385");
+  shape.setAttribute("stroke", "var(--outline, #7a7385)");
   shape.setAttribute("stroke-width", "1.25");
   shape.setAttribute("stroke-linejoin", "round");
   shape.setAttribute("vector-effect", "non-scaling-stroke");

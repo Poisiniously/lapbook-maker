@@ -2,6 +2,7 @@
 import { clamp } from "./util.js?v=modules-7";
 import { getPanelTexts, syncParts, bookletLeafCount, foldFlapTypes } from "./render.js?v=modules-7";
 import { multiPartCounts, minPartCounts, pointRanges, templates, templateInfo, squareTypes } from "./data.js?v=modules-7";
+import { defaultPartLabel } from "./model.js?v=modules-7";
 
 const app = {};
 const inspector = document.getElementById("inspector-content");
@@ -25,14 +26,16 @@ function renderPartFields(item) {
   parts.forEach(function (part, index) {
     const label = item.type === "hexfold"
       ? (index === 0 ? "Innenseite oben" : (parts.length === 2 ? "Innenseite unten" : "Innenseite unten " + index))
-      : (partName + " " + (index + 1));
+      : item.type === "booklet"
+        ? (index === 0 ? "Innenseite Deckel" : "Seite " + index)
+        : (partName + " " + (index + 1));
     html += '<div class="part-field-row"><label class="field"><span class="field-label">' + label + '</span><textarea data-part-index="' + index + '" aria-label="' + label + '" maxlength="500" rows="2">' + app.escapeHtml(part) + '</textarea></label>';
     html += '<button type="button" class="part-remove" data-part-remove="' + index + '" aria-label="' + label + ' entfernen" title="Teil entfernen"' + (parts.length <= (minPartCounts[item.type] || 1) ? ' disabled' : '') + '>−</button></div>';
   });
   html += '<button type="button" class="part-add" data-part-add' + (parts.length >= maxParts ? ' disabled' : '') + '>＋ Teil hinzufügen</button>';
   html += '<p class="field-help">Jeder Teil hat ein eigenes Textfeld. Du kannst bis zu ' + maxParts + ' Teile verwenden.</p>';
-  if (item.type === "booklet") html += '<p class="field-help">Seite 1 ist die Innenseite des Deckels (links beim Öffnen), Seite 2 liegt rechts daneben usw.</p>';
-  if (item.type === "flipflap") html += '<p class="field-help">Erste Zeile = Vorderseite der Klappe. Weitere Zeilen = Text, der unter der Klappe steht.</p>';
+  if (item.type === "booklet") html += '<p class="field-help">Das erste Feld ist die Innenseite des Deckels (links beim Öffnen), Seite 1 liegt rechts daneben usw.</p>';
+  if (item.type === "flipflap" || item.type === "foldheart") html += '<p class="field-help">Erste Zeile = Vorderseite der Klappe. Weitere Zeilen = Text, der unter der Klappe steht.</p>';
   if (item.type === "hexfold") html += '<p class="field-help">Das erste Feld steht auf der oberen Innenseite, weitere Felder erscheinen nebeneinander unten.</p>';
   html += '</div>';
   return html;
@@ -97,6 +100,11 @@ document.querySelectorAll(".tool-section h2").forEach(makeCollapsible);
 
 export function renderInspector() {
   if (app.updateQuickActions) app.updateQuickActions();
+  const coverNode = document.getElementById("lapbook-cover");
+  if (coverNode && !coverNode.hidden && app.renderCoverInspector) {
+    app.renderCoverInspector(inspector);
+    return;
+  }
   const item = app.getSelected();
   if (!item) {
     inspector.innerHTML = '<div class="inspector-empty"><div class="empty-selection-icon">＋</div><strong>Wähle ein Element aus</strong><p>Klicke auf ein Element auf der Arbeitsfläche, um Text, Größe, Farbe und Form anzupassen.</p></div>';
@@ -104,6 +112,7 @@ export function renderInspector() {
   }
 
   const primaryLabels = {
+    flap: "Vorderseite (Klappe)", booklet: "Titel (Deckel)", banner: "Überschrift",
     foldstrip: "Titel", wheel: "Titel", flower: "Text in der Mitte",
     pocket: "Beschriftung der Tasche", fan1: "Titel",
     foldcross: "Text in der Mitte",
@@ -145,7 +154,7 @@ export function renderInspector() {
   }
   html += '</section>';
   html += '<section class="inspector-group"><div class="group-heading"><h3>Größe & Position</h3></div>';
-  if (item.type === "banner") {
+  if (["banner", "note", "roundrect", "flap", "pocket"].includes(item.type)) {
     html += '<div class="inline-fields">' + fieldMarkup("Breite", "element-width", item.w, { kind: "range", min: 45, max: 600, step: 5 }) + fieldMarkup("Höhe", "element-height", item.h, { kind: "range", min: 40, max: 500, step: 5 }) + '</div>';
   } else {
     const spec = sizeSpecFor(item);
@@ -171,7 +180,7 @@ inspector.addEventListener("click", function (event) {
   if (!item || (!add && !remove)) return;
   syncParts(item);
   if (add && item.parts.length < app.maxPartsFor(item.type)) {
-    item.parts.push("Neues Teil " + (item.parts.length + 1));
+    item.parts.push(defaultPartLabel(item.type, item.parts.length));
     if (foldFlapTypes.has(item.type)) {
       item.open = (item.openPanels || []).length >= item.parts.length;
     }
@@ -192,6 +201,9 @@ inspector.addEventListener("click", function (event) {
       const maxPage = bookletLeafCount(item.parts.length);
       item.page = clamp(item.page || 0, 0, maxPage);
       item.open = item.page > 0;
+    }
+    if (item.type === "wheel") {
+      item.spin = clamp(Math.round(Number(item.spin)) || 0, 0, Math.max(0, item.parts.length - 1));
     }
     if (item.type === "flower" && item.centerSidesAuto !== false) item.centerSides = clamp(item.parts.length, 3, app.MAX_PARTS);
   } else {
@@ -321,7 +333,7 @@ function bindInspector(item) {
     }
     app.renderStage();
     renderInspector();
-    app.persist();
+    app.persist(true);
   });
 
   const centerSides = document.getElementById("flower-center-sides");

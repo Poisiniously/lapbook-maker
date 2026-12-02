@@ -36,7 +36,7 @@ export function initKeyboard() {
     const inputType = tag === "INPUT" ? String(target.type || "text").toLowerCase() : "";
     const nonTextInputs = new Set(["range", "checkbox", "radio", "color", "button", "submit", "reset", "file"]);
     const editing = (tag === "INPUT" && !nonTextInputs.has(inputType)) || tag === "TEXTAREA" || tag === "SELECT" || Boolean(target && target.isContentEditable);
-    if (!editing && (event.key === "Delete" || event.key === "Backspace")) {
+    if (!editing && !state.closed && (event.key === "Delete" || event.key === "Backspace")) {
       event.preventDefault();
       deleteSelected();
       return;
@@ -54,7 +54,7 @@ export function initKeyboard() {
     }
     // Arrow keys nudge the selected element (Shift = 10 units).
     const arrows = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
-    if (!editing && inputType !== "range" && !mod && !event.altKey && arrows[event.key] && getSelected()) {
+    if (!editing && !state.closed && inputType !== "range" && !mod && !event.altKey && arrows[event.key] && getSelected()) {
       event.preventDefault();
       const item = getSelected();
       const step = event.shiftKey ? 10 : 1;
@@ -78,6 +78,7 @@ export function initKeyboard() {
       applyZoom();
       return;
     }
+    if (state.closed) return;
     const key = event.key.toLowerCase();
     if (!editing && mod && key === "c" && !window.getSelection().toString() && getSelected()) {
       event.preventDefault();

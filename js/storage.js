@@ -1,6 +1,6 @@
 // Saving and loading the project in localStorage, plus the warning when another tab changed it.
 import { templates } from "./data.js?v=modules-7";
-import { defaults, cloneData, migrateType, normalizeElement, uid } from "./model.js?v=modules-7";
+import { defaults, cloneData, migrateType, normalizeElement, normalizeCover, uid } from "./model.js?v=modules-7";
 import { projectSnapshot, trackHistory, updateHistoryButtons } from "./history.js?v=modules-7";
 import { showToast } from "./ui.js?v=modules-7";
 import { isQuotaExceededError, storageErrorLabel } from "./util.js?v=modules-7";
@@ -41,6 +41,7 @@ export function loadProject() {
       title: String(parsed.title != null ? parsed.title : defaults.title).slice(0, 60),
       paper: /^#[0-9a-f]{6}$/i.test(parsed.paper) ? parsed.paper : defaults.paper,
       guides: parsed.guides !== false,
+      cover: normalizeCover(parsed.cover),
       elements: elements,
       selectedId: null
     };

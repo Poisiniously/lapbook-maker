@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#f7f4ff">
   <meta name="description" content="Gestalte digitale Lapbooks mit Klappen, Faltbüchern, Taschen, Drehscheiben und vielen Papierformen.">
   <title>Lapbook Maker</title>
-  <link rel="stylesheet" href="styles.css?v=folds-40">
+  <link rel="stylesheet" href="styles.css?v=folds-41">
   <script type="module" src="app.js?v=modules-7"></script>
 </head>
 <body>
@@ -44,6 +44,7 @@
       <button class="button button-danger" id="new-project" type="button" title="Lapbook zurücksetzen">Reset</button>
       <button class="button" id="import-project" type="button" title="Lapbook importieren">Importieren</button>
       <button class="button" id="export-project" type="button" title="Lapbook als Datei exportieren">Exportieren</button>
+      <button class="button button-accent" id="print-project" type="button" title="Lapbook drucken oder als PDF speichern">Drucken</button>
       <input id="import-file" type="file" accept="application/json,.json" hidden>
     </div>
   </header>
@@ -295,6 +296,11 @@
       <div class="workspace-toolbar">
         <div class="canvas-label"><strong>Arbeitsfläche</strong><span class="separator">/</span><span id="selection-label">Nichts ausgewählt</span></div>
         <div class="canvas-actions">
+          <div class="view-toggle" role="group" aria-label="Lapbook-Ansicht">
+            <button class="view-toggle-btn is-active" id="view-open" type="button" aria-pressed="true" title="Innenseite bearbeiten">Offen</button>
+            <button class="view-toggle-btn" id="view-closed" type="button" aria-pressed="false" title="Geschlossene Titelseite gestalten">Geschlossen</button>
+          </div>
+          <span class="toolbar-divider" aria-hidden="true"></span>
           <button class="icon-button" id="undo" type="button" aria-label="Rückgängig" title="Rückgängig (Strg+Z)" disabled>↶</button>
           <button class="icon-button" id="redo" type="button" aria-label="Wiederholen" title="Wiederholen (Strg+Umschalt+Z)" disabled>↷</button>
           <span class="toolbar-divider" aria-hidden="true"></span>
@@ -321,6 +327,20 @@
               </div>
             </div>
             <div class="stage-elements" id="stage-elements"></div>
+          </div>
+          <div class="lapbook-cover" id="lapbook-cover" hidden aria-label="Geschlossene Titelseite des Lapbooks">
+            <canvas id="cover-canvas" class="cover-canvas" width="500" height="700"></canvas>
+            <img id="cover-image" class="cover-image" alt="Titelseitenbild" hidden>
+            <div class="cover-dropzone" id="cover-dropzone" hidden>
+              <div class="cover-dropzone-card">
+                <p class="stage-empty-title">Titelseite gestalten</p>
+                <p class="stage-empty-copy">Lade ein Bild hoch oder ziehe es einfach hierher.</p>
+                <button class="button" id="cover-upload-cta" type="button">Bild auswählen …</button>
+              </div>
+            </div>
+            <div class="cover-draw-hint" id="cover-draw-hint" aria-hidden="true">Zeichne hier deine Titelseite …</div>
+            <div class="cover-seam" aria-hidden="true"></div>
+            <input id="cover-image-input" type="file" accept="image/*" hidden>
           </div>
         </div>
       </div>

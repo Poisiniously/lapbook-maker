@@ -17,6 +17,8 @@ export function initToolbar() {
     state.project.paper = hex;
     paperColor.value = hex;
     stage.style.backgroundColor = hex;
+    const coverNode = document.getElementById("lapbook-cover");
+    if (coverNode) coverNode.style.backgroundColor = hex;
     document.querySelectorAll("[data-paper-swatch]").forEach(function (button) {
       button.classList.toggle("is-active", button.dataset.paperSwatch.toLowerCase() === hex.toLowerCase());
     });
@@ -46,14 +48,15 @@ export function initToolbar() {
   });
 
   document.getElementById("new-project").addEventListener("click", async function () {
-    const hasUnsavedWork = state.project.elements.length > 0 || state.project.title !== defaults.title || state.project.paper !== defaults.paper || state.project.guides !== defaults.guides;
+    const hasCover = Boolean(state.project.cover && (state.project.cover.drawing || state.project.cover.image));
+    const hasUnsavedWork = state.project.elements.length > 0 || hasCover || state.project.title !== defaults.title || state.project.paper !== defaults.paper || state.project.guides !== defaults.guides;
     if (!hasUnsavedWork) {
       showToast("Dein Lapbook ist bereits leer");
       return;
     }
     const ok = await confirmAction({
       title: "Lapbook zurücksetzen?",
-      message: "Alle Elemente werden entfernt und das Lapbook wird zurückgesetzt. Mit Strg+Z kannst du den Schritt rückgängig machen.",
+      message: "Alle Elemente und die Titelseite werden zurückgesetzt. Mit Strg+Z kannst du den Schritt rückgängig machen.",
       confirmLabel: "Reset",
       danger: true
     });
@@ -63,7 +66,7 @@ export function initToolbar() {
     renderStage();
     renderInspector();
     persist(true);
-    replayClass(stage, "paper-new");
+    replayClass(state.closed ? document.getElementById("lapbook-cover") : stage, "paper-new");
     showToast("Lapbook zurückgesetzt");
   });
 
@@ -71,16 +74,20 @@ export function initToolbar() {
   document.getElementById("zoom-out").addEventListener("click", function () { state.zoom = clamp(state.zoom - 0.1, 0.6, 1.5); applyZoom(); });
   document.getElementById("zoom-label").addEventListener("click", function () { state.zoom = 1; applyZoom(); });
   document.getElementById("zoom-fit").addEventListener("click", function () {
-    // Fit the whole stage (10:7) into the visible workspace.
+    // Fit the whole stage (10:7 open, 5:7 closed) into the visible workspace.
     const viewport = document.getElementById("canvas-viewport");
     const style = getComputedStyle(viewport);
     const availW = viewport.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
     const availH = viewport.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
-    const width = Math.min(availW, availH / 0.7);
-    state.zoom = clamp(width / Math.min(900, availW), 0.6, 1.5);
+    const ratio = state.closed ? 1.4 : 0.7;
+    const baseW = state.closed ? 450 : 900;
+    const width = Math.min(availW, availH / ratio);
+    state.zoom = clamp(width / Math.min(baseW, availW), 0.6, 1.5);
     applyZoom();
     viewport.scrollTo(0, 0);
   });
   document.getElementById("undo").addEventListener("click", undo);
   document.getElementById("redo").addEventListener("click", redo);
+  const printBtn = document.getElementById("print-project");
+  if (printBtn) printBtn.addEventListener("click", function () { window.print(); });
 }

@@ -3,9 +3,10 @@ import assert from "node:assert/strict";
 import path from "node:path";
 import { resolvePublicAsset } from "../lib/static-policy.js";
 import { clamp, sanitizeExportFilename, isQuotaExceededError, storageErrorLabel } from "../js/util.js";
-import { normalizeElement, migrateType, escapeHtml, historySignature } from "../js/model.js";
-import { templates } from "../js/data.js";
-import { bookletLeafCount } from "../js/render.js";
+import { normalizeElement, normalizeCover, migrateType, escapeHtml, historySignature, maxPartsFor, defaultPartLabel } from "../js/model.js";
+import { templates, templateInfo, typeName, squareTypes, multiPartCounts, minPartCounts } from "../js/data.js";
+import { bookletLeafCount, foldFlapTypes } from "../js/render.js";
+import { fitPoints, shapePoints, tintColor, shadeColor, polygonClipPath } from "../js/shapes.js";
 
 const ROOT = "/app/lapbook-root";
 
@@ -142,3 +143,195 @@ test("normalizeElement is idempotent across all template types", () => {
     assert.equal(JSON.stringify(second), JSON.stringify(first), `Expected stable JSON serialization for ${type}`);
   }
 });
+
+test("all 19 templates have complete templateInfo, typeName, and valid squareTypes defaults", () => {
+  const types = Object.keys(templates);
+  assert.equal(types.length, 19);
+  for (const type of types) {
+    assert.notEqual(typeName(type), "Element", `Expected explicit German typeName for ${type}`);
+    const info = templateInfo[type];
+    assert.ok(info && info.what && Array.isArray(info.steps) && info.steps.length > 0 && info.tip, `Expected complete templateInfo for ${type}`);
+    if (squareTypes.has(type)) {
+      assert.equal(templates[type].w, templates[type].h, `Expected square default dimensions for ${type}`);
+      const stretched = normalizeElement({ type, w: 200, h: 120 }, true);
+      assert.equal(stretched.w, 200);
+      assert.equal(stretched.h, 200);
+    }
+  }
+  assert.ok(squareTypes.has("foldheart"));
+  assert.ok(squareTypes.has("foldcross"));
+  assert.ok(squareTypes.has("circle"));
+  assert.ok(foldFlapTypes.has("flipflap"));
+});
+
+test("maxPartsFor and defaultPartLabel enforce craft-valid bounds and type-specific labels", () => {
+  assert.equal(maxPartsFor("booklet"), 8);
+  assert.equal(maxPartsFor("fan1"), 8);
+  assert.equal(maxPartsFor("foldheart"), 6);
+  assert.equal(maxPartsFor("foldcross"), 4);
+  assert.equal(maxPartsFor("hexfold"), 4);
+  assert.equal(maxPartsFor("pocket"), 10);
+  assert.equal(maxPartsFor("foldstrip"), 10);
+  assert.equal(maxPartsFor("wheel"), 12);
+  assert.equal(maxPartsFor("flower"), 12);
+  assert.equal(maxPartsFor("flipflap"), 12);
+
+  for (const type of Object.keys(multiPartCounts)) {
+    const min = minPartCounts[type] || 1;
+    const max = maxPartsFor(type);
+    const over = normalizeElement({ type, parts: Array.from({ length: 20 }, (_, i) => `P${i}`) }, true);
+    assert.equal(over.parts.length, max, `Expected ${type} parts to clamp to ${max}`);
+    const under = normalizeElement({ type, parts: [] }, true);
+    assert.ok(under.parts.length >= min, `Expected ${type} parts to pad to at least ${min}`);
+  }
+
+  assert.equal(defaultPartLabel("flipflap", 2), "Klappe 3\nText 3");
+  assert.equal(defaultPartLabel("foldheart", 1), "Herz 2\nText 2");
+  assert.equal(defaultPartLabel("booklet", 0), "Innenseite Deckel");
+  assert.equal(defaultPartLabel("booklet", 1), "Seite 1");
+  assert.equal(defaultPartLabel("hexfold", 0), "Innenseite oben");
+  assert.equal(defaultPartLabel("hexfold", 1), "Innenseite unten");
+  assert.equal(defaultPartLabel("hexfold", 2), "Innenseite unten 2");
+  assert.equal(defaultPartLabel("pocket", 0), "Karte 1");
+  assert.equal(defaultPartLabel("flower", 0), "Blatt 1");
+  assert.equal(defaultPartLabel("wheel", 0), "Thema 1");
+  assert.equal(defaultPartLabel("fan1", 0), "Thema 1");
+  assert.equal(defaultPartLabel("foldcross", 0), "Klappe 1");
+});
+
+test("wheel decouples spin from outer rotation and historySignature ignores spin", () => {
+  const wheel0 = normalizeElement({ id: "w-1", type: "wheel", rotation: 30, spin: 0 }, false);
+  const wheel2 = normalizeElement({ id: "w-1", type: "wheel", rotation: 30, spin: 2 }, false);
+  const wheelWrapped = normalizeElement({ id: "w-1", type: "wheel", rotation: 30, spin: -1 }, false);
+  const wheelRotated = normalizeElement({ id: "w-1", type: "wheel", rotation: 45, spin: 0 }, false);
+
+  assert.equal(wheel0.rotation, 30);
+  assert.equal(wheel0.spin, 0);
+  assert.equal(wheel2.spin, 2);
+  assert.equal(wheelWrapped.spin, 3);
+  assert.equal(historySignature(JSON.stringify(wheel0)), historySignature(JSON.stringify(wheel2)));
+  assert.notEqual(historySignature(JSON.stringify(wheel0)), historySignature(JSON.stringify(wheelRotated)));
+});
+
+test("centerSides and centerSidesAuto are scoped exclusively to flower", () => {
+  const flower = normalizeElement({ type: "flower", centerSidesAuto: false, centerSides: 7 }, true);
+  assert.equal(flower.centerSidesAuto, false);
+  assert.equal(flower.centerSides, 7);
+
+  for (const type of Object.keys(templates)) {
+    if (type === "flower") continue;
+    const item = normalizeElement({ type, centerSides: 6, centerSidesAuto: true }, true);
+    assert.equal(item.centerSides, undefined, `Expected centerSides undefined on ${type}`);
+    assert.equal(item.centerSidesAuto, undefined, `Expected centerSidesAuto undefined on ${type}`);
+  }
+});
+
+test("normalizeElement guards unknown types, fixes legacy empty secondary, and swaps horizontal foldstrip defaults", () => {
+  assert.throws(() => normalizeElement({ type: "nonexistent" }, true), /Unbekannter Elementtyp/);
+
+  const legacyAcc = normalizeElement({ type: "accordion", text: "Start", secondary: "" }, true);
+  assert.equal(legacyAcc.type, "foldstrip");
+  assert.equal(legacyAcc.dir, "horizontal");
+  assert.equal(legacyAcc.parts[0], "Start");
+  assert.equal(legacyAcc.parts[1], "Seite 2");
+  assert.equal(legacyAcc.w, 320);
+  assert.equal(legacyAcc.h, 200);
+
+  const explicitHoriz = normalizeElement({ type: "foldstrip", dir: "horizontal", w: 400, h: 180 }, true);
+  assert.equal(explicitHoriz.w, 400);
+  assert.equal(explicitHoriz.h, 180);
+
+  const legacyFan2 = normalizeElement({ type: "fan2" }, true);
+  assert.equal(legacyFan2.type, "flipflap");
+  const legacyPocket4 = normalizeElement({ type: "pocket4" }, true);
+  assert.equal(legacyPocket4.type, "pocket");
+});
+
+test("shapes.js fitPoints scales uniformly and preserves symmetry for hexagon and star", () => {
+  const hexPts = shapePoints({ type: "hexagon", points: 6, w: 145, h: 145 });
+  assert.equal(hexPts.length, 6);
+  const xs = hexPts.map((p) => p[0]);
+  const ys = hexPts.map((p) => p[1]);
+  const width = Math.max(...xs) - Math.min(...xs);
+  const height = Math.max(...ys) - Math.min(...ys);
+  // Regular flat-top hexagon has height/width = sqrt(3)/2 ≈ 0.8660
+  assert.ok(Math.abs(height / width - Math.sqrt(3) / 2) < 0.001, `Expected regular hexagon ratio, got ${height / width}`);
+
+  const fitted = fitPoints([[0, 0], [2, 0], [2, 1], [0, 1]]);
+  assert.deepEqual(fitted, [[0, 25], [100, 25], [100, 75], [0, 75]]);
+
+  assert.equal(tintColor("#000000", 0.5), "#808080");
+  assert.equal(shadeColor("#ffffff", 0.5), "#808080");
+  assert.ok(polygonClipPath(5).startsWith("polygon("));
+});
+
+test("normalizeElement rejects Object.prototype property names as unknown types", () => {
+  for (const protoKey of ["toString", "constructor", "__proto__", "valueOf", "hasOwnProperty", "isPrototypeOf"]) {
+    assert.throws(() => normalizeElement({ type: protoKey }, true), /Unbekannter Elementtyp/, `Expected throw for ${protoKey}`);
+  }
+});
+
+test("wheel spin normalizes non-finite values to 0 and preserves idempotency", () => {
+  for (const badSpin of [Infinity, -Infinity, NaN, "not-a-number"]) {
+    const wheel = normalizeElement({ type: "wheel", spin: badSpin }, true);
+    assert.equal(wheel.spin, 0);
+    assert.deepEqual(normalizeElement(JSON.parse(JSON.stringify(wheel)), false), wheel);
+  }
+});
+
+test("legacy leporello, foldsheet, and accordion with empty or omitted secondary produce default part labels and stay idempotent", () => {
+  const cases = [
+    { type: "leporello", secondary: "" },
+    { type: "leporello" },
+    { type: "foldsheet" },
+    { type: "accordion", text: null, secondary: "" }
+  ];
+  for (const input of cases) {
+    const first = normalizeElement(input, true);
+    assert.equal(first.type, "foldstrip");
+    assert.deepEqual(first.parts, ["Seite 1", "Seite 2"]);
+    assert.equal(first.secondary, "Seite 1|Seite 2");
+    const second = normalizeElement(JSON.parse(JSON.stringify(first)), false);
+    assert.deepEqual(second, first);
+  }
+});
+
+test("tintColor and shadeColor safely handle invalid hex inputs and out-of-range amounts", () => {
+  for (const badHex of [null, undefined, "", "#fff", "#gggggg", "red", 123]) {
+    assert.equal(tintColor(badHex, 0.5), "#000000");
+    assert.equal(shadeColor(badHex, 0.5), "#000000");
+  }
+  assert.match(tintColor("#336699", NaN), /^#[0-9a-f]{6}$/);
+  assert.match(shadeColor("#336699", 5), /^#[0-9a-f]{6}$/);
+  assert.match(tintColor("#336699", -2), /^#[0-9a-f]{6}$/);
+});
+
+test("normalizeElement enforces exact x + w <= 1000 and y + h <= 700 for fractional dimensions", () => {
+  const item = normalizeElement({ type: "note", w: 500.4, h: 300.6, x: 999, y: 999 }, true);
+  assert.ok(item.x + item.w <= 1000, `Expected x + w <= 1000, got ${item.x + item.w}`);
+  assert.ok(item.y + item.h <= 700, `Expected y + h <= 700, got ${item.y + item.h}`);
+  const second = normalizeElement(JSON.parse(JSON.stringify(item)), false);
+  assert.deepEqual(second, item);
+});
+
+test("normalizeCover defaults invalid values and allows only safe raster image data URLs", () => {
+  assert.deepEqual(normalizeCover(null), { mode: "draw", drawing: null, image: null, imageFit: "cover" });
+
+  const png = "data:image/png;base64,iVBORw0KGgo=";
+  const webp = "data:image/webp;base64,UklGRh4AAABXRUJQ";
+  assert.deepEqual(normalizeCover({ mode: "image", drawing: png, image: webp, imageFit: "contain" }), {
+    mode: "image",
+    drawing: png,
+    image: webp,
+    imageFit: "contain"
+  });
+
+  const unsafe = normalizeCover({
+    mode: "unknown",
+    drawing: "data:image/svg+xml;base64,PHN2Zz4=",
+    image: "javascript:alert(1)",
+    imageFit: "stretch"
+  });
+  assert.deepEqual(unsafe, { mode: "draw", drawing: null, image: null, imageFit: "cover" });
+});
+

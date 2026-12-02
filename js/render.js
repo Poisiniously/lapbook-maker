@@ -2,14 +2,36 @@
 import { clamp, makeLabel } from "./util.js?v=modules-7";
 import { shadeColor, tintColor, polygonClipPath, makeShape, outlineShapes } from "./shapes.js?v=modules-7";
 import { catalogTypes, multiPartCounts, squareTypes, typeName } from "./data.js?v=modules-7";
+import { maxPartsFor, defaultPartLabel } from "./model.js?v=modules-7";
 
-export const foldFlapTypes = new Set(["flower", "foldcross", "foldheart"]);
+const SVG_NS = "http://www.w3.org/2000/svg";
+const HEART_FLAP_PATH = "M 6,100 C 0,68 4,24 24,10 C 39,0 48,14 50,30 C 52,14 61,0 76,10 C 96,24 100,68 94,100 Z";
+const HEART_BASE_PATH = "M 6,0 L 94,0 C 86,40 68,74 50,100 C 32,74 14,40 6,0 Z";
+
+export const foldFlapTypes = new Set(["flower", "foldcross", "foldheart", "flipflap"]);
+
+function makeSvg(className, viewBox, preserveAspectRatio) {
+  const svg = document.createElementNS(SVG_NS, "svg");
+  svg.setAttribute("class", className);
+  svg.setAttribute("viewBox", viewBox || "0 0 100 100");
+  svg.setAttribute("preserveAspectRatio", preserveAspectRatio || "none");
+  svg.setAttribute("aria-hidden", "true");
+  return svg;
+}
 
 export function syncToggleButton(node, item) {
   const button = node && node.querySelector(".fold-toggle");
   if (!button) return;
-  button.textContent = item.open ? "↶" : "↗";
-  button.title = item.open ? "Zuklappen" : "Aufklappen";
+  if (item.type === "wheel") {
+    button.textContent = "↻";
+    button.title = "Drehscheibe weiterdrehen";
+  } else if (item.type === "pocket") {
+    button.textContent = "↗";
+    button.title = "Tasche öffnen und Karten ansehen";
+  } else {
+    button.textContent = item.open ? "↶" : "↗";
+    button.title = item.open ? "Zuklappen" : "Aufklappen";
+  }
   button.setAttribute("aria-label", button.title);
 }
 
@@ -35,28 +57,30 @@ function makeToggle(item, label) {
   button.dataset.action = "toggle";
   button.setAttribute("aria-label", label);
   button.title = label;
-  button.textContent = item.open ? "↶" : "↗";
+  button.textContent = item.type === "wheel" ? "↻" : (item.open ? "↶" : "↗");
   return button;
 }
 
 export function getPanelTexts(item, fallbackCount) {
+  const limit = maxPartsFor(item.type);
   const legacy = String(item.secondary || "").split("|").map(function (value) { return value.trim(); });
   const values = Array.isArray(item.parts) && item.parts.length ? item.parts.slice() : legacy;
-  const count = Math.max(1, Math.min(12, values.length || fallbackCount));
-  while (values.length < count) values.push("Feld " + (values.length + 1));
+  const count = Math.max(1, Math.min(limit, values.length || fallbackCount));
+  while (values.length < count) values.push(defaultPartLabel(item.type, values.length));
   return values.slice(0, count);
 }
 
 function getDefaultParts(item) {
   const count = multiPartCounts[item.type] || 0;
   const legacy = String(item.secondary || "").split("|").map(function (value) { return value.trim(); });
-  while (legacy.length < count) legacy.push("Feld " + (legacy.length + 1));
+  while (legacy.length < count) legacy.push(defaultPartLabel(item.type, legacy.length));
   return legacy.slice(0, count);
 }
 
 export function syncParts(item) {
+  const limit = maxPartsFor(item.type);
   if (!Array.isArray(item.parts) || !item.parts.length) item.parts = getDefaultParts(item);
-  item.parts = item.parts.slice(0, 12).map(function (part) { return String(part).slice(0, 500); });
+  item.parts = item.parts.slice(0, limit).map(function (part) { return String(part).slice(0, 500); });
   item.secondary = item.parts.join("|");
 }
 
@@ -65,6 +89,7 @@ function addConstructionGuide(parent, className) {
   guide.className = "construction-guide " + className;
   guide.setAttribute("aria-hidden", "true");
   parent.append(guide);
+  return guide;
 }
 
 function makeTemplatePanel(item, index, className, text) {
@@ -76,7 +101,6 @@ function makeTemplatePanel(item, index, className, text) {
   panel.textContent = text;
   panel.style.backgroundColor = item.bg;
   panel.style.color = item.color;
-  panel.style.borderColor = item.color;
   panel.setAttribute("aria-pressed", String((item.openPanels || []).includes(index)));
   if ((item.openPanels || []).includes(index)) panel.classList.add("is-open");
   return panel;
@@ -90,7 +114,6 @@ function makeFanPart(item, className, text) {
   part.textContent = text;
   part.style.backgroundColor = item.bg;
   part.style.color = item.color;
-  part.style.borderColor = item.color;
   return part;
 }
 
@@ -110,7 +133,6 @@ function makeFoldFlap(item, index, className, text) {
   ["fold-face", "fold-back"].forEach(function (sideClass) {
     const side = document.createElement("span");
     side.className = sideClass;
-    side.style.backgroundColor = item.color;
     const fill = document.createElement("span");
     fill.className = "fold-fill";
     fill.style.backgroundColor = item.bg;
@@ -128,22 +150,62 @@ function makeFoldFlap(item, index, className, text) {
   return panel;
 }
 
+function makeHeartSvgFlap(item, index, text) {
+  const panel = makeTemplatePanel(item, index, "fold-flap heart-flap heart-flap-" + index, "");
+  panel.style.backgroundColor = "transparent";
+  panel.style.borderColor = "transparent";
+  panel.style.setProperty("--i", String(index));
+  ["fold-face", "fold-back"].forEach(function (sideClass) {
+    const side = document.createElement("span");
+    side.className = sideClass + " heart-svg-side";
+    const svg = makeSvg("heart-svg", "0 0 100 100", "none");
+    const path = document.createElementNS(SVG_NS, "path");
+    path.setAttribute("d", HEART_FLAP_PATH);
+    path.setAttribute("fill", sideClass === "fold-back" ? shadeColor(item.bg, 0.08) : item.bg);
+    path.setAttribute("stroke", "var(--outline, #7a7385)");
+    path.setAttribute("stroke-width", "1.25");
+    path.setAttribute("stroke-linejoin", "round");
+    path.setAttribute("vector-effect", "non-scaling-stroke");
+    svg.append(path);
+    side.append(svg);
+    if (sideClass === "fold-face") {
+      const fill = document.createElement("span");
+      fill.className = "heart-flap-content";
+      fill.style.color = item.color;
+      const label = document.createElement("span");
+      label.className = "fold-text";
+      label.textContent = text;
+      fill.append(label);
+      side.append(fill);
+    }
+    panel.append(side);
+  });
+  return panel;
+}
+
 // Zigzag fold (Faltbuch): closed, the pages lie stacked at the start edge;
 // open, they unfold one after another along the creases (down or to the right).
 function renderFoldstrip(layout, item, labels) {
   const count = labels.length;
   const horizontal = item.dir === "horizontal";
   layout.classList.add(horizontal ? "strip-h" : "strip-v");
+  layout.style.setProperty("--n", String(count));
   labels.forEach(function (label, index) {
     const panel = document.createElement("div");
-    panel.className = "strip-panel";
-    panel.textContent = label;
+    panel.className = "strip-panel" + (index === 0 ? " strip-panel-first" : "");
     panel.dataset.tap = "toggle";
     panel.style.setProperty("--i", String(index));
     panel.style.setProperty("--n", String(count));
     panel.style.zIndex = String(count - index);
     panel.style.backgroundColor = index % 2 ? shadeColor(item.bg, 0.06) : item.bg;
     panel.style.color = item.color;
+    if (index === 0) {
+      addConstructionGuide(panel, "guide-glue strip-glue");
+    }
+    const textNode = document.createElement("span");
+    textNode.className = "strip-panel-text";
+    textNode.textContent = label;
+    panel.append(textNode);
     layout.append(panel);
     if (index < count - 1) {
       const crease = document.createElement("span");
@@ -166,6 +228,7 @@ function renderBooklet(item, node) {
   node.dataset.page = String(page);
   const baseText = parts.length % 2 === 0 ? (parts[parts.length - 1] || "") : "";
   const base = makeLabel(baseText, "booklet-page booklet-base");
+  base.dataset.tap = "prev";
   base.style.backgroundColor = shadeColor(item.bg, 0.05);
   base.style.color = item.color;
   node.append(base);
@@ -215,6 +278,8 @@ function renderCatalogElement(item, node) {
     const disc = document.createElement("div");
     const wheelColors = [item.bg, tintColor(item.bg, 0.5), tintColor(item.bg, 0.75)];
     const anglePerPart = 360 / count;
+    const spinStep = clamp(Math.round(Number(item.spin)) || 0, 0, count - 1);
+    const spinDeg = -(spinStep * anglePerPart);
     const gradientStops = labels.map(function (_label, index) {
       const start = (index * anglePerPart).toFixed(2);
       const end = ((index + 1) * anglePerPart).toFixed(2);
@@ -222,10 +287,29 @@ function renderCatalogElement(item, node) {
       return wheelColors[colorIndex] + " " + start + "deg " + end + "deg";
     });
     disc.className = "wheel-disc";
-    disc.style.transform = "rotate(" + item.rotation + "deg)";
-    disc.dataset.spin = String(item.rotation);
-    disc.style.setProperty("--spin", item.rotation + "deg");
+    disc.dataset.tap = "toggle";
+    disc.style.transform = "rotate(" + spinDeg + "deg)";
+    disc.dataset.spinDeg = String(spinDeg);
+    disc.style.setProperty("--spin", spinDeg + "deg");
     disc.style.background = "conic-gradient(" + gradientStops.join(", ") + ")";
+
+    // SVG radial dividers so sectors stay distinct on light tints and B&W print.
+    const dividerSvg = makeSvg("wheel-dividers", "0 0 100 100", "none");
+    for (let index = 0; index < count; index += 1) {
+      const rad = (index * anglePerPart) * Math.PI / 180;
+      const line = document.createElementNS(SVG_NS, "line");
+      line.setAttribute("x1", "50");
+      line.setAttribute("y1", "50");
+      line.setAttribute("x2", (50 + 50 * Math.sin(rad)).toFixed(2));
+      line.setAttribute("y2", (50 - 50 * Math.cos(rad)).toFixed(2));
+      line.setAttribute("stroke", "var(--outline, #7a7385)");
+      line.setAttribute("stroke-width", "0.9");
+      line.setAttribute("stroke-opacity", "0.55");
+      line.setAttribute("vector-effect", "non-scaling-stroke");
+      dividerSvg.append(line);
+    }
+    disc.append(dividerSvg);
+
     labels.forEach(function (label, index) {
       const angle = (-90 + (index + 0.5) * anglePerPart) * Math.PI / 180;
       const sector = document.createElement("div");
@@ -240,22 +324,32 @@ function renderCatalogElement(item, node) {
       sector.style.color = item.color;
       disc.append(sector);
     });
+
+    // Non-rotating center hub sits cleanly between disc and top cover.
     const hub = document.createElement("div");
     hub.className = "wheel-hub";
-    disc.append(hub);
-    // Static top disc with a segment-wide window: the rotating disc shows through it.
+
+    // Static top disc with an SVG stroked segment-wide cutout window.
     const front = document.createElement("div");
     front.className = "wheel-front";
-    front.style.backgroundColor = item.bg;
-    // Polygon from the center around the circle, leaving out one segment-wide window at the top.
+    front.dataset.tap = "toggle";
     const windowAngle = 360 / count;
-    const frontPoints = ["50% 50%"];
-    for (let deg = windowAngle; deg < 360 + 3; deg += 3) {
-      // The last step lands exactly on 360° so no sliver of the window is left open.
-      const rad = Math.min(deg, 360) * Math.PI / 180;
-      frontPoints.push((50 + 50 * Math.sin(rad)).toFixed(2) + "% " + (50 - 50 * Math.cos(rad)).toFixed(2) + "%");
-    }
-    front.style.clipPath = "polygon(" + frontPoints.join(", ") + ")";
+    const radEnd = windowAngle * Math.PI / 180;
+    const radius = 49.2;
+    const x1 = (50 + radius * Math.sin(radEnd)).toFixed(2);
+    const y1 = (50 - radius * Math.cos(radEnd)).toFixed(2);
+    const largeArc = (360 - windowAngle) > 180 ? 1 : 0;
+    const frontSvg = makeSvg("wheel-front-svg", "0 0 100 100", "none");
+    const frontPath = document.createElementNS(SVG_NS, "path");
+    frontPath.setAttribute("d", "M 50,50 L " + x1 + "," + y1 + " A " + radius + "," + radius + " 0 " + largeArc + ",1 50," + (50 - radius).toFixed(2) + " Z");
+    frontPath.setAttribute("fill", item.bg);
+    frontPath.setAttribute("stroke", "var(--outline, #7a7385)");
+    frontPath.setAttribute("stroke-width", "1.25");
+    frontPath.setAttribute("stroke-linejoin", "round");
+    frontPath.setAttribute("vector-effect", "non-scaling-stroke");
+    frontSvg.append(frontPath);
+    front.append(frontSvg);
+
     const pin = document.createElement("span");
     pin.className = "wheel-pin";
     // Title sits on the static top disc, centered directly opposite the open window.
@@ -267,15 +361,16 @@ function renderCatalogElement(item, node) {
     title.style.left = (50 + 27 * Math.sin(titleAngle)).toFixed(2) + "%";
     title.style.top = (50 - 27 * Math.cos(titleAngle)).toFixed(2) + "%";
     if (count === 2) title.style.width = "40%";
-    layout.append(disc, front, title, pin, makeToggle(item, "Drehscheibe weiterdrehen"));
+    layout.append(disc, hub, front, title, pin, makeToggle(item, "Drehscheibe weiterdrehen"));
     addConstructionGuide(layout, "guide-cut guide-circle");
   } else if (item.type === "flower") {
-    // Petals sit on the edges of the center polygon; the polygon has the same number of sides.
-    // The template is square, so % values in both directions match and the polygon stays regular.
+    // Petals sit on the edges of the center polygon; the template is square so % values match.
     const sides = clamp(Number(item.centerSides) || count, 3, 12);
     const step = 360 / sides;
     const apothem = 20.6 * Math.cos(Math.PI / sides); // polygon radius is 49% of the 42% box
-    const petalWidth = clamp(2 * apothem * Math.tan(Math.PI / sides) * 1.25, 16, 36);
+    const effectiveN = Math.max(sides, count);
+    const chord = 2 * apothem * Math.sin(Math.PI / effectiveN);
+    const petalWidth = clamp(chord * 1.15, 14, 34);
     const petalHeight = 30;
     labels.forEach(function (label, index) {
       const petal = makeFoldFlap(item, index, "flower-petal flower-petal-" + index, label);
@@ -295,82 +390,120 @@ function renderCatalogElement(item, node) {
       layout.append(petal);
     });
     layout.append(makeToggle(item, "Alle Blütenblätter auf- oder zuklappen"));
+
     center.classList.add("flower-center");
-    center.style.left = "29%";
-    center.style.top = "29%";
-    center.style.width = "42%";
-    center.style.height = "42%";
-    center.style.backgroundColor = item.bg;
-    center.style.borderColor = item.color;
-    const centerPolygon = polygonClipPath(clamp(Number(item.centerSides) || count, 3, 12));
-    // The clip-path cuts off borders, so the outline is a slightly larger shape behind the center.
-    const outline = document.createElement("div");
-    outline.className = "flower-center-outline";
-    outline.style.position = "absolute";
-    outline.style.left = "27%";
-    outline.style.top = "27%";
-    outline.style.width = "46%";
-    outline.style.height = "46%";
-    outline.style.backgroundColor = item.color;
-    outline.style.clipPath = centerPolygon;
-    layout.append(outline);
-    center.style.clipPath = centerPolygon;
+    center.textContent = "";
+    const centerPoints = [];
+    const innerPoints = [];
+    for (let index = 0; index < sides; index += 1) {
+      const angle = (-90 + index * 360 / sides) * Math.PI / 180;
+      centerPoints.push((50 + 49 * Math.cos(angle)).toFixed(2) + "," + (50 + 49 * Math.sin(angle)).toFixed(2));
+      innerPoints.push((50 + 43 * Math.cos(angle)).toFixed(2) + "," + (50 + 43 * Math.sin(angle)).toFixed(2));
+    }
+    const centerSvg = makeSvg("flower-center-svg", "0 0 100 100", "none");
+    const centerPoly = document.createElementNS(SVG_NS, "polygon");
+    centerPoly.setAttribute("points", centerPoints.join(" "));
+    centerPoly.setAttribute("fill", item.bg);
+    centerPoly.setAttribute("stroke", "var(--outline, #7a7385)");
+    centerPoly.setAttribute("stroke-width", "1.25");
+    centerPoly.setAttribute("stroke-linejoin", "round");
+    centerPoly.setAttribute("vector-effect", "non-scaling-stroke");
+    const foldPoly = document.createElementNS(SVG_NS, "polygon");
+    foldPoly.setAttribute("class", "construction-guide flower-center-fold");
+    foldPoly.setAttribute("points", innerPoints.join(" "));
+    foldPoly.setAttribute("fill", "none");
+    foldPoly.setAttribute("stroke", "#655d70");
+    foldPoly.setAttribute("stroke-width", "1.2");
+    foldPoly.setAttribute("stroke-dasharray", "4 3");
+    foldPoly.setAttribute("vector-effect", "non-scaling-stroke");
+    centerSvg.append(centerPoly, foldPoly);
+
+    const glueZone = document.createElement("span");
+    glueZone.className = "construction-guide guide-glue flower-center-glue";
+    glueZone.style.clipPath = polygonClipPath(sides);
+    glueZone.setAttribute("aria-hidden", "true");
+
+    const centerText = document.createElement("span");
+    centerText.className = "flower-center-text";
+    centerText.textContent = item.text;
+    center.append(centerSvg, glueZone, centerText);
     layout.append(center);
-    addConstructionGuide(layout, "guide-fold flower-fold flower-fold-a");
-    addConstructionGuide(layout, "guide-fold flower-fold flower-fold-b");
-    addConstructionGuide(layout, "guide-glue flower-glue");
   } else if (item.type === "pocket") {
     // The cards sit inside the pocket; only the top card peeks out. The popup shows all of them.
+    const cardBg = tintColor(item.bg, 0.72);
     for (let layer = Math.min(count - 1, 3); layer >= 1; layer -= 1) {
       const edge = document.createElement("span");
       edge.className = "pocket-stack-edge";
+      edge.style.backgroundColor = cardBg;
       edge.style.setProperty("--layer", String(layer));
       layout.append(edge);
     }
     const top = makeLabel(labels[0], "pocket-card");
+    top.style.backgroundColor = cardBg;
     top.style.color = item.color;
     top.dataset.tap = "toggle";
-    const front = makeLabel(item.text, "pocket-front");
-    front.style.backgroundColor = item.bg;
-    front.style.color = item.color;
-    front.dataset.tap = "toggle";
-    const tabs = ["pocket-tab-left", "pocket-tab-right"].map(function (name) {
+
+    // Real left, right, and bottom Klebelaschen tinted from item.bg with hatched glue ONLY on tabs.
+    const tabBg = shadeColor(item.bg, 0.1);
+    const tabs = ["pocket-tab-left", "pocket-tab-right", "pocket-tab-bottom"].map(function (name) {
       const tab = document.createElement("span");
       tab.className = "pocket-tab " + name;
+      tab.style.backgroundColor = tabBg;
+      addConstructionGuide(tab, "guide-glue pocket-tab-glue");
       return tab;
     });
+
+    const front = document.createElement("div");
+    front.className = "pocket-front";
+    front.style.color = item.color;
+    front.dataset.tap = "toggle";
+    const frontSvg = makeSvg("pocket-front-svg", "0 0 100 100", "none");
+    const frontPath = document.createElementNS(SVG_NS, "path");
+    frontPath.setAttribute("d", "M 0,0 L 50,28 L 100,0 L 100,100 L 0,100 Z");
+    frontPath.setAttribute("fill", item.bg);
+    frontPath.setAttribute("stroke", "var(--outline, #7a7385)");
+    frontPath.setAttribute("stroke-width", "1.25");
+    frontPath.setAttribute("stroke-linejoin", "round");
+    frontPath.setAttribute("vector-effect", "non-scaling-stroke");
+    frontSvg.append(frontPath);
+    const frontTitle = document.createElement("span");
+    frontTitle.className = "pocket-title";
+    frontTitle.textContent = item.text;
+    front.append(frontSvg, frontTitle);
+
     const badge = document.createElement("span");
     badge.className = "pocket-count";
+    badge.style.color = item.color;
     badge.textContent = count + (count === 1 ? " Karte" : " Karten");
     layout.append(top, ...tabs, front, badge, makeToggle(item, "Tasche öffnen und Karten ansehen"));
-    addConstructionGuide(layout, "guide-cut pocket-cut");
-    addConstructionGuide(layout, "guide-fold pocket-fold");
-    addConstructionGuide(layout, "guide-glue pocket-glue");
+    addConstructionGuide(layout, "guide-fold pocket-fold-left");
+    addConstructionGuide(layout, "guide-fold pocket-fold-right");
+    addConstructionGuide(layout, "guide-fold pocket-fold-bottom");
   } else if (item.type === "fan1") {
+    const totalSpread = count <= 1 ? 0 : Math.min(110, 32 + count * 10);
     labels.forEach(function (label, index) {
       const blade = makeFanPart(item, "fan1-blade fan1-blade-" + index, label);
-      const baseAngle = count === 1 ? 0 : -27 + index * 54 / (count - 1);
-      // Spread angle for the open fan.
+      const baseAngle = count === 1 ? 0 : -totalSpread / 2 + index * totalSpread / (count - 1);
+      // Spread angle for the open fan; Blade 1 stays on top when closed.
       blade.style.setProperty("--fan-angle", baseAngle + "deg");
       blade.style.setProperty("--i", String(index));
-      blade.style.zIndex = String(index + 2);
+      blade.style.zIndex = String(count - index + 2);
       layout.append(blade);
     });
     const pivot = document.createElement("span");
     pivot.className = "fan-pivot";
+    pivot.style.backgroundColor = shadeColor(item.bg, 0.14);
     pivot.dataset.tap = "toggle";
     layout.append(pivot, makeToggle(item, "Fächer auffächern"));
-    addConstructionGuide(layout, "guide-cut fan-cut");
-    addConstructionGuide(layout, "guide-fold fan-pivot-line");
   } else if (item.type === "foldstrip") {
     renderFoldstrip(layout, item, labels);
   } else if (item.type === "foldcross") {
-    // Square arms on a 3x3 grid: center and each arm take one third.
-    const flapWidth = clamp(33.33 - (count - 4) * 2, 18, 33.33);
-    const flapHeight = flapWidth;
+    // Square arms on a 3x3 grid: center and each arm take one third (clean for 2-4 flaps).
+    const flapWidth = 33.33;
+    const flapHeight = 33.33;
     labels.forEach(function (label, index) {
       const flap = makeFoldFlap(item, index, "cross-flap cross-flap-" + index, label);
-      const angle = -90 + index * 360 / count;
+      const angle = count === 3 ? [-90, 0, 180][index] : -90 + index * 360 / count;
       const radians = angle * Math.PI / 180;
       flap.style.width = flapWidth + "%";
       flap.style.height = flapHeight + "%";
@@ -383,16 +516,18 @@ function renderCatalogElement(item, node) {
     layout.append(makeToggle(item, "Alle Klappen auf- oder zuklappen"));
     const middle = document.createElement("div");
     middle.className = "cross-center";
-    middle.textContent = item.text;
     middle.style.backgroundColor = item.bg;
     middle.style.color = item.color;
+    addConstructionGuide(middle, "guide-glue cross-center-glue");
+    addConstructionGuide(middle, "guide-fold cross-center-fold");
+    const middleText = document.createElement("span");
+    middleText.className = "cross-center-text";
+    middleText.textContent = item.text;
+    middle.append(middleText);
     layout.append(middle);
-    addConstructionGuide(layout, "guide-fold cross-fold-v");
-    addConstructionGuide(layout, "guide-fold cross-fold-h");
   } else if (item.type === "hexfold") {
     const lower = document.createElement("div");
     lower.className = "hexfold-part hexfold-lower";
-    lower.style.setProperty("--outline", item.color);
     const lowerFill = document.createElement("div");
     lowerFill.className = "hex-fill hexfold-lower-fill";
     lowerFill.style.backgroundColor = item.bg;
@@ -414,7 +549,6 @@ function renderCatalogElement(item, node) {
     [["hex-face-front", labels[0] || ""], ["hex-face-back", item.text]].forEach(function (entry) {
       const face = document.createElement("div");
       face.className = "hex-face " + entry[0];
-      face.style.setProperty("--outline", item.color);
       const fill = document.createElement("span");
       fill.className = "hex-fill";
       fill.textContent = entry[1];
@@ -425,17 +559,16 @@ function renderCatalogElement(item, node) {
     });
     layout.append(lower, upper, makeToggle(item, "Sechseck auf- oder zuklappen"));
     addConstructionGuide(layout, "guide-fold hexfold-crease");
-    addConstructionGuide(layout, "guide-cut hexfold-cut");
   } else if (item.type === "flipflap") {
     const spine = document.createElement("div");
     spine.className = "flipflap-spine";
+    spine.style.backgroundColor = shadeColor(item.bg, 0.04);
+    spine.style.color = item.color;
+    addConstructionGuide(spine, "guide-glue flipflap-glue");
     const spineLabel = document.createElement("span");
     spineLabel.className = "flipflap-spine-text";
     spineLabel.textContent = item.text;
     spine.append(spineLabel);
-    spine.style.backgroundColor = shadeColor(item.bg, 0.04);
-    spine.style.color = item.color;
-    spine.style.borderColor = item.color;
     layout.append(spine);
     labels.forEach(function (label, index) {
       // First line = front of the flap, further lines = text underneath the flap.
@@ -448,7 +581,6 @@ function renderCatalogElement(item, node) {
       under.style.top = top;
       under.style.height = height;
       under.style.color = item.color;
-      under.style.borderColor = item.color;
       layout.append(under);
       const panel = makeTemplatePanel(item, index, "flipflap-panel flipflap-panel-" + index, "");
       const face = document.createElement("span");
@@ -456,27 +588,28 @@ function renderCatalogElement(item, node) {
       face.textContent = lines[0];
       face.style.backgroundColor = item.bg;
       face.style.color = item.color;
-      face.style.borderColor = item.color;
       const back = document.createElement("span");
       back.className = "flip-back";
       back.style.backgroundColor = shadeColor(item.bg, 0.05);
-      back.style.borderColor = item.color;
       panel.replaceChildren(face, back);
       panel.style.backgroundColor = "transparent";
       panel.style.borderColor = "transparent";
       panel.style.top = top;
       panel.style.height = height;
       layout.append(panel);
+      if (index > 0) {
+        const cut = addConstructionGuide(layout, "guide-cut flipflap-strip-cut");
+        cut.style.top = top;
+      }
     });
+    layout.append(makeToggle(item, "Alle Klappen auf- oder zuklappen"));
     addConstructionGuide(layout, "guide-fold flipflap-crease");
-    addConstructionGuide(layout, "guide-cut flipflap-cut");
-    addConstructionGuide(layout, "guide-glue flipflap-glue");
   } else if (item.type === "foldheart") {
     // Each heart's tip sits in the center; the hearts radiate outward from it.
-    const heartWidth = clamp(47 - (count - 4) * 2.8, 24, 47);
-    const heartHeight = clamp(48 - (count - 4) * 2.7, 25, 48);
+    const heartWidth = clamp(46 - (count - 4) * 3, 36, 48);
+    const heartHeight = clamp(47 - (count - 4) * 2.5, 39, 49);
     labels.forEach(function (label, index) {
-      // Each heart = a fixed lower V part plus an upper flap that folds down over it.
+      // Each heart = a fixed lower V part (50%) plus an upper lobed flap (50%) that folds down over it.
       // First line = text on the flap, further lines = text under the flap.
       const lines = label.split("\n");
       const unit = document.createElement("div");
@@ -486,37 +619,49 @@ function renderCatalogElement(item, node) {
       unit.style.left = (50 - heartWidth / 2) + "%";
       unit.style.top = (50 - heartHeight) + "%";
       unit.style.transform = "rotate(" + (index * 360 / count) + "deg)";
+
       const base = document.createElement("div");
       base.className = "heart-base";
-      base.style.backgroundColor = item.color;
+      const baseSvg = makeSvg("heart-svg", "0 0 100 100", "none");
+      const basePath = document.createElementNS(SVG_NS, "path");
+      basePath.setAttribute("d", HEART_BASE_PATH);
+      basePath.setAttribute("fill", tintColor(item.bg, 0.4));
+      basePath.setAttribute("stroke", "var(--outline, #7a7385)");
+      basePath.setAttribute("stroke-width", "1.25");
+      basePath.setAttribute("stroke-linejoin", "round");
+      basePath.setAttribute("vector-effect", "non-scaling-stroke");
+      baseSvg.append(basePath);
       const baseFill = document.createElement("span");
-      baseFill.className = "fold-fill";
-      baseFill.style.backgroundColor = item.bg;
+      baseFill.className = "heart-base-content";
       baseFill.style.color = item.color;
       const baseText = document.createElement("span");
       baseText.className = "fold-text";
       baseText.textContent = lines.slice(1).join("\n");
       baseFill.append(baseText);
       setUprightText(baseFill, index * 360 / count);
-      base.append(baseFill);
-      const heartFlap = makeFoldFlap(item, index, "heart-flap heart-flap-" + index, lines[0]);
+      base.append(baseSvg, baseFill);
+
+      const heartFlap = makeHeartSvgFlap(item, index, lines[0]);
       setUprightText(heartFlap, index * 360 / count);
-      unit.append(base, heartFlap);
+
+      const hingeGuide = document.createElement("span");
+      hingeGuide.className = "construction-guide guide-fold heart-unit-fold";
+      hingeGuide.setAttribute("aria-hidden", "true");
+
+      unit.append(base, heartFlap, hingeGuide);
       layout.append(unit);
     });
     layout.append(makeToggle(item, "Alle Herzen auf- oder zuklappen"));
     center.classList.add("heart-center");
     center.style.backgroundColor = item.bg;
-    center.style.borderColor = item.color;
     layout.append(center);
-    addConstructionGuide(layout, "guide-fold heart-fold heart-fold-a");
-    addConstructionGuide(layout, "guide-fold heart-fold heart-fold-b");
   }
 
   if (["fan1", "foldstrip"].includes(item.type)) {
     const caption = document.createElement("div");
     caption.className = "template-caption";
     caption.textContent = item.text;
+    caption.style.color = item.color;
     caption.setAttribute("aria-hidden", "true");
     layout.append(caption);
   }
@@ -534,9 +679,9 @@ export function renderElement(item, index, selected) {
   node.style.left = (item.x / 10) + "%";
   node.style.top = (item.y / 7) + "%";
   node.style.width = (item.w / 10) + "%";
-  // Square templates (flower, wheel) keep width and height equal.
+  // Square templates keep width and height equal.
   node.style.height = ((squareTypes.has(item.type) ? item.w : item.h) / 7) + "%";
-  node.style.transform = item.type === "wheel" ? "rotate(0deg)" : "rotate(" + item.rotation + "deg)";
+  node.style.transform = "rotate(" + item.rotation + "deg)";
   node.style.zIndex = String(3 + index);
   node.style.color = item.color;
 
@@ -549,6 +694,10 @@ export function renderElement(item, index, selected) {
   if (catalogTypes.has(item.type)) {
     renderCatalogElement(item, node);
   } else if (item.type === "flap") {
+    const tab = document.createElement("div");
+    tab.className = "flap-tab";
+    tab.style.backgroundColor = shadeColor(item.bg, 0.06);
+    addConstructionGuide(tab, "guide-glue flap-glue");
     const body = document.createElement("div");
     body.className = "flap-body";
     const inside = makeLabel(item.secondary, "flap-inside");
@@ -561,27 +710,35 @@ export function renderElement(item, index, selected) {
     face.dataset.tap = "toggle";
     back.dataset.tap = "toggle";
     inside.style.color = item.color;
-    inside.style.borderColor = item.bg;
     face.style.backgroundColor = item.bg;
     face.style.color = item.color;
     back.style.backgroundColor = item.bg;
     front.append(face, back);
     body.append(inside, front);
-    node.append(body, makeToggle(item, item.open ? "Klappe schließen" : "Klappe öffnen"));
+    node.append(tab, body);
+    addConstructionGuide(node, "guide-fold flap-fold");
+    node.append(makeToggle(item, item.open ? "Klappe schließen" : "Klappe öffnen"));
   } else if (item.type === "booklet") {
     renderBooklet(item, node);
   } else if (outlineShapes.has(item.type)) {
     node.append.apply(node, makeShape(item));
   } else {
     node.append(makeLabel(item.text));
-    if (["note", "circle", "roundrect"].includes(item.type)) {
-      node.style.setProperty("--shade", shadeColor(item.bg, 0.2));
-      node.style.setProperty("--fold", shadeColor(item.bg, 0.08));
+    if (item.type === "note") {
+      node.style.setProperty("--fold", shadeColor(item.bg, 0.12));
     }
   }
   // Hover hint on everything that reacts to a click.
   node.querySelectorAll("[data-tap], [data-action='panel-toggle']").forEach(function (target) {
-    if (!target.title) target.title = item.type === "booklet" ? (target.dataset.tap === "prev" ? "Klicken zum Zurückblättern" : "Klicken zum Umblättern") : item.type === "pocket" ? "Klicken, um die Karten anzusehen" : "Klicken zum Auf- und Zuklappen";
+    if (!target.title) {
+      target.title = item.type === "booklet"
+        ? (target.dataset.tap === "prev" ? "Klicken zum Zurückblättern" : "Klicken zum Umblättern")
+        : item.type === "pocket"
+          ? "Klicken, um die Karten anzusehen"
+          : item.type === "wheel"
+            ? "Klicken zum Weiterdrehen"
+            : "Klicken zum Auf- und Zuklappen";
+    }
   });
   if (selected) node.classList.add("selected");
   return node;

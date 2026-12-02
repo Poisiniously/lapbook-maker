@@ -12,7 +12,7 @@ export const templates = {
   circle: { type: "circle", w: 125, h: 125, text: "Kreis", secondary: "", bg: "#e9defa", color: "#594b72" },
   triangle: { type: "triangle", w: 145, h: 130, text: "Dreieck", secondary: "", bg: "#f5d9e5", color: "#87566f" },
   star: { type: "star", w: 140, h: 140, text: "Stern", secondary: "", bg: "#ffe7ae", color: "#8c6d35", points: 5 },
-  hexagon: { type: "hexagon", w: 160, h: 125, text: "Vieleck", secondary: "", bg: "#d5e9df", color: "#4f7560", points: 6 },
+  hexagon: { type: "hexagon", w: 145, h: 145, text: "Vieleck", secondary: "", bg: "#d5e9df", color: "#4f7560", points: 6 },
   heart: { type: "heart", w: 140, h: 125, text: "Herz", secondary: "", bg: "#f8d3df", color: "#8a4d68" },
   roundrect: { type: "roundrect", w: 190, h: 115, text: "Rechteck", secondary: "", bg: "#d9e7f7", color: "#4d6485" },
   banner: { type: "banner", w: 270, h: 75, text: "Mein Thema", secondary: "", bg: "#f3cddd", color: "#87536e" },
@@ -21,7 +21,7 @@ export const templates = {
   foldcross: { type: "foldcross", w: 230, h: 230, text: "Mitte", secondary: "Oben|Rechts|Unten|Links", bg: "#e7dafa", color: "#63517e" },
   hexfold: { type: "hexfold", w: 200, h: 350, text: "Sechseck", secondary: "Innenseite oben|Innenseite unten", bg: "#d8e9df", color: "#4f7560" },
   flipflap: { type: "flipflap", w: 225, h: 215, text: "Flip-Flap", secondary: "Klappe 1\nText 1|Klappe 2\nText 2|Klappe 3\nText 3|Klappe 4\nText 4|Klappe 5\nText 5", bg: "#e7dafa", color: "#63517e" },
-  foldheart: { type: "foldheart", w: 235, h: 220, text: "Faltherz", secondary: "Herz 1|Herz 2|Herz 3|Herz 4", bg: "#f4d7e5", color: "#80516b" }
+  foldheart: { type: "foldheart", w: 230, h: 230, text: "Faltherz", secondary: "Herz 1\nText 1|Herz 2\nText 2|Herz 3\nText 3|Herz 4\nText 4", bg: "#f4d7e5", color: "#80516b" }
 };
 
 // Vibrant spawn colors; text stays dark ink so it reads on every one of them.
@@ -35,7 +35,7 @@ export const INK_COLOR = "#2b2540";
 
 export const FOLDSTRIP_MAX = 10;
 
-export const squareTypes = new Set(["flower", "wheel"]);
+export const squareTypes = new Set(["flower", "wheel", "foldheart", "foldcross", "circle"]);
 
 export const catalogTypes = new Set([
   "wheel", "flower", "pocket", "fan1", "foldstrip", "foldcross",
@@ -101,9 +101,9 @@ export const templateInfo = {
     tip: "Klappe die Streifen einzeln nach links auf, um Frage und Antwort zu trennen."
   },
   foldheart: {
-    what: "Das Faltherz hat zwei Klappen, die sich in der Mitte treffen und ein Herz bilden.",
-    steps: ["Ein Herz ausschneiden und mittig falten.", "Die beiden Hälften wie Türen öffnen und schließen.", "Innen schreiben, außen gestalten."],
-    tip: "Zuerst eine halbe Herzform auf gefaltetes Papier zeichnen, dann ist es symmetrisch."
+    what: "Das Faltherz besteht aus mehreren Herzen, die sternförmig um eine gemeinsame Mitte angeordnet sind. Die obere Herzhälfte jedes Herzens klappt nach innen zu und versteckt darunter weiteren Text.",
+    steps: ["Mittelkreis und mehrere gleich große Herzen sternförmig aneinanderzeichnen und ausschneiden.", "Jedes Herz an der waagerechten Falzlinie zwischen den oberen Rundungen und der Spitze falten.", "Den Mittelkreis auf das Lapbook kleben, die oberen Herzhälften beschriften und einklappen."],
+    tip: "Schreibe pro Herzblatt in die erste Zeile die Überschrift für die Klappe und in weitere Zeilen den Text darunter."
   },
   note: { what: "Eine Notizkarte für kurze Texte.", steps: ["Karte ausschneiden.", "Beschriften.", "Aufkleben."], tip: "Stichworte statt ganzer Sätze passen besser auf kleine Karten." },
   circle: { what: "Ein Kreis als Schmuck oder Textfeld.", steps: ["Mit einem Zirkel oder einer Schablone aufzeichnen.", "Ausschneiden.", "Aufkleben."], tip: "Ein Glas als Schablone funktioniert gut." },

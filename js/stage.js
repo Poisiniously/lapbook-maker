@@ -1,6 +1,7 @@
 // Stage: element rendering on the paper, selection, dragging, zoom and the card popup.
 import { state } from "./state.js";
 import { clamp } from "./util.js?v=modules-7";
+import { tintColor } from "./shapes.js?v=modules-7";
 import { renderElement, getPanelTexts, syncToggleButton, syncBookletToggle, foldFlapTypes, bookletLeafCount } from "./render.js?v=modules-7";
 
 let suppressNextClick = false;
@@ -53,12 +54,14 @@ export function renderStage() {
   });
   const selected = app.getSelected();
   selectionLabel.textContent = selected ? app.typeName(selected.type) : "Nichts ausgewählt";
+  if (app.renderCover) app.renderCover();
 }
 
 export function applyZoom() {
   state.zoom = clamp(Number(state.zoom) || 1, 0.6, 1.5);
   scaler.style.maxWidth = "none";
-  scaler.style.width = "min(" + Math.round(900 * state.zoom) + "px, " + Math.round(state.zoom * 100) + "%)";
+  const baseWidth = state.closed ? 450 : 900;
+  scaler.style.width = "min(" + Math.round(baseWidth * state.zoom) + "px, " + Math.round(state.zoom * 100) + "%)";
   zoomLabel.textContent = Math.round(state.zoom * 100) + "%";
   const zoomOut = document.getElementById("zoom-out");
   const zoomIn = document.getElementById("zoom-in");
@@ -84,7 +87,7 @@ function renderPocketView() {
   state.pocketView.index = clamp(state.pocketView.index, 0, cards.length - 1);
   pocketModalTitle.textContent = item.text;
   pocketModalCard.textContent = cards[state.pocketView.index];
-  pocketModalCard.style.backgroundColor = item.bg;
+  pocketModalCard.style.backgroundColor = tintColor(item.bg, 0.72);
   pocketModalCard.style.color = item.color;
   pocketModalCount.textContent = (state.pocketView.index + 1) + " / " + cards.length;
   pocketPrev.disabled = state.pocketView.index === 0;
@@ -121,6 +124,7 @@ pocketModal.addEventListener("click", function (event) {
 
 document.querySelectorAll("[data-add]").forEach(function (button) {
   button.addEventListener("click", function () {
+    if (state.closed && app.setClosed) app.setClosed(false, false);
     app.addElement(button.dataset.add, button);
     replayClass(button, "is-pulsing");
   });
@@ -190,17 +194,7 @@ const inPlacePanelTypes = new Set(["flipflap", "foldcross", "flower", "foldheart
 
 function togglePanel(panelItem, panelNode, panelIndex) {
   const current = new Set(panelItem.openPanels || []);
-  const openingClosedFan = panelItem.type === "fan1" && !panelItem.open;
-  if (openingClosedFan) {
-    panelItem.open = true;
-    current.add(panelIndex);
-    if (panelNode) {
-      panelNode.classList.add("is-open");
-      const layout = panelNode.querySelector(".catalog-layout");
-      if (layout) layout.classList.add("is-open");
-      syncToggleButton(panelNode, panelItem);
-    }
-  } else if (current.has(panelIndex)) {
+  if (current.has(panelIndex)) {
     current.delete(panelIndex);
   } else {
     current.add(panelIndex);
@@ -282,23 +276,18 @@ function toggleItem(item, direction) {
   }
   const node = stageElements.querySelector('[data-id="' + item.id + '"]');
   if (item.type === "wheel") {
-    const step = 360 / Math.max(2, getPanelTexts(item).length);
+    const count = Math.max(2, getPanelTexts(item, 4).length);
+    const step = 360 / count;
+    item.spin = ((Math.round(Number(item.spin)) || 0) + 1) % count;
     const disc = node && node.querySelector(".wheel-disc");
     if (disc) {
-      const spin = (Number(disc.dataset.spin) || 0) + step;
-      disc.dataset.spin = String(spin);
-      disc.style.transform = "rotate(" + spin + "deg)";
-      disc.style.setProperty("--spin", spin + "deg");
-      item.rotation = Math.round(((spin % 360) + 360) % 360) % 360;
+      const currentDeg = Number(disc.dataset.spinDeg);
+      const nextDeg = (Number.isFinite(currentDeg) ? currentDeg : 0) - step;
+      disc.dataset.spinDeg = String(nextDeg);
+      disc.style.transform = "rotate(" + nextDeg + "deg)";
+      disc.style.setProperty("--spin", nextDeg + "deg");
     } else {
-      item.rotation = Math.round((((item.rotation + step) % 360) + 360) % 360) % 360;
       renderStage();
-    }
-    if (state.project.selectedId === item.id) {
-      const rotInput = document.getElementById("element-rotation");
-      const rotValue = document.getElementById("element-rotation-value");
-      if (rotInput) rotInput.value = String(item.rotation);
-      if (rotValue) rotValue.textContent = item.rotation + "°";
     }
     app.persist();
     return;

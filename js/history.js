@@ -16,7 +16,7 @@ export const MAX_ELEMENTS = 500;
 export const history = { undo: [], redo: [], last: null, lastTime: 0, restoring: false };
 
 export function projectSnapshot() {
-  return JSON.stringify({ title: state.project.title, paper: state.project.paper, guides: state.project.guides !== false, elements: state.project.elements });
+  return JSON.stringify({ title: state.project.title, paper: state.project.paper, guides: state.project.guides !== false, cover: state.project.cover, elements: state.project.elements });
 }
 
 // forceStep = true: this change is its own undo step (add, delete, drag, ...).
@@ -48,7 +48,7 @@ function stepHistory(from, to, emptyMessage) {
   to.push(history.last);
   const parsed = JSON.parse(target);
   const selectedId = state.project.selectedId;
-  state.project = app.loadFromImport({ title: parsed.title, paper: parsed.paper, guides: parsed.guides, elements: parsed.elements });
+  state.project = app.loadFromImport({ title: parsed.title, paper: parsed.paper, guides: parsed.guides, cover: parsed.cover, elements: parsed.elements });
   // Keep ids stable so the selection survives.
   state.project.elements.forEach(function (item, index) { item.id = parsed.elements[index].id; });
   state.project.selectedId = state.project.elements.some(function (item) { return item.id === selectedId; }) ? selectedId : null;

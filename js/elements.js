@@ -19,14 +19,14 @@ export function getSelected() {
 export function updateQuickActions() {
   const bar = document.getElementById("inspector-actions");
   if (!bar) return;
-  const item = getSelected();
+  const item = state.closed ? null : getSelected();
   const hasSelection = Boolean(item);
   const index = hasSelection ? state.project.elements.indexOf(item) : -1;
   const lastIndex = state.project.elements.length - 1;
   const states = {
     copy: !hasSelection,
     cut: !hasSelection,
-    paste: !state.clipboard,
+    paste: state.closed || !state.clipboard,
     duplicate: !hasSelection,
     front: !hasSelection || index >= lastIndex,
     back: !hasSelection || index <= 0,
