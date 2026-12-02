@@ -1,6 +1,7 @@
 // Stage: element rendering on the paper, selection, dragging, zoom and the card popup.
 import { state } from "./state.js";
 import { clamp } from "./util.js?v=modules-7";
+import { isOutsideStage } from "./model.js?v=modules-7";
 import { tintColor } from "./shapes.js?v=modules-7";
 import { renderElement, getPanelTexts, syncToggleButton, syncBookletToggle, foldFlapTypes, bookletLeafCount } from "./render.js?v=modules-7";
 import { compressImageFile } from "./cover.js?v=modules-7";
@@ -177,8 +178,8 @@ stage.addEventListener("pointermove", function (event) {
   const rect = stage.getBoundingClientRect();
   const x = ((event.clientX - rect.left - state.drag.offsetX) / rect.width) * 1000;
   const y = ((event.clientY - rect.top - state.drag.offsetY) / rect.height) * 700;
-  item.x = Math.round(clamp(x, 0, 1000 - item.w));
-  item.y = Math.round(clamp(y, 0, 700 - item.h));
+  item.x = Math.round(clamp(x, -item.w - 100, 1100));
+  item.y = Math.round(clamp(y, -item.h - 100, 800));
   const xInput = document.getElementById("element-x");
   const yInput = document.getElementById("element-y");
   if (xInput) xInput.value = String(item.x);
@@ -186,6 +187,7 @@ stage.addEventListener("pointermove", function (event) {
   const node = stageElements.querySelector('[data-id="' + item.id + '"]');
   if (node) {
     node.classList.add("is-dragging");
+    node.classList.toggle("is-outside-delete", isOutsideStage(item));
     node.style.left = (item.x / 10) + "%";
     node.style.top = (item.y / 7) + "%";
   }
@@ -244,7 +246,23 @@ function finishDrag(event) {
     }
     return;
   }
-  if (finished.moved) app.persist(true);
+  if (finished.moved) {
+    const moved = state.project.elements.find(function (entry) { return entry.id === finished.id; });
+    if (moved && event && event.type === "pointerup" && isOutsideStage(moved)) {
+      state.project.elements = state.project.elements.filter(function (entry) { return entry.id !== moved.id; });
+      app.selectElement(null);
+      renderStage();
+      app.persist(true);
+      showToast("Element entfernt");
+      return;
+    }
+    if (moved && isOutsideStage(moved)) {
+      moved.x = clamp(moved.x, -moved.w + 1, 999);
+      moved.y = clamp(moved.y, -moved.h + 1, 699);
+      renderStage();
+    }
+    app.persist(true);
+  }
 }
 
 // Turns one leaf forward or back; the toggle button turns forward page by page, and closes from the last spread.

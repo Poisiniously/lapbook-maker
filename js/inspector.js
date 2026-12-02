@@ -171,7 +171,7 @@ export function renderInspector() {
     const spec = sizeSpecFor(item);
     html += fieldMarkup("Größe", "element-size", spec.currentPct, { kind: "range", min: spec.minPct, max: spec.maxPct, step: 5, unit: "%", resetTitle: "Klicken, um auf 100 % zurückzusetzen" });
   }
-  html += '<div class="inline-fields position-fields">' + fieldMarkup("X-Position", "element-x", item.x, { kind: "number", min: 0, max: 1000, step: 1 }) + fieldMarkup("Y-Position", "element-y", item.y, { kind: "number", min: 0, max: 700, step: 1 }) + '</div>';
+  html += '<div class="inline-fields position-fields">' + fieldMarkup("X-Position", "element-x", item.x, { kind: "number", min: -1000, max: 999, step: 1 }) + fieldMarkup("Y-Position", "element-y", item.y, { kind: "number", min: -700, max: 699, step: 1 }) + '</div>';
   html += fieldMarkup("Drehung", "element-rotation", item.rotation, { kind: "range", min: -360, max: 360, step: 5, unit: "°", resetTitle: "Klicken, um auf 0° zurückzusetzen" });
   html += '</section>';
   const swatchesHtml = elementSwatches.map(function (swatch) {
@@ -261,19 +261,19 @@ function updateItem(property, value, forceStep) {
       const nextH = squareTypes.has(item.type) ? nextW : clamp(Math.round(spec.baseH * pct / 100), 40, spec.maxH);
       item.w = nextW;
       item.h = nextH;
-      item.x = clamp(item.x, 0, 1000 - item.w);
-      item.y = clamp(item.y, 0, 700 - item.h);
+      item.x = clamp(item.x, -item.w + 1, 999);
+      item.y = clamp(item.y, -item.h + 1, 699);
       displayValue = Math.round(pct) + "%";
     } else if (property === "w") {
       item.w = clamp(numericValue, 45, 600);
-      item.x = clamp(item.x, 0, 1000 - item.w);
+      item.x = clamp(item.x, -item.w + 1, 999);
     } else if (property === "h") {
       item.h = clamp(numericValue, 40, 500);
-      item.y = clamp(item.y, 0, 700 - item.h);
+      item.y = clamp(item.y, -item.h + 1, 699);
     } else if (property === "x") {
-      item.x = Math.round(clamp(numericValue, 0, 1000 - item.w));
+      item.x = Math.round(clamp(numericValue, -item.w + 1, 999));
     } else if (property === "y") {
-      item.y = Math.round(clamp(numericValue, 0, 700 - item.h));
+      item.y = Math.round(clamp(numericValue, -item.h + 1, 699));
     } else {
       item.rotation = clamp(numericValue, -360, 360);
     }
@@ -349,8 +349,8 @@ function bindInspector(item) {
     const fit = Math.min(1, 600 / nextW, 500 / nextH);
     item.w = clamp(Math.round(nextW * fit), 45, 600);
     item.h = clamp(Math.round(nextH * fit), 40, 500);
-    item.x = clamp(item.x, 0, 1000 - item.w);
-    item.y = clamp(item.y, 0, 700 - item.h);
+    item.x = clamp(item.x, -item.w + 1, 999);
+    item.y = clamp(item.y, -item.h + 1, 699);
     app.renderStage();
     renderInspector();
     app.persist(true);

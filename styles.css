@@ -173,7 +173,7 @@ button { cursor: pointer; }
 .zoom-reset:hover { border-color: var(--border); background: var(--surface-hover); color: var(--purple-dark); }
 .canvas-viewport { flex: 1; overflow: auto; padding: 34px clamp(18px, 4vw, 55px); display: flex; align-items: flex-start; background-image: radial-gradient(circle, var(--workspace-dot) 1px, transparent 1px); background-size: 20px 20px; }
 .canvas-scaler { width: min(100%, 900px); flex: 0 0 auto; margin: 0 auto; transition: width .12s ease; }
-.lapbook-stage { container-type: inline-size; width: 100%; aspect-ratio: 10 / 7; position: relative; overflow: hidden; background: #fffdf7; border-radius: 5px; box-shadow: var(--stage-shadow); isolation: isolate; }
+.lapbook-stage { container-type: inline-size; width: 100%; aspect-ratio: 10 / 7; position: relative; overflow: visible; background: #fffdf7; border-radius: 5px; box-shadow: var(--stage-shadow); isolation: isolate; }
 .stage-panel { position: absolute; top: 0; bottom: 0; width: 25%; pointer-events: none; }
 .panel-left { left: 0; background: linear-gradient(90deg, #8b7b630d, transparent 86%, #6e5f4c12); }
 .panel-center { left: 25%; width: 50%; background: linear-gradient(90deg, #6e5f4c0c, transparent 5%, transparent 95%, #6e5f4c0c); }
@@ -904,3 +904,6 @@ kbd { padding: 2px 5px; border: 1px solid var(--border); border-radius: 4px; bac
 @media print {
   .photo-upload-btn { display: none !important; }
 }
+
+.element.is-outside-delete { opacity: .4; outline: 2px dashed var(--danger, #c0392b); outline-offset: 2px; }
+@media print { .element.is-outside-delete { opacity: 1; outline: none; } }

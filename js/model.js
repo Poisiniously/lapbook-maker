@@ -157,8 +157,8 @@ export function normalizeElement(source, regenerateId) {
   return {
     id: regenerateId ? uid() : (typeof item.id === "string" && item.id ? item.id : uid()),
     type: item.type,
-    x: Math.round(clamp(Number(item.x) || 0, 0, Math.floor(Math.max(0, 1000 - width)))),
-    y: Math.round(clamp(Number(item.y) || 0, 0, Math.floor(Math.max(0, 700 - height)))),
+    x: Math.round(clamp(Number(item.x) || 0, -Math.floor(width) + 1, 999)),
+    y: Math.round(clamp(Number(item.y) || 0, -Math.floor(height) + 1, 699)),
     w: width,
     h: height,
     rotation: clamp(Number(item.rotation) || 0, -360, 360),
@@ -190,4 +190,9 @@ export function historySignature(json) {
     .replace(/,?"openPanels":\[[^\]]*\]/g, "")
     .replace(/,?"page":\d+/g, "")
     .replace(/,?"spin":\d+/g, "");
+}
+
+// True when an element has no overlap at all with the 1000 x 700 lapbook area.
+export function isOutsideStage(item) {
+  return item.x + item.w <= 0 || item.x >= 1000 || item.y + item.h <= 0 || item.y >= 700;
 }

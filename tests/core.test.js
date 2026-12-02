@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import path from "node:path";
 import { resolvePublicAsset } from "../lib/static-policy.js";
 import { clamp, sanitizeExportFilename, isQuotaExceededError, storageErrorLabel } from "../js/util.js";
-import { normalizeElement, normalizeCover, migrateType, escapeHtml, historySignature, maxPartsFor, defaultPartLabel } from "../js/model.js";
+import { isOutsideStage, normalizeElement, normalizeCover, migrateType, escapeHtml, historySignature, maxPartsFor, defaultPartLabel } from "../js/model.js";
 import { templates, templateInfo, typeName, squareTypes, multiPartCounts, minPartCounts } from "../js/data.js";
 import { bookletLeafCount, foldFlapTypes } from "../js/render.js";
 import { fitPoints, shapePoints, tintColor, shadeColor, polygonClipPath } from "../js/shapes.js";
@@ -100,8 +100,8 @@ test("model normalization clamps dimensions, keeps square types square, and migr
   const flower = normalizeElement({ type: "flower", w: 220, h: 120, x: 950, y: 950 }, true);
   assert.equal(flower.w, 220);
   assert.equal(flower.h, 220);
-  assert.equal(flower.x, 780);
-  assert.equal(flower.y, 480);
+  assert.equal(flower.x, 950);
+  assert.equal(flower.y, 699);
 
   assert.equal(bookletLeafCount(1), 1);
   assert.equal(bookletLeafCount(4), 2);
@@ -306,12 +306,17 @@ test("tintColor and shadeColor safely handle invalid hex inputs and out-of-range
   assert.match(tintColor("#336699", -2), /^#[0-9a-f]{6}$/);
 });
 
-test("normalizeElement enforces exact x + w <= 1000 and y + h <= 700 for fractional dimensions", () => {
-  const item = normalizeElement({ type: "note", w: 500.4, h: 300.6, x: 999, y: 999 }, true);
-  assert.ok(item.x + item.w <= 1000, `Expected x + w <= 1000, got ${item.x + item.w}`);
-  assert.ok(item.y + item.h <= 700, `Expected y + h <= 700, got ${item.y + item.h}`);
-  const second = normalizeElement(JSON.parse(JSON.stringify(item)), false);
-  assert.deepEqual(second, item);
+test("normalizeElement allows partial overhang, and isOutsideStage detects full exits", () => {
+  const item = normalizeElement({ type: "note", w: 200, h: 100, x: -150, y: 650 }, true);
+  assert.equal(item.x, -150);
+  assert.equal(item.y, 650);
+  assert.deepEqual(normalizeElement(JSON.parse(JSON.stringify(item)), false), item);
+  assert.equal(isOutsideStage(item), false);
+  assert.equal(isOutsideStage({ x: -200, y: 0, w: 200, h: 100 }), true);
+  assert.equal(isOutsideStage({ x: 1000, y: 0, w: 200, h: 100 }), true);
+  assert.equal(isOutsideStage({ x: 0, y: -100, w: 200, h: 100 }), true);
+  assert.equal(isOutsideStage({ x: 0, y: 700, w: 200, h: 100 }), true);
+  assert.equal(isOutsideStage({ x: 800, y: 600, w: 300, h: 200 }), false);
 });
 
 test("normalizeCover defaults invalid values and allows only safe raster image data URLs", () => {

@@ -58,8 +58,8 @@ export function initKeyboard() {
       event.preventDefault();
       const item = getSelected();
       const step = event.shiftKey ? 10 : 1;
-      item.x = clamp(item.x + arrows[event.key][0] * step, 0, 1000 - item.w);
-      item.y = clamp(item.y + arrows[event.key][1] * step, 0, 700 - item.h);
+      item.x = clamp(item.x + arrows[event.key][0] * step, -item.w + 1, 999);
+      item.y = clamp(item.y + arrows[event.key][1] * step, -item.h + 1, 699);
       const node = stageElements.querySelector('[data-id="' + item.id + '"]');
       if (node) {
         node.style.left = (item.x / 10) + "%";
