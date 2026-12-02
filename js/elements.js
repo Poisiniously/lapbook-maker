@@ -1,13 +1,13 @@
 // Element actions: add, duplicate, delete and change the stacking order.
 import { state } from "./state.js";
-import { clamp } from "./util.js?v=modules-8";
-import { templates, vibrantColors, INK_COLOR, typeName } from "./data.js?v=modules-8";
-import { MAX_ELEMENTS } from "./history.js?v=modules-8";
-import { replayClass, renderStage } from "./stage.js?v=modules-8";
-import { renderInspector } from "./inspector.js?v=modules-8";
-import { showToast } from "./ui.js?v=modules-8";
-import { uid, cloneData, normalizeElement } from "./model.js?v=modules-8";
-import { persist } from "./storage.js?v=modules-8";
+import { clamp } from "./util.js?v=modules-9";
+import { templates, vibrantColors, INK_COLOR, typeName } from "./data.js?v=modules-9";
+import { MAX_ELEMENTS } from "./history.js?v=modules-9";
+import { replayClass, renderStage } from "./stage.js?v=modules-9";
+import { renderInspector } from "./inspector.js?v=modules-9";
+import { showToast } from "./ui.js?v=modules-9";
+import { uid, cloneData, normalizeElement } from "./model.js?v=modules-9";
+import { persist } from "./storage.js?v=modules-9";
 
 const stageElements = document.getElementById("stage-elements");
 const selectionLabel = document.getElementById("selection-label");

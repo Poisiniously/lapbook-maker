@@ -1,11 +1,11 @@
 // Stage: element rendering on the paper, selection, dragging, zoom and the card popup.
 import { state } from "./state.js";
-import { clamp } from "./util.js?v=modules-8";
-import { isOutsideStage } from "./model.js?v=modules-8";
-import { tintColor } from "./shapes.js?v=modules-8";
-import { renderElement, getPanelTexts, syncToggleButton, syncBookletToggle, foldFlapTypes, bookletLeafCount } from "./render.js?v=modules-8";
-import { compressImageFile } from "./cover.js?v=modules-8";
-import { showToast } from "./ui.js?v=modules-8";
+import { clamp } from "./util.js?v=modules-9";
+import { isOutsideStage } from "./model.js?v=modules-9";
+import { tintColor } from "./shapes.js?v=modules-9";
+import { renderElement, getPanelTexts, syncToggleButton, syncBookletToggle, foldFlapTypes, bookletLeafCount } from "./render.js?v=modules-9";
+import { compressImageFile } from "./cover.js?v=modules-9";
+import { showToast } from "./ui.js?v=modules-9";
 
 let suppressNextClick = false;
 const sweepTimers = new WeakMap();
@@ -129,6 +129,10 @@ document.querySelectorAll("[data-add]").forEach(function (button) {
   button.addEventListener("click", function () {
     if (state.closed && app.setClosed) app.setClosed(false, false);
     app.addElement(button.dataset.add, button);
+    if (button.dataset.add === "photo") {
+      const photoInput = document.getElementById("element-image-input");
+      if (photoInput) photoInput.click();
+    }
     replayClass(button, "is-pulsing");
   });
 });

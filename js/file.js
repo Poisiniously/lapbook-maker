@@ -1,13 +1,13 @@
 // Export and import of .lapbook.json files.
 import { state } from "./state.js";
-import { templates } from "./data.js?v=modules-8";
-import { MAX_ELEMENTS } from "./history.js?v=modules-8";
-import { renderStage } from "./stage.js?v=modules-8";
-import { renderInspector } from "./inspector.js?v=modules-8";
-import { showToast, confirmAction } from "./ui.js?v=modules-8";
-import { defaults, migrateType, normalizeElement, normalizeCover } from "./model.js?v=modules-8";
-import { persist } from "./storage.js?v=modules-8";
-import { sanitizeExportFilename } from "./util.js?v=modules-8";
+import { templates } from "./data.js?v=modules-9";
+import { MAX_ELEMENTS } from "./history.js?v=modules-9";
+import { renderStage } from "./stage.js?v=modules-9";
+import { renderInspector } from "./inspector.js?v=modules-9";
+import { showToast, confirmAction } from "./ui.js?v=modules-9";
+import { defaults, migrateType, normalizeElement, normalizeCover } from "./model.js?v=modules-9";
+import { persist } from "./storage.js?v=modules-9";
+import { sanitizeExportFilename } from "./util.js?v=modules-9";
 
 function download(filename, content, type) {
   const blob = new Blob([content], { type: type });

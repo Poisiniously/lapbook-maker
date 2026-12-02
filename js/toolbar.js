@@ -1,12 +1,12 @@
 // Toolbar: title, paper color, guides, new and clear, zoom and undo/redo buttons.
 import { state } from "./state.js";
-import { clamp } from "./util.js?v=modules-8";
-import { defaults, cloneData } from "./model.js?v=modules-8";
-import { showToast, confirmAction } from "./ui.js?v=modules-8";
-import { undo, redo } from "./history.js?v=modules-8";
-import { replayClass, renderStage, applyZoom } from "./stage.js?v=modules-8";
-import { renderInspector } from "./inspector.js?v=modules-8";
-import { persist } from "./storage.js?v=modules-8";
+import { clamp } from "./util.js?v=modules-9";
+import { defaults, cloneData } from "./model.js?v=modules-9";
+import { showToast, confirmAction } from "./ui.js?v=modules-9";
+import { undo, redo } from "./history.js?v=modules-9";
+import { replayClass, renderStage, applyZoom } from "./stage.js?v=modules-9";
+import { renderInspector } from "./inspector.js?v=modules-9";
+import { persist } from "./storage.js?v=modules-9";
 
 export function initToolbar() {
   const stage = document.getElementById("lapbook-stage");

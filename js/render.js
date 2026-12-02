@@ -1,8 +1,8 @@
 // Builds the DOM for every element type (folds, cards, shapes, booklets, wheels).
-import { clamp, makeLabel } from "./util.js?v=modules-8";
-import { shadeColor, tintColor, polygonClipPath, makeShape, outlineShapes } from "./shapes.js?v=modules-8";
-import { catalogTypes, multiPartCounts, squareTypes, typeName } from "./data.js?v=modules-8";
-import { maxPartsFor, defaultPartLabel } from "./model.js?v=modules-8";
+import { clamp, makeLabel } from "./util.js?v=modules-9";
+import { shadeColor, tintColor, polygonClipPath, makeShape, outlineShapes } from "./shapes.js?v=modules-9";
+import { catalogTypes, multiPartCounts, squareTypes, typeName } from "./data.js?v=modules-9";
+import { maxPartsFor, defaultPartLabel } from "./model.js?v=modules-9";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const HEART_FLAP_PATH = "M 6,100 C 0,68 4,24 24,10 C 39,0 48,14 50,30 C 52,14 61,0 76,10 C 96,24 100,68 94,100 Z";
