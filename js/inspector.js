@@ -117,13 +117,24 @@ export function renderInspector() {
     pocket: "Beschriftung der Tasche", fan1: "Titel",
     foldcross: "Text in der Mitte",
     hexfold: "Text auf der Oberseite",
-    flipflap: "Titel (Rücken)", foldheart: "Text in der Mitte"
+    flipflap: "Titel (Rücken)", foldheart: "Text in der Mitte",
+    photo: "Bildunterschrift (optional)"
   };
   const secondaryLabels = {
     flap: "Text auf der Innenseite"
   };
 
   let html = '<section class="inspector-group"><div class="group-heading"><h3>Inhalt</h3><span class="element-kind">' + app.typeName(item.type) + '</span>' + (templateInfo[item.type] ? '<button type="button" class="info-button" data-info-type="' + item.type + '" aria-label="Info und Bastelanleitung" title="Info und Bastelanleitung">ⓘ</button>' : '') + '</div>';
+
+  if (item.type === "photo") {
+    html += '<button type="button" class="button cover-upload-btn" id="photo-pick-image">' + (item.image ? 'Bild ersetzen …' : 'Bild hochladen …') + '</button>';
+    html += '<div class="cover-tool-row" role="group" aria-label="Bildanpassung">';
+    html += '<button type="button" class="button cover-tool-btn' + (item.imageFit !== "contain" ? ' is-active' : '') + '" data-photo-fit="cover" aria-pressed="' + String(item.imageFit !== "contain") + '">Ausfüllen</button>';
+    html += '<button type="button" class="button cover-tool-btn' + (item.imageFit === "contain" ? ' is-active' : '') + '" data-photo-fit="contain" aria-pressed="' + String(item.imageFit === "contain") + '">Einpassen</button>';
+    html += '</div>';
+    html += '<button type="button" class="button button-danger cover-clear-btn" id="photo-remove-image"' + (!item.image ? ' disabled' : '') + '>Bild entfernen</button>';
+  }
+
   html += fieldMarkup(primaryLabels[item.type] || "Text", "element-text", item.text, { kind: "textarea", maxLength: 500 });
 
   if (secondaryLabels[item.type]) {
@@ -154,7 +165,7 @@ export function renderInspector() {
   }
   html += '</section>';
   html += '<section class="inspector-group"><div class="group-heading"><h3>Größe & Position</h3></div>';
-  if (["banner", "note", "roundrect", "flap", "pocket"].includes(item.type)) {
+  if (["banner", "note", "roundrect", "flap", "pocket", "photo"].includes(item.type)) {
     html += '<div class="inline-fields">' + fieldMarkup("Breite", "element-width", item.w, { kind: "range", min: 45, max: 600, step: 5 }) + fieldMarkup("Höhe", "element-height", item.h, { kind: "range", min: 40, max: 500, step: 5 }) + '</div>';
   } else {
     const spec = sizeSpecFor(item);
@@ -285,6 +296,34 @@ function updateItem(property, value, forceStep) {
 }
 
 function bindInspector(item) {
+  const photoPickBtn = document.getElementById("photo-pick-image");
+  if (photoPickBtn) {
+    photoPickBtn.addEventListener("click", function () {
+      const input = document.getElementById("element-image-input");
+      if (input) input.click();
+    });
+  }
+  inspector.querySelectorAll("[data-photo-fit]").forEach(function (button) {
+    button.addEventListener("click", function () {
+      const nextFit = button.dataset.photoFit === "contain" ? "contain" : "cover";
+      if (item.imageFit === nextFit) return;
+      item.imageFit = nextFit;
+      app.renderStage();
+      renderInspector();
+      app.persist(true);
+    });
+  });
+  const photoRemoveBtn = document.getElementById("photo-remove-image");
+  if (photoRemoveBtn) {
+    photoRemoveBtn.addEventListener("click", function () {
+      if (!item.image) return;
+      item.image = null;
+      app.renderStage();
+      renderInspector();
+      app.persist(true);
+    });
+  }
+
   const textInput = document.getElementById("element-text");
   if (textInput) textInput.addEventListener("input", function () { updateItem("text", textInput.value); });
 

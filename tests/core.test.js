@@ -144,9 +144,9 @@ test("normalizeElement is idempotent across all template types", () => {
   }
 });
 
-test("all 19 templates have complete templateInfo, typeName, and valid squareTypes defaults", () => {
+test("all 20 templates have complete templateInfo, typeName, and valid squareTypes defaults", () => {
   const types = Object.keys(templates);
-  assert.equal(types.length, 19);
+  assert.equal(types.length, 20);
   for (const type of types) {
     assert.notEqual(typeName(type), "Element", `Expected explicit German typeName for ${type}`);
     const info = templateInfo[type];
@@ -333,5 +333,21 @@ test("normalizeCover defaults invalid values and allows only safe raster image d
     imageFit: "stretch"
   });
   assert.deepEqual(unsafe, { mode: "draw", drawing: null, image: null, imageFit: "cover" });
+});
+
+test("normalizeElement sanitizes photo image data URLs and imageFit", () => {
+  const validImg = "data:image/png;base64,iVBORw0KGgo=";
+  const photo = normalizeElement({ type: "photo", image: validImg, imageFit: "contain", text: "Unser Baum" }, true);
+  assert.equal(photo.image, validImg);
+  assert.equal(photo.imageFit, "contain");
+  assert.equal(photo.text, "Unser Baum");
+
+  const unsafePhoto = normalizeElement({ type: "photo", image: "data:image/svg+xml;base64,PHN2Zz4=", imageFit: "fill" }, true);
+  assert.equal(unsafePhoto.image, null);
+  assert.equal(unsafePhoto.imageFit, "cover");
+
+  const note = normalizeElement({ type: "note", image: validImg }, true);
+  assert.equal(note.image, undefined);
+  assert.equal(note.imageFit, undefined);
 });
 

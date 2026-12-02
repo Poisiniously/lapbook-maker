@@ -882,3 +882,25 @@ kbd { padding: 2px 5px; border: 1px solid var(--border); border-radius: 4px; bac
 @media (prefers-reduced-motion: reduce) {
   .cover-fold-in, .cover-fold-out { animation: none; }
 }
+
+/* Photo (Bild) Vorlage: framed picture card with optional caption */
+.type-photo {
+  display: flex;
+  flex-direction: column;
+  padding: 6px;
+  gap: 5px;
+  border: var(--outline-w) solid var(--outline);
+  border-radius: 4px;
+  box-shadow: 0 3px 10px #2c22401a;
+  overflow: hidden;
+}
+.type-photo.is-dragover { outline: 2px dashed var(--purple); outline-offset: -4px; }
+.photo-frame { position: relative; flex: 1 1 auto; min-height: 0; width: 100%; border-radius: 2px; overflow: hidden; background: #f5f2fa; }
+.photo-img { width: 100%; height: 100%; display: block; object-fit: cover; pointer-events: none; user-select: none; }
+.photo-placeholder { position: absolute; inset: 0; display: grid; place-items: center; padding: 8px; border: 1.5px dashed #b5a7d6; border-radius: 2px; background: #f8f5ff; }
+.photo-upload-btn { border: 1px solid var(--border); border-radius: 999px; background: #ffffff; color: var(--purple-dark); padding: 5px 10px; font-family: var(--font-mono); font-size: 10px; font-weight: 600; cursor: pointer; box-shadow: 0 1px 4px #2c224014; transition: background-color .15s ease, border-color .15s ease; }
+.photo-upload-btn:hover { background: var(--lavender); border-color: var(--purple); }
+.photo-caption { flex: 0 0 auto; font-size: .72em; line-height: 1.2; text-align: center; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 36%; overflow: hidden; }
+@media print {
+  .photo-upload-btn { display: none !important; }
+}

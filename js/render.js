@@ -720,6 +720,34 @@ export function renderElement(item, index, selected) {
     node.append(makeToggle(item, item.open ? "Klappe schließen" : "Klappe öffnen"));
   } else if (item.type === "booklet") {
     renderBooklet(item, node);
+  } else if (item.type === "photo") {
+    const frame = document.createElement("div");
+    frame.className = "photo-frame";
+    if (item.image) {
+      const img = document.createElement("img");
+      img.className = "photo-img";
+      img.src = item.image;
+      img.alt = item.text || "Hochgeladenes Bild";
+      img.draggable = false;
+      img.style.objectFit = item.imageFit === "contain" ? "contain" : "cover";
+      frame.append(img);
+    } else {
+      const placeholder = document.createElement("div");
+      placeholder.className = "photo-placeholder";
+      const uploadBtn = document.createElement("button");
+      uploadBtn.type = "button";
+      uploadBtn.className = "photo-upload-btn";
+      uploadBtn.dataset.action = "photo-upload";
+      uploadBtn.textContent = "＋ Bild hochladen";
+      placeholder.append(uploadBtn);
+      frame.append(placeholder);
+    }
+    node.append(frame);
+    if (item.text) {
+      const caption = makeLabel(item.text, "photo-caption");
+      caption.style.color = item.color;
+      node.append(caption);
+    }
   } else if (outlineShapes.has(item.type)) {
     node.append.apply(node, makeShape(item));
   } else {

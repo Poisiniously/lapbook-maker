@@ -128,7 +128,7 @@ export function setClosed(closed, animate) {
   }
 }
 
-function handleImageFile(file) {
+export function compressImageFile(file, onSuccess) {
   if (!file || !file.type || !file.type.startsWith("image/")) {
     showToast("Bitte wähle eine Bilddatei aus (PNG, JPG, WebP).");
     return;
@@ -154,6 +154,17 @@ function handleImageFile(file) {
     if (!dataUrl.startsWith("data:image/webp")) {
       dataUrl = offscreen.toDataURL("image/jpeg", 0.86);
     }
+    onSuccess(dataUrl);
+  };
+  img.onerror = function () {
+    URL.revokeObjectURL(url);
+    showToast("Bild konnte nicht geladen werden.");
+  };
+  img.src = url;
+}
+
+function handleImageFile(file) {
+  compressImageFile(file, function (dataUrl) {
     const cover = getCover();
     cover.mode = "image";
     cover.image = dataUrl;
@@ -161,12 +172,7 @@ function handleImageFile(file) {
     if (app.renderInspector) app.renderInspector();
     persist(true);
     showToast("Titelseitenbild hochgeladen");
-  };
-  img.onerror = function () {
-    URL.revokeObjectURL(url);
-    showToast("Bild konnte nicht geladen werden.");
-  };
-  img.src = url;
+  });
 }
 
 export function renderCoverInspector(container) {

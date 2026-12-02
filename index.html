@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#f7f4ff">
   <meta name="description" content="Gestalte digitale Lapbooks mit Klappen, Faltbüchern, Taschen, Drehscheiben und vielen Papierformen.">
   <title>Lapbook Maker</title>
-  <link rel="stylesheet" href="styles.css?v=folds-41">
+  <link rel="stylesheet" href="styles.css?v=folds-42">
   <script type="module" src="app.js?v=modules-7"></script>
 </head>
 <body>
@@ -288,8 +288,20 @@
             </span>
             <span>Vieleck</span>
           </button>
+          <button class="tool-card" type="button" data-add="photo">
+            <span class="tool-art" aria-hidden="true">
+              <svg class="tool-svg" width="44" height="36" viewBox="0 0 44 36">
+                <rect x="6" y="6" width="32" height="24" rx="2.5" fill="#ffffff" stroke="#6f4eb8" stroke-width="1.35"/>
+                <rect x="9" y="9" width="26" height="15" rx="1" fill="#efe9fb" stroke="#6f4eb8" stroke-width="1"/>
+                <circle cx="15" cy="14" r="2.2" fill="#feca57"/>
+                <path d="M9.5 23.5l7.5-7 5.5 5 4-3.5 8 5.5z" fill="#9d7ee4" opacity=".65"/>
+              </svg>
+            </span>
+            <span>Bild</span>
+          </button>
         </div>
       </section>
+      <input id="element-image-input" type="file" accept="image/*" hidden>
     </aside>
 
     <section class="workspace" aria-label="Lapbook-Arbeitsfläche">

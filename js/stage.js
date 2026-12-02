@@ -3,6 +3,8 @@ import { state } from "./state.js";
 import { clamp } from "./util.js?v=modules-7";
 import { tintColor } from "./shapes.js?v=modules-7";
 import { renderElement, getPanelTexts, syncToggleButton, syncBookletToggle, foldFlapTypes, bookletLeafCount } from "./render.js?v=modules-7";
+import { compressImageFile } from "./cover.js?v=modules-7";
+import { showToast } from "./ui.js?v=modules-7";
 
 let suppressNextClick = false;
 const sweepTimers = new WeakMap();
@@ -134,7 +136,7 @@ stage.addEventListener("pointerdown", function (event) {
   // Only the primary button (or touch/pen contact) starts a state.drag.
   if (event.button !== 0 || event.isPrimary === false) return;
   const itemNode = event.target.closest(".element");
-  if (!itemNode || event.target.closest(".fold-toggle")) return;
+  if (!itemNode || event.target.closest(".fold-toggle, [data-action='photo-upload']")) return;
   const itemId = itemNode.dataset.id;
   const panelTarget = event.target.closest("[data-action='panel-toggle']");
   const tapTarget = event.target.closest("[data-tap]");
@@ -344,6 +346,16 @@ stage.addEventListener("click", function (event) {
     suppressNextClick = false;
     return;
   }
+  const photoUpload = event.target.closest('[data-action="photo-upload"]');
+  if (photoUpload) {
+    const photoNode = photoUpload.closest(".element");
+    const photoItem = photoNode && state.project.elements.find(function (entry) { return entry.id === photoNode.dataset.id; });
+    if (!photoItem) return;
+    app.selectElement(photoItem.id);
+    const fileInput = document.getElementById("element-image-input");
+    if (fileInput) fileInput.click();
+    return;
+  }
   const panelToggle = event.target.closest('[data-action="panel-toggle"]');
   if (panelToggle) {
     const panelNode = panelToggle.closest(".element");
@@ -364,6 +376,52 @@ stage.addEventListener("click", function (event) {
   }
   if (!event.target.closest(".element")) {
     app.selectElement(null);
+  }
+});
+
+function assignPhotoImage(item, file) {
+  compressImageFile(file, function (dataUrl) {
+    item.image = dataUrl;
+    renderStage();
+    app.selectElement(item.id);
+    app.persist(true);
+    showToast("Bild hochgeladen");
+  });
+}
+
+const elementImageInput = document.getElementById("element-image-input");
+if (elementImageInput) {
+  elementImageInput.addEventListener("change", function () {
+    const file = elementImageInput.files && elementImageInput.files[0];
+    const item = app.getSelected();
+    if (file && item && item.type === "photo") {
+      assignPhotoImage(item, file);
+    }
+    elementImageInput.value = "";
+  });
+}
+
+stage.addEventListener("dragover", function (event) {
+  const photoNode = event.target.closest(".type-photo");
+  if (!photoNode) return;
+  event.preventDefault();
+  photoNode.classList.add("is-dragover");
+});
+
+stage.addEventListener("dragleave", function (event) {
+  const photoNode = event.target.closest(".type-photo");
+  if (photoNode) photoNode.classList.remove("is-dragover");
+});
+
+stage.addEventListener("drop", function (event) {
+  const photoNode = event.target.closest(".type-photo");
+  if (!photoNode) return;
+  photoNode.classList.remove("is-dragover");
+  event.preventDefault();
+  const item = state.project.elements.find(function (entry) { return entry.id === photoNode.dataset.id; });
+  const file = event.dataTransfer && event.dataTransfer.files && event.dataTransfer.files[0];
+  if (item && item.type === "photo" && file) {
+    assignPhotoImage(item, file);
   }
 });
 

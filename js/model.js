@@ -13,17 +13,20 @@ export function cloneData(value) {
 const DATA_IMAGE_RE = /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/;
 const MAX_COVER_DATA_LEN = 2 * 1024 * 1024;
 
+export function sanitizeImageDataUrl(value) {
+  return typeof value === "string" && value.length <= MAX_COVER_DATA_LEN && DATA_IMAGE_RE.test(value) ? value : null;
+}
+
 export function normalizeCover(raw) {
   const source = raw && typeof raw === "object" ? raw : {};
   const mode = source.mode === "image" ? "image" : "draw";
   const imageFit = source.imageFit === "contain" ? "contain" : "cover";
-  const drawing = typeof source.drawing === "string" && source.drawing.length <= MAX_COVER_DATA_LEN && DATA_IMAGE_RE.test(source.drawing)
-    ? source.drawing
-    : null;
-  const image = typeof source.image === "string" && source.image.length <= MAX_COVER_DATA_LEN && DATA_IMAGE_RE.test(source.image)
-    ? source.image
-    : null;
-  return { mode: mode, drawing: drawing, image: image, imageFit: imageFit };
+  return {
+    mode: mode,
+    drawing: sanitizeImageDataUrl(source.drawing),
+    image: sanitizeImageDataUrl(source.image),
+    imageFit: imageFit
+  };
 }
 
 export const defaults = {
@@ -172,6 +175,8 @@ export function normalizeElement(source, regenerateId) {
     dir: dir,
     page: item.type === "booklet" ? page : undefined,
     spin: spin,
+    image: item.type === "photo" ? sanitizeImageDataUrl(item.image) : undefined,
+    imageFit: item.type === "photo" ? (item.imageFit === "contain" ? "contain" : "cover") : undefined,
     openPanels: Array.isArray(item.openPanels)
       ? Array.from(new Set(item.openPanels.filter(function (index) { return Number.isInteger(index) && index >= 0 && index < maxOpenIndex; }))).sort(function (a, b) { return a - b; })
       : []

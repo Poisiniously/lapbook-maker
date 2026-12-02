@@ -104,7 +104,7 @@ export function addElement(type, sourceButton) {
   }
   const count = state.project.elements.length;
   const item = normalizeElement(Object.assign({}, template, {
-    bg: vibrantColors[Math.floor(Math.random() * vibrantColors.length)],
+    bg: type === "photo" ? template.bg : vibrantColors[Math.floor(Math.random() * vibrantColors.length)],
     color: INK_COLOR,
     x: clamp(120 + (count % 5) * 38, 0, 1000 - template.w),
     y: clamp(100 + (count % 4) * 35, 0, 700 - template.h),
