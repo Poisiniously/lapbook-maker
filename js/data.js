@@ -21,7 +21,7 @@ export const templates = {
   fan2: { type: "fan2", w: 250, h: 210, text: "Fächer 2", secondary: "Teil 1|Teil 2|Teil 3|Teil 4", bg: "#e8def8", color: "#62517f" },
   foldcross: { type: "foldcross", w: 230, h: 230, text: "Mitte", secondary: "Oben|Rechts|Unten|Links", bg: "#e7dafa", color: "#63517e" },
   hexfold: { type: "hexfold", w: 200, h: 350, text: "Sechseck", secondary: "Innenseite oben|Innenseite unten", bg: "#d8e9df", color: "#4f7560" },
-  flipflap: { type: "flipflap", w: 275, h: 215, text: "Flip-Flap", secondary: "Klappe 1\nText 1|Klappe 2\nText 2|Klappe 3\nText 3|Klappe 4\nText 4|Klappe 5\nText 5", bg: "#e7dafa", color: "#63517e" },
+  flipflap: { type: "flipflap", w: 225, h: 215, text: "Flip-Flap", secondary: "Klappe 1\nText 1|Klappe 2\nText 2|Klappe 3\nText 3|Klappe 4\nText 4|Klappe 5\nText 5", bg: "#e7dafa", color: "#63517e" },
   foldheart: { type: "foldheart", w: 235, h: 220, text: "Faltherz", secondary: "Herz 1|Herz 2|Herz 3|Herz 4", bg: "#f4d7e5", color: "#80516b" }
 };
 
@@ -102,9 +102,9 @@ export const templateInfo = {
     tip: "Ein Sechseck lässt sich leichter zeichnen, wenn du einen Kreis in sechs Teile teilst."
   },
   flipflap: {
-    what: "Beim Flip-Flap hat jede Karte zwei Seiten und lässt sich umklappen, um die Rückseite zu zeigen.",
-    steps: ["Karten gleich groß ausschneiden.", "Jede Karte an der Außenkante mit einer Klebelasche am Lapbook befestigen.", "Vorderseite und Rückseite beschriften."],
-    tip: "Klappe die Karten nacheinander um, um Frage und Antwort zu trennen."
+    what: "Beim Flip-Flap werden mehrere eingeschnittene Klappen links an einem gemeinsamen Falzrücken gehalten und lassen sich einzeln nach links aufklappen.",
+    steps: ["Ein Rechteck in der Mitte falten und die Rückseite auf das Lapbook kleben.", "Die obere Seite von rechts bis zur Falzlinie in gleich große Streifen einschneiden.", "Vorn auf jede Klappe ein Stichwort schreiben und die Erklärung darunter auf die Innenseite."],
+    tip: "Klappe die Streifen einzeln nach links auf, um Frage und Antwort zu trennen."
   },
   foldheart: {
     what: "Das Faltherz hat zwei Klappen, die sich in der Mitte treffen und ein Herz bilden.",

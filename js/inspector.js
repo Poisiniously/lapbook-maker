@@ -108,7 +108,7 @@ export function renderInspector() {
     pocket: "Beschriftung der Tasche", fan1: "Titel", fan2: "Titel",
     foldcross: "Text in der Mitte",
     hexfold: "Text auf der Oberseite",
-    flipflap: "Text auf der Rückseite", foldheart: "Text in der Mitte"
+    flipflap: "Titel (Rücken)", foldheart: "Text in der Mitte"
   };
   const secondaryLabels = {
     flap: "Text auf der Innenseite"

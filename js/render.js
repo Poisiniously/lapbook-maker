@@ -449,12 +449,16 @@ function renderCatalogElement(item, node) {
     addConstructionGuide(layout, "guide-fold hexfold-crease");
     addConstructionGuide(layout, "guide-cut hexfold-cut");
   } else if (item.type === "flipflap") {
-    const backing = document.createElement("div");
-    backing.className = "flipflap-backing";
-    backing.textContent = item.text;
-    backing.style.backgroundColor = item.bg;
-    backing.style.color = item.color;
-    backing.style.borderColor = item.color;
+    const spine = document.createElement("div");
+    spine.className = "flipflap-spine";
+    const spineLabel = document.createElement("span");
+    spineLabel.className = "flipflap-spine-text";
+    spineLabel.textContent = item.text;
+    spine.append(spineLabel);
+    spine.style.backgroundColor = shadeColor(item.bg, 0.04);
+    spine.style.color = item.color;
+    spine.style.borderColor = item.color;
+    layout.append(spine);
     labels.forEach(function (label, index) {
       // First line = front of the flap, further lines = text underneath the flap.
       const lines = label.split("\n");
@@ -486,7 +490,6 @@ function renderCatalogElement(item, node) {
       panel.style.height = height;
       layout.append(panel);
     });
-    layout.append(backing);
     addConstructionGuide(layout, "guide-fold flipflap-crease");
     addConstructionGuide(layout, "guide-cut flipflap-cut");
     addConstructionGuide(layout, "guide-glue flipflap-glue");
