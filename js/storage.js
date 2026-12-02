@@ -9,18 +9,23 @@ const STORAGE_KEY = "lapbook-maker-project-v1";
 const saveState = document.getElementById("save-state");
 // Raw text of the last save or load in this tab; used to detect changes from other tabs.
 let lastStored = null;
+let loadError = false;
 
 function readStored() {
   try { return localStorage.getItem(STORAGE_KEY); } catch (error) { return null; }
 }
 
 export function loadProject() {
+  loadError = false;
   try {
     const stored = localStorage.getItem(STORAGE_KEY);
     lastStored = stored;
     if (!stored) return cloneData(defaults);
     const parsed = JSON.parse(stored);
-    if (!parsed || !Array.isArray(parsed.elements)) return cloneData(defaults);
+    if (!parsed || !Array.isArray(parsed.elements)) {
+      loadError = true;
+      return cloneData(defaults);
+    }
 
     const usedIds = new Set();
     const elements = parsed.elements
@@ -40,8 +45,19 @@ export function loadProject() {
       selectedId: null
     };
   } catch (error) {
+    loadError = true;
     console.warn("Could not load saved lapbook:", error);
     return cloneData(defaults);
+  }
+}
+
+export function initStorage() {
+  trackHistory(projectSnapshot(), false);
+  updateHistoryButtons();
+  if (loadError) {
+    saveState.classList.add("is-warning");
+    saveState.innerHTML = '<span class="save-dot"></span> Laden fehlgeschlagen';
+    showToast("Gespeichertes Lapbook konnte nicht geladen werden.");
   }
 }
 
@@ -95,6 +111,9 @@ if (syncBanner) {
 
 // Changes from other tabs arrive as storage events; show the banner right away.
 window.addEventListener("storage", function (event) {
-  if (event.key !== STORAGE_KEY || event.newValue === lastStored) return;
+  if (event.key !== null && event.key !== STORAGE_KEY) return;
+  if (event.newValue === lastStored) return;
+  saveState.classList.add("is-warning");
+  saveState.innerHTML = '<span class="save-dot"></span> Nicht gespeichert';
   showSyncBanner();
 });

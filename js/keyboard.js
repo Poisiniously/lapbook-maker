@@ -31,8 +31,11 @@ export function initKeyboard() {
       else trapModalFocus(pocketModal, event);
       return;
     }
-    const tag = event.target && event.target.tagName;
-    const editing = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || event.target.isContentEditable;
+    const target = event.target;
+    const tag = target && target.tagName;
+    const inputType = tag === "INPUT" ? String(target.type || "text").toLowerCase() : "";
+    const nonTextInputs = new Set(["range", "checkbox", "radio", "color", "button", "submit", "reset", "file"]);
+    const editing = (tag === "INPUT" && !nonTextInputs.has(inputType)) || tag === "TEXTAREA" || tag === "SELECT" || Boolean(target && target.isContentEditable);
     if (!editing && (event.key === "Delete" || event.key === "Backspace")) {
       event.preventDefault();
       deleteSelected();
@@ -51,7 +54,7 @@ export function initKeyboard() {
     }
     // Arrow keys nudge the selected element (Shift = 10 units).
     const arrows = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
-    if (!editing && !mod && !event.altKey && arrows[event.key] && getSelected()) {
+    if (!editing && inputType !== "range" && !mod && !event.altKey && arrows[event.key] && getSelected()) {
       event.preventDefault();
       const item = getSelected();
       const step = event.shiftKey ? 10 : 1;

@@ -195,8 +195,6 @@ function renderBooklet(item, node) {
 }
 
 function renderCatalogElement(item, node) {
-  const layout = document.createElement("div");
-  layout.className = "catalog-layout " + item.type + "-layout" + (item.open ? " is-open" : "");
   const fallbackCount = multiPartCounts[item.type] || 2;
   const labels = getPanelTexts(item, fallbackCount);
   const count = labels.length;
@@ -204,7 +202,10 @@ function renderCatalogElement(item, node) {
   if (foldFlapTypes.has(item.type)) {
     const validOpen = (item.openPanels || []).filter(function (i) { return i >= 0 && i < count; });
     item.open = validOpen.length >= count;
+    node.classList.toggle("is-open", item.open);
   }
+  const layout = document.createElement("div");
+  layout.className = "catalog-layout " + item.type + "-layout" + (item.open ? " is-open" : "");
   const center = document.createElement("div");
   center.className = "template-center";
   center.textContent = item.text;
@@ -413,16 +414,20 @@ function renderCatalogElement(item, node) {
   } else if (item.type === "hexfold") {
     const lower = document.createElement("div");
     lower.className = "hexfold-part hexfold-lower";
-    lower.style.backgroundColor = item.bg;
-    lower.style.color = item.color;
+    lower.style.setProperty("--outline", item.color);
+    const lowerFill = document.createElement("div");
+    lowerFill.className = "hex-fill hexfold-lower-fill";
+    lowerFill.style.backgroundColor = item.bg;
+    lowerFill.style.color = item.color;
     const lowerLabels = labels.length > 1 ? labels.slice(1) : [""];
     lowerLabels.forEach(function (label) {
       const part = document.createElement("span");
       part.className = "hexfold-inner-panel";
       part.textContent = label;
       part.style.flex = "1 1 0%";
-      lower.append(part);
+      lowerFill.append(part);
     });
+    lower.append(lowerFill);
     // The top hexagon folds down onto the lower one: its inside (part 1) faces up when open,
     // its outside (the title) faces up when closed.
     const upper = document.createElement("div");
@@ -505,7 +510,11 @@ function renderCatalogElement(item, node) {
       baseFill.className = "fold-fill";
       baseFill.style.backgroundColor = item.bg;
       baseFill.style.color = item.color;
-      baseFill.textContent = lines.slice(1).join("\n");
+      const baseText = document.createElement("span");
+      baseText.className = "fold-text";
+      baseText.textContent = lines.slice(1).join("\n");
+      baseFill.append(baseText);
+      setUprightText(baseFill, index * 360 / count);
       base.append(baseFill);
       const heartFlap = makeFoldFlap(item, index, "heart-flap heart-flap-" + index, lines[0]);
       setUprightText(heartFlap, index * 360 / count);

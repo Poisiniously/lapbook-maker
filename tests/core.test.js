@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import path from "node:path";
 import { resolvePublicAsset } from "../lib/static-policy.js";
 import { clamp, sanitizeExportFilename, isQuotaExceededError, storageErrorLabel } from "../js/util.js";
-import { normalizeElement, migrateType, escapeHtml } from "../js/model.js";
+import { normalizeElement, migrateType, escapeHtml, historySignature } from "../js/model.js";
+import { templates } from "../js/data.js";
 import { bookletLeafCount } from "../js/render.js";
 
 const ROOT = "/app/lapbook-root";
@@ -29,6 +30,22 @@ test("resolvePublicAsset blocks encoded and direct server/package/node_modules p
     "/tests/core.test.js",
     "/js/not-a-script.json",
     "/unknown-route"
+  ];
+  for (const urlPath of blocked) {
+    assert.equal(resolvePublicAsset(urlPath, ROOT).status, 404, `Expected 404 for ${urlPath}`);
+  }
+});
+
+test("resolvePublicAsset rejects dot and traversal segments even when targeting public files", () => {
+  const blocked = [
+    "/../index.html",
+    "/./index.html",
+    "/js/..",
+    "/js/../index.html",
+    "/.git/../index.html",
+    "/%2e%2e/app.js",
+    "/%2e/styles.css",
+    "/js/./stage.js"
   ];
   for (const urlPath of blocked) {
     assert.equal(resolvePublicAsset(urlPath, ROOT).status, 404, `Expected 404 for ${urlPath}`);
@@ -87,4 +104,40 @@ test("model normalization clamps dimensions, keeps square types square, and migr
   assert.equal(bookletLeafCount(1), 1);
   assert.equal(bookletLeafCount(4), 2);
   assert.equal(bookletLeafCount(5), 3);
+});
+
+test("historySignature ignores open, openPanels, and page changes", () => {
+  const closed = JSON.stringify({
+    title: "Mein Lapbook",
+    elements: [
+      normalizeElement({ id: "el-1", type: "booklet", open: false, page: 0, openPanels: [] }, false),
+      normalizeElement({ id: "el-2", type: "flower", open: false, openPanels: [] }, false)
+    ]
+  });
+  const opened = JSON.stringify({
+    title: "Mein Lapbook",
+    elements: [
+      normalizeElement({ id: "el-1", type: "booklet", open: true, page: 2, openPanels: [] }, false),
+      normalizeElement({ id: "el-2", type: "flower", open: true, openPanels: [0, 1, 2, 3, 4] }, false)
+    ]
+  });
+  const textChanged = JSON.stringify({
+    title: "Mein Lapbook",
+    elements: [
+      normalizeElement({ id: "el-1", type: "booklet", text: "Geändert", open: true, page: 2, openPanels: [] }, false),
+      normalizeElement({ id: "el-2", type: "flower", open: true, openPanels: [0, 1, 2, 3, 4] }, false)
+    ]
+  });
+
+  assert.equal(historySignature(closed), historySignature(opened));
+  assert.notEqual(historySignature(closed), historySignature(textChanged));
+});
+
+test("normalizeElement is idempotent across all template types", () => {
+  for (const [type, template] of Object.entries(templates)) {
+    const first = normalizeElement(Object.assign({}, template, { x: 120, y: 100 }), true);
+    const second = normalizeElement(JSON.parse(JSON.stringify(first)), false);
+    assert.deepEqual(second, first, `Expected normalizeElement to be idempotent for ${type}`);
+    assert.equal(JSON.stringify(second), JSON.stringify(first), `Expected stable JSON serialization for ${type}`);
+  }
 });

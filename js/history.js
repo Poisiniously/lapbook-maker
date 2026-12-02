@@ -1,5 +1,6 @@
 // Undo and redo: snapshots of the project, grouped so quick changes form one step.
 import { state } from "./state.js";
+import { historySignature } from "./model.js?v=modules-7";
 import { renderStage } from "./stage.js?v=modules-7";
 import { renderInspector } from "./inspector.js?v=modules-7";
 
@@ -16,11 +17,6 @@ export const history = { undo: [], redo: [], last: null, lastTime: 0, restoring:
 
 export function projectSnapshot() {
   return JSON.stringify({ title: state.project.title, paper: state.project.paper, guides: state.project.guides !== false, elements: state.project.elements });
-}
-
-// Open/closed state alone is not worth an undo step.
-function historySignature(json) {
-  return json.replace(/"open":(true|false),?/g, "").replace(/"openPanels":\[[^\]]*\],?/g, "");
 }
 
 // forceStep = true: this change is its own undo step (add, delete, drag, ...).
@@ -57,7 +53,7 @@ function stepHistory(from, to, emptyMessage) {
   state.project.elements.forEach(function (item, index) { item.id = parsed.elements[index].id; });
   state.project.selectedId = state.project.elements.some(function (item) { return item.id === selectedId; }) ? selectedId : null;
   projectTitleInput.value = state.project.title;
-  history.last = target;
+  history.last = projectSnapshot();
   history.lastTime = 0;
   history.restoring = true;
   renderStage();

@@ -131,12 +131,19 @@ stage.addEventListener("pointerdown", function (event) {
   if (event.button !== 0 || event.isPrimary === false) return;
   const itemNode = event.target.closest(".element");
   if (!itemNode || event.target.closest(".fold-toggle")) return;
-  const item = state.project.elements.find(function (entry) { return entry.id === itemNode.dataset.id; });
+  const itemId = itemNode.dataset.id;
+  const panelTarget = event.target.closest("[data-action='panel-toggle']");
+  const tapTarget = event.target.closest("[data-tap]");
+  const panelIndex = panelTarget ? Number(panelTarget.dataset.panelIndex) : null;
+  const tapToggle = Boolean(tapTarget);
+  const tapDirection = (tapTarget || { dataset: {} }).dataset.tap;
+  if (document.activeElement && document.activeElement !== document.body && !itemNode.contains(document.activeElement) && typeof document.activeElement.blur === "function") {
+    document.activeElement.blur();
+  }
+  const item = state.project.elements.find(function (entry) { return entry.id === itemId; });
   if (!item) return;
   app.selectElement(item.id);
   const rect = stage.getBoundingClientRect();
-  const panelTarget = event.target.closest("[data-action='panel-toggle']");
-  const tapTarget = event.target.closest("[data-tap]");
   state.drag = {
     id: item.id,
     pointerId: event.pointerId,
@@ -145,12 +152,13 @@ stage.addEventListener("pointerdown", function (event) {
     startX: event.clientX,
     startY: event.clientY,
     moved: false,
-    panelIndex: panelTarget ? Number(panelTarget.dataset.panelIndex) : null,
+    panelIndex: panelIndex,
     // A tap (no movement) on a flap face, pocket, or booklet page opens or closes it.
-    tapToggle: Boolean(tapTarget),
-    tapDirection: (tapTarget || { dataset: {} }).dataset.tap
+    tapToggle: tapToggle,
+    tapDirection: tapDirection
   };
-  itemNode.setPointerCapture(event.pointerId);
+  const liveNode = stageElements.querySelector('[data-id="' + item.id + '"]');
+  if (liveNode) liveNode.setPointerCapture(event.pointerId);
   event.preventDefault();
 });
 
@@ -206,6 +214,9 @@ function togglePanel(panelItem, panelNode, panelIndex) {
     panelToggle.setAttribute("aria-pressed", String(isOpen));
     if (foldFlapTypes.has(panelItem.type)) {
       panelItem.open = current.size >= panelNode.querySelectorAll(".template-panel").length;
+      panelNode.classList.toggle("is-open", panelItem.open);
+      const layout = panelNode.querySelector(".catalog-layout");
+      if (layout) layout.classList.toggle("is-open", panelItem.open);
       syncToggleButton(panelNode, panelItem);
     }
   } else {
@@ -260,7 +271,7 @@ function turnBooklet(item, node, direction) {
     });
     syncBookletToggle(node.querySelector(".fold-toggle"), next, total);
   }
-  app.persist(true);
+  app.persist();
 }
 
 // Opens or closes an element in place, so the CSS transition can play.
@@ -306,8 +317,10 @@ function toggleItem(item, direction) {
     if (!node) {
       renderStage();
     } else {
+      node.classList.toggle("is-open", item.open);
       const layout = node.querySelector(".catalog-layout");
       if (layout) {
+        layout.classList.toggle("is-open", item.open);
         layout.classList.add("is-sweeping");
         clearTimeout(sweepTimers.get(layout));
         sweepTimers.set(layout, setTimeout(function () { layout.classList.remove("is-sweeping"); }, total * 70 + 550));

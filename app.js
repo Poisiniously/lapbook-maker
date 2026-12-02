@@ -2,7 +2,7 @@
 import { typeName } from "./js/data.js?v=modules-7";
 import { state } from "./js/state.js";
 import { MAX_PARTS, escapeHtml, maxPartsFor } from "./js/model.js?v=modules-7";
-import { loadProject, persist } from "./js/storage.js?v=modules-7";
+import { loadProject, persist, initStorage } from "./js/storage.js?v=modules-7";
 import { showToast } from "./js/ui.js?v=modules-7";
 import { setHistoryContext } from "./js/history.js?v=modules-7";
 import { renderStage, applyZoom, setStageContext } from "./js/stage.js?v=modules-7";
@@ -45,5 +45,5 @@ bindInspectorActions();
 
 renderStage();
 renderInspector();
-persist();
+initStorage();
 applyZoom();

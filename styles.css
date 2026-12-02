@@ -404,8 +404,9 @@ kbd { padding: 2px 5px; border: 1px solid var(--border); border-radius: 4px; bac
 .cross-center { position: absolute; left: 33.33%; top: 33.33%; width: 33.34%; height: 33.34%; display: grid; place-items: center; z-index: 2; border: 1.5px dashed #655d70; font-size: .7em; font-weight: 750; }
 .cross-fold-v { top: 32%; bottom: 32%; left: 50%; border-left: 1.5px dashed #655d70; }
 .cross-fold-h { left: 32%; right: 32%; top: 50%; border-top: 1.5px dashed #655d70; }
-.hexfold-part { position: absolute; left: 0; width: 100%; height: 50%; display: grid; place-items: center; padding: 12px; border: var(--outline-w) solid var(--outline); clip-path: polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%); font-size: .72em; text-align: center; }
-.hexfold-lower { bottom: 0; display: flex !important; flex-wrap: nowrap; align-items: center; justify-content: center; gap: 2px; }
+.hexfold-part { position: absolute; left: 0; width: 100%; height: 50%; }
+.hexfold-part::before { content: ""; position: absolute; inset: 0; background: var(--outline, #49444d); clip-path: var(--hex); }
+.hexfold-lower { bottom: 0; }
 /* The top hexagon folds down onto the lower one. Closed: its outside (title) faces up.
    Open: the flap lies flat in the top half and shows its inside. */
 .hexfold-layout { --hex: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%); perspective: 900px; }
@@ -414,6 +415,7 @@ kbd { padding: 2px 5px; border: 1px solid var(--border); border-radius: 4px; bac
 .hex-face { position: absolute; inset: 0; backface-visibility: hidden; }
 .hex-face::before { content: ""; position: absolute; inset: 0; background: var(--outline, #49444d); clip-path: var(--hex); }
 .hex-fill { position: absolute; inset: 2px; display: grid; place-items: center; padding: 12px; clip-path: var(--hex); font-size: .72em; text-align: center; overflow-wrap: anywhere; }
+.hexfold-lower-fill { display: flex; flex-wrap: nowrap; align-items: center; justify-content: center; gap: 2px; }
 .hex-face-back { transform: rotateX(180deg); }
 .hexfold-crease { left: 0; right: 0; top: 50%; border-top: 1.5px dashed #655d70; }
 .hexfold-cut { inset: 0; }

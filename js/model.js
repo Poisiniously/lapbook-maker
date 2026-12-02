@@ -119,3 +119,11 @@ export function normalizeElement(source, regenerateId) {
       : []
   };
 }
+
+// Open/closed state and booklet page alone are not worth an undo step.
+export function historySignature(json) {
+  return String(json)
+    .replace(/,?"open":(true|false)/g, "")
+    .replace(/,?"openPanels":\[[^\]]*\]/g, "")
+    .replace(/,?"page":\d+/g, "");
+}

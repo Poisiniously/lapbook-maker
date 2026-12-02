@@ -172,6 +172,9 @@ inspector.addEventListener("click", function (event) {
   syncParts(item);
   if (add && item.parts.length < app.maxPartsFor(item.type)) {
     item.parts.push("Neues Teil " + (item.parts.length + 1));
+    if (foldFlapTypes.has(item.type)) {
+      item.open = (item.openPanels || []).length >= item.parts.length;
+    }
     if (item.type === "flower" && item.centerSidesAuto !== false) item.centerSides = clamp(item.parts.length, 3, app.MAX_PARTS);
   } else if (remove && Number.isInteger(Number(remove.dataset.partRemove)) && Number(remove.dataset.partRemove) >= 0 && Number(remove.dataset.partRemove) < item.parts.length && item.parts.length > (minPartCounts[item.type] || 1)) {
     const removeIndex = Number(remove.dataset.partRemove);
@@ -213,7 +216,7 @@ function sizeSpecFor(item) {
   return { baseW: baseW, baseH: baseH, maxW: maxW, maxH: maxH, minPct: minPct, maxPct: maxPct, currentPct: clamp(rawPct, minPct, maxPct) };
 }
 
-function updateItem(property, value) {
+function updateItem(property, value, forceStep) {
   const item = app.getSelected();
   if (!item) return;
 
@@ -266,7 +269,7 @@ function updateItem(property, value) {
   }
 
   app.renderStage();
-  app.persist();
+  app.persist(forceStep === true);
 }
 
 function bindInspector(item) {
@@ -370,8 +373,7 @@ function bindInspector(item) {
     const resetSize = function (event) {
       event.preventDefault();
       size.value = "100";
-      updateItem("size", 100);
-      app.persist(true);
+      updateItem("size", 100, true);
     };
     size.addEventListener("dblclick", resetSize);
     const sizeOutput = document.getElementById("element-size-value");
@@ -386,8 +388,7 @@ function bindInspector(item) {
     const resetRotation = function (event) {
       event.preventDefault();
       rotation.value = "0";
-      updateItem("rotation", 0);
-      app.persist(true);
+      updateItem("rotation", 0, true);
     };
     rotation.addEventListener("dblclick", resetRotation);
     const rotOutput = document.getElementById("element-rotation-value");

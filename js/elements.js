@@ -1,12 +1,12 @@
 // Element actions: add, duplicate, delete and change the stacking order.
 import { state } from "./state.js";
 import { clamp } from "./util.js?v=modules-7";
-import { templates, vibrantColors, INK_COLOR, multiPartCounts, typeName } from "./data.js?v=modules-7";
+import { templates, vibrantColors, INK_COLOR, typeName } from "./data.js?v=modules-7";
 import { MAX_ELEMENTS } from "./history.js?v=modules-7";
 import { replayClass, renderStage } from "./stage.js?v=modules-7";
 import { renderInspector } from "./inspector.js?v=modules-7";
 import { showToast } from "./ui.js?v=modules-7";
-import { uid, maxPartsFor, cloneData } from "./model.js?v=modules-7";
+import { uid, cloneData, normalizeElement } from "./model.js?v=modules-7";
 import { persist } from "./storage.js?v=modules-7";
 
 const stageElements = document.getElementById("stage-elements");
@@ -103,19 +103,16 @@ export function addElement(type, sourceButton) {
     return;
   }
   const count = state.project.elements.length;
-  const item = Object.assign({}, template, {
+  const item = normalizeElement(Object.assign({}, template, {
     bg: vibrantColors[Math.floor(Math.random() * vibrantColors.length)],
     color: INK_COLOR,
-    id: uid(),
     x: clamp(120 + (count % 5) * 38, 0, 1000 - template.w),
     y: clamp(100 + (count % 4) * 35, 0, 700 - template.h),
     rotation: 0,
     open: false,
     openPanels: [],
-    parts: (multiPartCounts[type] ? String(template.secondary || "").split("|").map(function (part) { return part.trim(); }).slice(0, maxPartsFor(type)) : []),
-    centerSides: type === "flower" ? String(template.secondary || "").split("|").length : 5,
     centerSidesAuto: true
-  });
+  }), true);
   state.project.elements.push(item);
   state.project.selectedId = item.id;
   renderStage();
