@@ -362,28 +362,6 @@ function renderCatalogElement(item, node) {
     layout.append(pivot, makeToggle(item, "Fächer auffächern"));
     addConstructionGuide(layout, "guide-cut fan-cut");
     addConstructionGuide(layout, "guide-fold fan-pivot-line");
-  } else if (item.type === "fan2") {
-    const glue = document.createElement("span");
-    glue.className = "fan2-glue";
-    glue.textContent = "Kleben";
-    layout.append(glue);
-    // Open, strip i slides right by i steps; the last strip ends at the stage's right edge.
-    // translateX uses % of the strip's own width, so the step is converted to that unit.
-    const stripWidth = 60;
-    const stairStep = (83 - stripWidth) / Math.max(1, count - 1);
-    labels.forEach(function (label, index) {
-      const strip = makeFanPart(item, "fan2-strip fan2-strip-" + index, label);
-      strip.style.top = (index * 100 / count) + "%";
-      strip.style.height = (100 / count) + "%";
-      strip.style.width = stripWidth + "%";
-      strip.style.zIndex = String(index + 1);
-      strip.style.setProperty("--i", String(index));
-      strip.style.setProperty("--step", (stairStep / stripWidth * 100).toFixed(2) + "%");
-      layout.append(strip);
-    });
-    layout.append(makeToggle(item, "Treppenfächer auf- oder zuklappen"));
-    addConstructionGuide(layout, "guide-fold fan2-fold");
-    addConstructionGuide(layout, "guide-glue fan2-glue-guide");
   } else if (item.type === "foldstrip") {
     renderFoldstrip(layout, item, labels);
   } else if (item.type === "foldcross") {
@@ -535,7 +513,7 @@ function renderCatalogElement(item, node) {
     addConstructionGuide(layout, "guide-fold heart-fold heart-fold-b");
   }
 
-  if (["fan1", "fan2", "foldstrip"].includes(item.type)) {
+  if (["fan1", "foldstrip"].includes(item.type)) {
     const caption = document.createElement("div");
     caption.className = "template-caption";
     caption.textContent = item.text;

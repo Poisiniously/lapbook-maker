@@ -16,7 +16,7 @@ function renderPartFields(item) {
   const parts = getPanelTexts(item, multiPartCounts[item.type] || 2).slice(0, maxParts);
   const partNames = {
     foldstrip: "Seite", wheel: "Segment", flower: "Blütenblatt",
-    pocket: "Karte", fan1: "Fächerblatt", fan2: "Fächerteil",
+    pocket: "Karte", fan1: "Fächerblatt",
     foldcross: "Klappe",
     flipflap: "Klappe", foldheart: "Herzblatt", booklet: "Seite"
   };
@@ -105,7 +105,7 @@ export function renderInspector() {
 
   const primaryLabels = {
     foldstrip: "Titel", wheel: "Titel", flower: "Text in der Mitte",
-    pocket: "Beschriftung der Tasche", fan1: "Titel", fan2: "Titel",
+    pocket: "Beschriftung der Tasche", fan1: "Titel",
     foldcross: "Text in der Mitte",
     hexfold: "Text auf der Oberseite",
     flipflap: "Titel (Rücken)", foldheart: "Text in der Mitte"

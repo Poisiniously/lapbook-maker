@@ -18,7 +18,6 @@ export const templates = {
   banner: { type: "banner", w: 270, h: 75, text: "Mein Thema", secondary: "", bg: "#f3cddd", color: "#87536e" },
   flower: { type: "flower", w: 220, h: 220, text: "Blütenmitte", secondary: "Blatt 1|Blatt 2|Blatt 3|Blatt 4|Blatt 5", bg: "#f4d7e5", color: "#80516b" },
   fan1: { type: "fan1", w: 250, h: 200, text: "Fächer", secondary: "Thema 1|Thema 2|Thema 3|Thema 4", bg: "#e8def8", color: "#62517f" },
-  fan2: { type: "fan2", w: 250, h: 210, text: "Fächer 2", secondary: "Teil 1|Teil 2|Teil 3|Teil 4", bg: "#e8def8", color: "#62517f" },
   foldcross: { type: "foldcross", w: 230, h: 230, text: "Mitte", secondary: "Oben|Rechts|Unten|Links", bg: "#e7dafa", color: "#63517e" },
   hexfold: { type: "hexfold", w: 200, h: 350, text: "Sechseck", secondary: "Innenseite oben|Innenseite unten", bg: "#d8e9df", color: "#4f7560" },
   flipflap: { type: "flipflap", w: 225, h: 215, text: "Flip-Flap", secondary: "Klappe 1\nText 1|Klappe 2\nText 2|Klappe 3\nText 3|Klappe 4\nText 4|Klappe 5\nText 5", bg: "#e7dafa", color: "#63517e" },
@@ -39,15 +38,15 @@ export const FOLDSTRIP_MAX = 10;
 export const squareTypes = new Set(["flower", "wheel"]);
 
 export const catalogTypes = new Set([
-  "wheel", "flower", "pocket", "fan1", "fan2", "foldstrip", "foldcross",
+  "wheel", "flower", "pocket", "fan1", "foldstrip", "foldcross",
   "hexfold", "flipflap", "foldheart"
 ]);
 export const multiPartCounts = {
   foldstrip: 4, wheel: 4, flower: 5, pocket: 1,
-  fan1: 4, fan2: 4, foldcross: 4,
+  fan1: 4, foldcross: 4,
   hexfold: 2, flipflap: 5, foldheart: 4, booklet: 4
 };
-export const minPartCounts = { flower: 3, wheel: 2, pocket: 1, fan1: 2, fan2: 2, foldstrip: 2, foldcross: 2, hexfold: 2, flipflap: 2, foldheart: 2, booklet: 2 };
+export const minPartCounts = { flower: 3, wheel: 2, pocket: 1, fan1: 2, foldstrip: 2, foldcross: 2, hexfold: 2, flipflap: 2, foldheart: 2, booklet: 2 };
 
 // Short craft guides shown in the info popup: what it is, how to build it, a tip.
 export const templateInfo = {
@@ -86,11 +85,6 @@ export const templateInfo = {
     steps: ["Gleich lange Streifen mit abgerundeten Enden ausschneiden.", "Am unteren Ende ein Loch stanzen und alle Streifen mit einer Musterbeutelklammer verbinden.", "Jeden Streifen beschriften und auffächern."],
     tip: "Klammer nicht zu fest anziehen, sonst lassen sich die Streifen schlecht drehen."
   },
-  fan2: {
-    what: "Beim Treppenfächer liegen die Streifen versetzt übereinander, jeder zeigt einen eigenen Text.",
-    steps: ["Streifen in abgestuften Längen schneiden.", "Die Streifen mit einem gemeinsamen Klebestreifen links übereinanderkleben.", "Jeden Streifen am Ende beschriften."],
-    tip: "Der kürzeste Streifen kommt nach unten, so sind alle Beschriftungen sichtbar."
-  },
   foldcross: {
     what: "Das Faltkreuz hat vier Klappen, die über der Mitte zusammentreffen und wie ein Briefumschlag schließen.",
     steps: ["Ein Quadrat ausschneiden und in neun gleiche Felder einteilen.", "Die vier Eckfelder wegschneiden, sodass ein Kreuz entsteht.", "Die Arme zur Mitte falten und die Mitte aufkleben."],
@@ -127,7 +121,7 @@ export function typeName(type) {
     flap: "Klappe", foldstrip: "Faltbuch", booklet: "Mini-Buch", pocket: "Tasche",
     wheel: "Drehscheibe", note: "Notizkarte", circle: "Kreis",
     triangle: "Dreieck", star: "Stern", hexagon: "Vieleck", banner: "Banner", heart: "Herz", roundrect: "Rechteck",
-    flower: "Blume", fan1: "Fächer 1", fan2: "Fächer 2",
+    flower: "Blume", fan1: "Fächer",
     foldcross: "Faltkreuz", hexfold: "Falt-Sechseck",
     flipflap: "Flip-Flap", foldheart: "Faltherz"
   };

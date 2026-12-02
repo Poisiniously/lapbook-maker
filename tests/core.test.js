@@ -92,6 +92,7 @@ test("storageErrorLabel differentiates quota errors from blocked storage", () =>
 test("model normalization clamps dimensions, keeps square types square, and migrates legacy types", () => {
   assert.equal(clamp(150, 0, 100), 100);
   assert.equal(migrateType("pocket4"), "pocket");
+  assert.equal(migrateType("fan2"), "flipflap");
   assert.equal(migrateType("accordion"), "foldstrip");
   assert.equal(escapeHtml('<script>"&\'</script>'), "&lt;script&gt;&quot;&amp;&#39;&lt;/script&gt;");
 

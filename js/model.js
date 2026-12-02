@@ -18,9 +18,10 @@ export const defaults = {
   selectedId: null
 };
 
-// Old saved pocket4 elements become pocket elements; their cards are kept as parts.
+// Old saved pocket4 elements become pocket elements; fan2 becomes flipflap; accordion/leporello/foldsheet become foldstrip.
 export function migrateType(type) {
   if (type === "pocket4") return "pocket";
+  if (type === "fan2") return "flipflap";
   return ["accordion", "leporello", "foldsheet"].includes(type) ? "foldstrip" : type;
 }
 
