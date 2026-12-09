@@ -1,0 +1,323 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---------------------------------------------------------
+    // Global Hardened Primitives
+    // ---------------------------------------------------------
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidElementId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 80 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isRoomCode(code) {
+      return code is string && code.size() == 6 && code.matches('^[A-Z2-9]{6}$');
+    }
+
+    function isHexColor(value) {
+      return value is string && value.size() == 7 && value.matches('^#[0-9a-fA-F]{6}$');
+    }
+
+    function isSafeRasterDataUrl(value, maxLen) {
+      return value is string && (
+        value.size() == 0 ||
+        (
+          value.size() >= 24 &&
+          value.size() <= maxLen &&
+          value[0:24].matches('^data:image/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$')
+        )
+      );
+    }
+
+    function isValidElementType(t) {
+      return t is string && t in [
+        'flap', 'flap2', 'flap4', 'pocket', 'booklet', 'foldstrip',
+        'flipflap', 'fan1', 'wheel', 'flower', 'foldheart', 'foldcross',
+        'hexfold', 'heart', 'circle', 'note', 'roundrect', 'star',
+        'hexagon', 'photo'
+      ];
+    }
+
+    // Relational Master Gate helpers
+    function isMember(roomId) {
+      return exists(/databases/$(database)/documents/rooms/$(roomId)/members/$(request.auth.uid));
+    }
+
+    function roomExists(roomId) {
+      return exists(/databases/$(database)/documents/rooms/$(roomId));
+    }
+
+    function roomExistsAfter(roomId) {
+      return existsAfter(/databases/$(database)/documents/rooms/$(roomId));
+    }
+
+    function ownerMemberExistsAfter(roomId) {
+      return existsAfter(/databases/$(database)/documents/rooms/$(roomId)/members/$(request.auth.uid));
+    }
+
+    // ---------------------------------------------------------
+    // Validation Blueprints (Anti-Update-Gap)
+    // ---------------------------------------------------------
+    function isValidRoom(data, roomId) {
+      return data.keys().hasAll([
+          'code', 'ownerId', 'title', 'paper', 'guides',
+          'coverMode', 'coverImageFit', 'coverDrawing', 'coverImage',
+          'updatedBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'code', 'ownerId', 'title', 'paper', 'guides',
+          'coverMode', 'coverImageFit', 'coverDrawing', 'coverImage',
+          'updatedBy', 'createdAt', 'updatedAt'
+        ])
+        && isRoomCode(data.code) && data.code == roomId
+        && isValidId(data.ownerId)
+        && data.title is string && data.title.size() <= 60
+        && isHexColor(data.paper)
+        && data.guides is bool
+        && data.coverMode is string && data.coverMode in ['draw', 'image']
+        && data.coverImageFit is string && data.coverImageFit in ['cover', 'contain']
+        && isSafeRasterDataUrl(data.coverDrawing, 400000)
+        && isSafeRasterDataUrl(data.coverImage, 400000)
+        && isValidId(data.updatedBy) && data.updatedBy == request.auth.uid
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    function isValidMember(data, roomId, memberId) {
+      return data.keys().hasAll([
+          'uid', 'roomId', 'name', 'color', 'selectedId', 'joinedAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'roomId', 'name', 'color', 'selectedId', 'joinedAt', 'updatedAt'
+        ])
+        && isValidId(data.uid) && data.uid == memberId && data.uid == request.auth.uid
+        && isRoomCode(data.roomId) && data.roomId == roomId
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 24
+        && isHexColor(data.color)
+        && data.selectedId is string && data.selectedId.size() <= 80
+        && (data.selectedId.size() == 0 || isValidElementId(data.selectedId))
+        && data.joinedAt is timestamp
+        && data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    function isValidElement(data, roomId, elementId) {
+      return data.keys().hasAll([
+          'id', 'roomId', 'type', 'order', 'x', 'y', 'w', 'h', 'rotation',
+          'text', 'secondary', 'bg', 'color', 'open', 'openPanels',
+          'createdBy', 'updatedBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'roomId', 'type', 'order', 'x', 'y', 'w', 'h', 'rotation',
+          'text', 'secondary', 'parts', 'centerSides', 'centerSidesAuto',
+          'points', 'bg', 'color', 'open', 'spine', 'dir', 'page', 'spin',
+          'image', 'imageFit', 'openPanels',
+          'createdBy', 'updatedBy', 'createdAt', 'updatedAt'
+        ])
+        && isValidElementId(data.id) && data.id == elementId
+        && isRoomCode(data.roomId) && data.roomId == roomId
+        && isValidElementType(data.type)
+        && data.order is number && data.order >= 0 && data.order <= 100000
+        && data.x is number && data.x >= -700 && data.x <= 1100
+        && data.y is number && data.y >= -700 && data.y <= 800
+        && data.w is number && data.w >= 45 && data.w <= 600
+        && data.h is number && data.h >= 40 && data.h <= 500
+        && data.rotation is number && data.rotation >= -360 && data.rotation <= 360
+        && data.text is string && data.text.size() <= 500
+        && data.secondary is string && data.secondary.size() <= 6200
+        && isHexColor(data.bg)
+        && isHexColor(data.color)
+        && data.open is bool
+        && data.openPanels is list && data.openPanels.size() <= 12
+        && (data.openPanels.size() == 0 || data.openPanels[0] is number)
+        && (!('parts' in data) || (
+          data.parts is list && data.parts.size() <= 12 &&
+          (data.parts.size() == 0 || (data.parts[0] is string && data.parts[0].size() <= 500))
+        ))
+        && (!('centerSides' in data) || (data.centerSides is number && data.centerSides >= 3 && data.centerSides <= 12))
+        && (!('centerSidesAuto' in data) || data.centerSidesAuto is bool)
+        && (!('points' in data) || (data.points is number && data.points >= 3 && data.points <= 16))
+        && (!('spine' in data) || (data.spine is string && data.spine in ['left', 'top']))
+        && (!('dir' in data) || (data.dir is string && data.dir in ['vertical', 'horizontal']))
+        && (!('page' in data) || (data.page is number && data.page >= 0 && data.page <= 8))
+        && (!('spin' in data) || (data.spin is number && data.spin >= 0 && data.spin <= 12))
+        && (!('image' in data) || isSafeRasterDataUrl(data.image, 450000))
+        && (!('imageFit' in data) || (data.imageFit is string && data.imageFit in ['cover', 'contain']))
+        && isValidId(data.createdBy)
+        && isValidId(data.updatedBy) && data.updatedBy == request.auth.uid
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    // ---------------------------------------------------------
+    // Collection: /rooms/{roomId}
+    // ---------------------------------------------------------
+    match /rooms/{roomId} {
+      // Allow single-document lookup by known 6-char room code; forbid collection enumeration.
+      allow get: if isVerified() && isRoomCode(roomId);
+      allow list: if false;
+
+      // Creating a room requires strict schema, owner identity, server timestamp, and atomic owner membership.
+      allow create: if isVerified()
+        && isRoomCode(roomId)
+        && isValidRoom(incoming(), roomId)
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && ownerMemberExistsAfter(roomId);
+
+      // Action-based updates wrapped in validation helper + Master Gate membership check.
+      allow update: if isVerified()
+        && isRoomCode(roomId)
+        && isValidRoom(incoming(), roomId)
+        && incoming().code == existing().code
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && isMember(roomId)
+        && (
+          // Action: Update Lapbook metadata (title, paper, guides)
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'paper', 'guides', 'updatedBy', 'updatedAt']) ||
+          // Action: Update front cover
+          incoming().diff(existing()).affectedKeys().hasOnly(['coverMode', 'coverImageFit', 'coverDrawing', 'coverImage', 'updatedBy', 'updatedAt']) ||
+          // Action: Full project import / reset (both metadata and cover)
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'paper', 'guides', 'coverMode', 'coverImageFit', 'coverDrawing', 'coverImage', 'updatedBy', 'updatedAt'])
+        );
+
+      allow delete: if isVerified()
+        && isRoomCode(roomId)
+        && existing().ownerId == request.auth.uid;
+
+      // ---------------------------------------------------------
+      // Subcollection: /rooms/{roomId}/members/{memberId}
+      // ---------------------------------------------------------
+      match /members/{memberId} {
+        allow get: if isVerified()
+          && isRoomCode(roomId)
+          && isValidId(memberId)
+          && isMember(roomId);
+
+        allow list: if isVerified()
+          && isRoomCode(roomId)
+          && resource.data.roomId == roomId
+          && isMember(roomId);
+
+        // Verified user may join an existing (or same-batch created) room under their own UID only.
+        allow create: if isVerified()
+          && isRoomCode(roomId)
+          && isValidId(memberId)
+          && memberId == request.auth.uid
+          && isValidMember(incoming(), roomId, memberId)
+          && incoming().joinedAt == request.time
+          && roomExistsAfter(roomId);
+
+        // Member may only update their own presence profile or active selection.
+        allow update: if isVerified()
+          && isRoomCode(roomId)
+          && isValidId(memberId)
+          && memberId == request.auth.uid
+          && isValidMember(incoming(), roomId, memberId)
+          && incoming().uid == existing().uid
+          && incoming().roomId == existing().roomId
+          && incoming().joinedAt == existing().joinedAt
+          && roomExists(roomId)
+          && (
+            // Action: Update display name / color
+            incoming().diff(existing()).affectedKeys().hasOnly(['name', 'color', 'updatedAt']) ||
+            // Action: Update currently selected element
+            incoming().diff(existing()).affectedKeys().hasOnly(['selectedId', 'updatedAt']) ||
+            // Action: Combined profile + selection refresh
+            incoming().diff(existing()).affectedKeys().hasOnly(['name', 'color', 'selectedId', 'updatedAt'])
+          );
+
+        // Member may leave (delete own record), or room owner may remove a member.
+        allow delete: if isVerified()
+          && isRoomCode(roomId)
+          && isValidId(memberId)
+          && (
+            memberId == request.auth.uid ||
+            get(/databases/$(database)/documents/rooms/$(roomId)).data.ownerId == request.auth.uid
+          );
+      }
+
+      // ---------------------------------------------------------
+      // Subcollection: /rooms/{roomId}/elements/{elementId}
+      // ---------------------------------------------------------
+      match /elements/{elementId} {
+        allow get: if isVerified()
+          && isRoomCode(roomId)
+          && isValidElementId(elementId)
+          && isMember(roomId);
+
+        allow list: if isVerified()
+          && isRoomCode(roomId)
+          && resource.data.roomId == roomId
+          && isMember(roomId);
+
+        allow create: if isVerified()
+          && isRoomCode(roomId)
+          && isValidElementId(elementId)
+          && isValidElement(incoming(), roomId, elementId)
+          && incoming().createdBy == request.auth.uid
+          && incoming().createdAt == request.time
+          && roomExists(roomId)
+          && isMember(roomId);
+
+        allow update: if isVerified()
+          && isRoomCode(roomId)
+          && isValidElementId(elementId)
+          && isValidElement(incoming(), roomId, elementId)
+          && incoming().id == existing().id
+          && incoming().roomId == existing().roomId
+          && incoming().type == existing().type
+          && incoming().createdBy == existing().createdBy
+          && incoming().createdAt == existing().createdAt
+          && roomExists(roomId)
+          && isMember(roomId)
+          && (
+            // Action: Reorder element layer
+            incoming().diff(existing()).affectedKeys().hasOnly(['order', 'updatedBy', 'updatedAt']) ||
+            // Action: Move / resize / rotate element
+            incoming().diff(existing()).affectedKeys().hasOnly(['x', 'y', 'w', 'h', 'rotation', 'updatedBy', 'updatedAt']) ||
+            // Action: Toggle interactive fold/page/spin state
+            incoming().diff(existing()).affectedKeys().hasOnly(['open', 'openPanels', 'page', 'spin', 'updatedBy', 'updatedAt']) ||
+            // Action: Full element property edit (type remains immutable)
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'order', 'x', 'y', 'w', 'h', 'rotation',
+              'text', 'secondary', 'parts', 'centerSides', 'centerSidesAuto',
+              'points', 'bg', 'color', 'open', 'spine', 'dir', 'page', 'spin',
+              'image', 'imageFit', 'openPanels', 'updatedBy', 'updatedAt'
+            ])
+          );
+
+        allow delete: if isVerified()
+          && isRoomCode(roomId)
+          && isValidElementId(elementId)
+          && roomExists(roomId)
+          && isMember(roomId);
+      }
+    }
+  }
+}

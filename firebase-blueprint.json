@@ -1,0 +1,356 @@
+{
+  "entities": {
+    "Room": {
+      "title": "Collaboration Room",
+      "description": "A shared Lapbook workspace identified by a 6-character uppercase room code.",
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 6,
+          "pattern": "^[A-Z2-9]{6}$",
+          "description": "Immutable 6-character room code matching the document ID."
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Immutable Firebase Auth UID of the room creator."
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 60,
+          "description": "Display title of the shared Lapbook."
+        },
+        "paper": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 7,
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "description": "Hex background color of the Lapbook paper."
+        },
+        "guides": {
+          "type": "boolean",
+          "description": "Whether fold and cut guide lines are visible."
+        },
+        "coverMode": {
+          "type": "string",
+          "enum": ["draw", "image"],
+          "description": "Active front cover design mode."
+        },
+        "coverImageFit": {
+          "type": "string",
+          "enum": ["cover", "contain"],
+          "description": "How the uploaded cover image fits the front cover."
+        },
+        "coverDrawing": {
+          "type": "string",
+          "maxLength": 400000,
+          "description": "Optional raster data URL for the freehand cover drawing, or empty string."
+        },
+        "coverImage": {
+          "type": "string",
+          "maxLength": 400000,
+          "description": "Optional raster data URL for the uploaded cover photo, or empty string."
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the last member who modified the room."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the room was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest room metadata or cover update."
+        }
+      },
+      "required": [
+        "code",
+        "ownerId",
+        "title",
+        "paper",
+        "guides",
+        "coverMode",
+        "coverImageFit",
+        "coverDrawing",
+        "coverImage",
+        "updatedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RoomMember": {
+      "title": "Room Member",
+      "description": "Non-PII presence and selection record for an active collaborator in a room.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Immutable Firebase Auth UID matching the member document ID."
+        },
+        "roomId": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 6,
+          "pattern": "^[A-Z2-9]{6}$",
+          "description": "Immutable parent room code."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 24,
+          "description": "Display nickname shown to other collaborators."
+        },
+        "color": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 7,
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "description": "Accent hex color for avatar chip and remote selection ring."
+        },
+        "selectedId": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "ID of the element currently selected by this member, or empty string."
+        },
+        "joinedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the member joined the room."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when presence or selection was last updated."
+        }
+      },
+      "required": [
+        "uid",
+        "roomId",
+        "name",
+        "color",
+        "selectedId",
+        "joinedAt",
+        "updatedAt"
+      ]
+    },
+    "RoomElement": {
+      "title": "Room Element",
+      "description": "A single Lapbook fold template, shape, note, or photo placed inside a collaborative room.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Immutable element identifier matching the document ID."
+        },
+        "roomId": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 6,
+          "pattern": "^[A-Z2-9]{6}$",
+          "description": "Immutable parent room code."
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "flap",
+            "flap2",
+            "flap4",
+            "pocket",
+            "booklet",
+            "foldstrip",
+            "flipflap",
+            "fan1",
+            "wheel",
+            "flower",
+            "foldheart",
+            "foldcross",
+            "hexfold",
+            "heart",
+            "circle",
+            "note",
+            "roundrect",
+            "star",
+            "hexagon",
+            "photo"
+          ],
+          "description": "Lapbook template or shape type."
+        },
+        "order": {
+          "type": "number",
+          "description": "Stacking order index on the Lapbook stage."
+        },
+        "x": {
+          "type": "number",
+          "description": "Horizontal coordinate on the 1000x700 stage."
+        },
+        "y": {
+          "type": "number",
+          "description": "Vertical coordinate on the 1000x700 stage."
+        },
+        "w": {
+          "type": "number",
+          "description": "Element width in stage units."
+        },
+        "h": {
+          "type": "number",
+          "description": "Element height in stage units."
+        },
+        "rotation": {
+          "type": "number",
+          "description": "Rotation in degrees (-360 to 360)."
+        },
+        "text": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Primary label or heading text."
+        },
+        "secondary": {
+          "type": "string",
+          "maxLength": 6200,
+          "description": "Secondary body text or pipe-joined part texts."
+        },
+        "parts": {
+          "type": "array",
+          "description": "Optional bounded list of up to 12 part labels for multi-part templates."
+        },
+        "centerSides": {
+          "type": "number",
+          "description": "Optional center polygon side count for flower templates (3 to 12)."
+        },
+        "centerSidesAuto": {
+          "type": "boolean",
+          "description": "Optional flag for automatic flower center side count."
+        },
+        "points": {
+          "type": "number",
+          "description": "Optional point or side count for star or polygon shapes (3 to 16)."
+        },
+        "bg": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 7,
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "description": "Hex fill color."
+        },
+        "color": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 7,
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "description": "Hex text color."
+        },
+        "open": {
+          "type": "boolean",
+          "description": "Whether the fold element is currently opened."
+        },
+        "spine": {
+          "type": "string",
+          "enum": ["left", "top"],
+          "description": "Optional booklet binding edge."
+        },
+        "dir": {
+          "type": "string",
+          "enum": ["vertical", "horizontal"],
+          "description": "Optional foldstrip fold direction."
+        },
+        "page": {
+          "type": "number",
+          "description": "Optional current booklet page index (0 to 8)."
+        },
+        "spin": {
+          "type": "number",
+          "description": "Optional current wheel spin index (0 to 12)."
+        },
+        "image": {
+          "type": "string",
+          "maxLength": 450000,
+          "description": "Optional raster image data URL for photo elements, or empty string."
+        },
+        "imageFit": {
+          "type": "string",
+          "enum": ["cover", "contain"],
+          "description": "Optional photo scaling mode."
+        },
+        "openPanels": {
+          "type": "array",
+          "description": "Bounded list of up to 12 opened panel indices."
+        },
+        "createdBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Immutable Firebase Auth UID of the member who created this element."
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the last member who modified this element."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the element was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest element edit."
+        }
+      },
+      "required": [
+        "id",
+        "roomId",
+        "type",
+        "order",
+        "x",
+        "y",
+        "w",
+        "h",
+        "rotation",
+        "text",
+        "secondary",
+        "bg",
+        "color",
+        "open",
+        "openPanels",
+        "createdBy",
+        "updatedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/rooms/{roomId}": {
+      "schema": { "$ref": "#/entities/Room" },
+      "description": "Shared Lapbook rooms keyed by 6-character uppercase room code."
+    },
+    "/rooms/{roomId}/members/{memberId}": {
+      "schema": { "$ref": "#/entities/RoomMember" },
+      "description": "Active room participants keyed by Firebase Auth UID (non-PII only)."
+    },
+    "/rooms/{roomId}/elements/{elementId}": {
+      "schema": { "$ref": "#/entities/RoomElement" },
+      "description": "Individual Lapbook elements inside a collaborative room."
+    }
+  }
+}

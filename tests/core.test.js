@@ -30,6 +30,10 @@ test("resolvePublicAsset blocks encoded and direct server/package/node_modules p
     "/lib/static-policy.js",
     "/tests/core.test.js",
     "/js/not-a-script.json",
+    "/firestore.rules",
+    "/firebase-blueprint.json",
+    "/security_spec.md",
+    "/eslint.config.mjs",
     "/unknown-route"
   ];
   for (const urlPath of blocked) {
@@ -64,6 +68,11 @@ test("resolvePublicAsset allows expected public assets and marks fonts immutable
   assert.equal(indexRes.status, 200);
   assert.equal(indexRes.filePath, path.resolve(ROOT, "index.html"));
   assert.equal(indexRes.immutable, false);
+
+  const firebaseCfgRes = resolvePublicAsset("/firebase-applet-config.json", ROOT);
+  assert.equal(firebaseCfgRes.status, 200);
+  assert.equal(firebaseCfgRes.filePath, path.resolve(ROOT, "firebase-applet-config.json"));
+  assert.equal(firebaseCfgRes.immutable, false);
 
   const jsRes = resolvePublicAsset("/js/stage.js", ROOT);
   assert.equal(jsRes.status, 200);

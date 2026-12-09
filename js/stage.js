@@ -6,7 +6,7 @@ import { tintColor } from "./shapes.js?v=modules-9";
 import { renderElement, getPanelTexts, syncToggleButton, syncBookletToggle, foldFlapTypes, bookletLeafCount } from "./render.js?v=modules-9";
 import { compressImageFile } from "./cover.js?v=modules-9";
 import { showToast } from "./ui.js?v=modules-9";
-import { notifyCollabElementMove, renderRemoteSelections } from "./collab.js?v=modules-9";
+import { renderRemoteSelections } from "./collab.js?v=modules-9";
 
 let suppressNextClick = false;
 const sweepTimers = new WeakMap();
@@ -201,7 +201,6 @@ stage.addEventListener("pointermove", function (event) {
     node.style.left = (item.x / 10) + "%";
     node.style.top = (item.y / 7) + "%";
   }
-  notifyCollabElementMove(item);
 });
 
 // Types whose single panels only depend on the panel's own classes.

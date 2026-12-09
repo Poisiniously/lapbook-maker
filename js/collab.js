@@ -1,38 +1,84 @@
-// Real-time collaboration client: room creation/joining, WebSocket delta sync, live presence, selections & cursors.
+// Real-time collaboration client backed by Firebase Auth (Google) and Firestore.
 import { state } from "./state.js";
-import { cloneData, normalizeCover, normalizeElement, defaults } from "./model.js?v=modules-9";
+import { cloneData, normalizeCover, defaults } from "./model.js?v=modules-9";
 import { diffProjectChanges } from "./collab-diff.js?v=modules-9";
+import {
+  COLLAB_COLORS,
+  VALID_ID_RE,
+  sanitizeRoomCode,
+  generateRoomCode,
+  sanitizeDisplayName,
+  sanitizeColor,
+  sanitizeElementId,
+  serializeRoomCreatePayload,
+  serializeRoomMetaUpdate,
+  serializeRoomCoverUpdate,
+  serializeMemberCreatePayload,
+  serializeMemberProfileUpdate,
+  serializeMemberSelectionUpdate,
+  serializeElementCreatePayload,
+  serializeElementUpdatePayload,
+  deserializeRoomProject
+} from "./collab-schema.js?v=modules-9";
+import {
+  initFirebase,
+  getFirebaseServices,
+  subscribeAuth,
+  signInWithGoogle,
+  signOutUser,
+  OperationType,
+  handleFirestoreError,
+  doc,
+  collection,
+  query,
+  where,
+  limit,
+  getDoc,
+  setDoc,
+  updateDoc,
+  deleteDoc,
+  writeBatch,
+  onSnapshot,
+  serverTimestamp
+} from "./firebase.js?v=modules-9";
 import { showToast } from "./ui.js?v=modules-9";
 
 const PROFILE_KEY = "lapbook-collab-profile-v1";
-const ROOM_CODE_RE = /^[A-Z2-9]{6}$/;
-const COLLAB_COLORS = ["#7957c8", "#e85d75", "#2a9d8f", "#e07a2f", "#3b82f6", "#c026d3"];
+const SYNC_DEBOUNCE_MS = 1000;
+const BATCH_CHUNK_LIMIT = 400;
 
 const app = {};
 
+const authState = {
+  ready: false,
+  user: null,
+  error: null,
+  signingIn: false
+};
+
 const session = {
   active: false,
-  status: "idle", // "idle" | "connecting" | "connected" | "reconnecting"
+  busy: false,
+  status: "idle", // "idle" | "connecting" | "connected" | "error"
   code: null,
-  clientId: null,
-  rev: 0,
-  ws: null,
-  users: new Map(), // clientId -> { clientId, name, color, selectedId }
-  cursors: new Map(), // clientId -> { x, y, visible, closed, ts }
-  pendingActions: [],
-  reconnectAttempts: 0,
-  reconnectTimer: null,
-  intentionalClose: false,
-  lastSyncedProject: null
+  uid: null,
+  users: new Map(), // uid -> { uid, name, color, selectedId }
+  hasMembersSnapshot: false,
+  hasRoomSnapshot: false,
+  hasElementsSnapshot: false,
+  roomData: null,
+  elementDocs: [],
+  knownElementIds: new Set(),
+  lastSyncedProject: null,
+  lastSentSelectedId: null,
+  unsubscribers: []
 };
 
 let isApplyingRemote = false;
 let collabReturnFocus = null;
-let lastCursorSentAt = 0;
-let lastMoveSentAt = 0;
-let pendingMoveTimer = null;
-let pendingMoveItem = null;
-let cursorPruneTimer = null;
+let pendingInviteCode = null;
+let syncDebounceTimer = null;
+let syncChain = Promise.resolve();
 
 function loadProfile() {
   try {
@@ -41,9 +87,7 @@ function loadProfile() {
       const parsed = JSON.parse(raw);
       return {
         name: typeof parsed.name === "string" ? parsed.name.slice(0, 24) : "",
-        color: typeof parsed.color === "string" && /^#[0-9a-f]{6}$/i.test(parsed.color)
-          ? parsed.color.toLowerCase()
-          : COLLAB_COLORS[Math.floor(Math.random() * COLLAB_COLORS.length)]
+        color: sanitizeColor(parsed.color, Math.floor(Math.random() * COLLAB_COLORS.length))
       };
     }
   } catch {
@@ -65,10 +109,13 @@ function saveProfile() {
   }
 }
 
-function sanitizeCode(raw) {
-  if (typeof raw !== "string") return null;
-  const cleaned = raw.trim().toUpperCase().replace(/[\s-]+/g, "");
-  return ROOM_CODE_RE.test(cleaned) ? cleaned : null;
+function isVerifiedUser() {
+  return Boolean(authState.ready && authState.user && authState.user.emailVerified);
+}
+
+function canWriteFirestore() {
+  const { db } = getFirebaseServices();
+  return Boolean(db && session.active && session.code && session.uid && isVerifiedUser());
 }
 
 function extractProjectData(project) {
@@ -79,11 +126,6 @@ function extractProjectData(project) {
     cover: normalizeCover(project.cover),
     elements: project.elements
   });
-}
-
-function getWsUrl() {
-  const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
-  return protocol + "//" + window.location.host + "/ws";
 }
 
 function buildInviteUrl(code) {
@@ -123,6 +165,23 @@ function showCollabError(message) {
   errorBox.hidden = false;
 }
 
+function mapAuthError(error) {
+  const code = error && typeof error.code === "string" ? error.code : "";
+  if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") {
+    return "Anmeldung abgebrochen.";
+  }
+  if (code === "auth/popup-blocked") {
+    return "Das Anmeldefenster wurde vom Browser blockiert. Bitte erlaube Pop-ups für diese Seite.";
+  }
+  if (code === "auth/unauthorized-domain") {
+    return "Diese Domain ist in Firebase noch nicht freigegeben (Authentication → Authorized domains).";
+  }
+  if (code === "auth/network-request-failed") {
+    return "Keine Netzwerkverbindung zu Firebase. Bitte prüfe deine Internetverbindung.";
+  }
+  return "Google-Anmeldung fehlgeschlagen. Bitte versuche es erneut.";
+}
+
 function updateSaveStateBadge() {
   const saveState = document.getElementById("save-state");
   if (!saveState || !session.active) return;
@@ -132,7 +191,7 @@ function updateSaveStateBadge() {
   dot.className = "save-dot";
   const label = session.status === "connected"
     ? " Live · Raum " + session.code
-    : (session.status === "reconnecting" ? " Verbindet neu …" : " Verbindet …");
+    : (session.status === "error" ? " Sync-Fehler" : " Verbindet …");
   saveState.replaceChildren(dot, document.createTextNode(label));
 }
 
@@ -140,8 +199,16 @@ function renderCollabUi() {
   const collabBtn = document.getElementById("collab-button");
   const collabLabel = document.getElementById("collab-button-label");
   const avatarsBar = document.getElementById("collab-avatars");
+  const authView = document.getElementById("collab-auth-view");
+  const accountBar = document.getElementById("collab-account-bar");
+  const accountName = document.getElementById("collab-account-name");
+  const accountAvatar = document.getElementById("collab-account-avatar");
+  const signInBtn = document.getElementById("collab-google-signin");
+  const inviteNote = document.getElementById("collab-auth-invite");
   const setupView = document.getElementById("collab-setup-view");
   const activeView = document.getElementById("collab-active-view");
+  const createBtn = document.getElementById("collab-create-btn");
+  const joinBtn = document.getElementById("collab-join-btn");
   const codeDisplay = document.getElementById("collab-room-code");
   const statusBadge = document.getElementById("collab-status-badge");
   const memberList = document.getElementById("collab-member-list");
@@ -152,6 +219,7 @@ function renderCollabUi() {
     syncBanner.hidden = true;
   }
 
+  const verified = isVerifiedUser();
   const users = Array.from(session.users.values());
 
   if (collabBtn) {
@@ -173,10 +241,10 @@ function renderCollabUi() {
       visible.forEach(function (user) {
         const chip = document.createElement("span");
         chip.className = "collab-avatar";
-        if (user.clientId === session.clientId) chip.classList.add("is-self");
+        if (user.uid === session.uid) chip.classList.add("is-self");
         chip.style.backgroundColor = user.color;
         chip.textContent = initialsFor(user.name);
-        chip.title = user.clientId === session.clientId ? user.name + " (Du)" : user.name;
+        chip.title = user.uid === session.uid ? user.name + " (Du)" : user.name;
         avatarsBar.append(chip);
       });
       if (users.length > 4) {
@@ -188,8 +256,39 @@ function renderCollabUi() {
     }
   }
 
-  if (setupView) setupView.hidden = session.active;
-  if (activeView) activeView.hidden = !session.active;
+  if (authView) authView.hidden = verified;
+  if (accountBar) accountBar.hidden = !verified;
+  if (setupView) setupView.hidden = !verified || session.active;
+  if (activeView) activeView.hidden = !verified || !session.active;
+
+  if (signInBtn) {
+    signInBtn.disabled = authState.signingIn || Boolean(authState.error);
+    const labelSpan = signInBtn.querySelector("span");
+    if (labelSpan) {
+      labelSpan.textContent = authState.signingIn ? "Anmeldung läuft …" : "Mit Google anmelden";
+    }
+  }
+
+  if (inviteNote) {
+    if (!verified && pendingInviteCode) {
+      inviteNote.textContent = "Einladung für Raum " + pendingInviteCode + " erkannt. Nach der Anmeldung kannst du direkt beitreten.";
+      inviteNote.hidden = false;
+    } else {
+      inviteNote.hidden = true;
+    }
+  }
+
+  if (verified && authState.user) {
+    const labelName = sanitizeDisplayName(authState.user.displayName || profile.name, "Google-Konto");
+    if (accountName) accountName.textContent = labelName;
+    if (accountAvatar) {
+      accountAvatar.style.backgroundColor = profile.color;
+      accountAvatar.textContent = initialsFor(labelName);
+    }
+  }
+
+  if (createBtn) createBtn.disabled = session.busy || !verified;
+  if (joinBtn) joinBtn.disabled = session.busy || !verified;
 
   if (session.active) {
     if (codeDisplay) codeDisplay.textContent = session.code || "------";
@@ -197,8 +296,8 @@ function renderCollabUi() {
       const isOk = session.status === "connected";
       statusBadge.classList.toggle("is-warning", !isOk);
       statusBadge.textContent = isOk
-        ? "Live verbunden"
-        : (session.status === "reconnecting" ? "Verbindung wird wiederhergestellt …" : "Verbinde …");
+        ? "Live über Firebase"
+        : (session.status === "error" ? "Verbindungsproblem" : "Verbinde …");
     }
     if (memberCount) memberCount.textContent = String(users.length);
     if (memberList) {
@@ -218,7 +317,7 @@ function renderCollabUi() {
 
         li.append(badge, nameSpan);
 
-        if (user.clientId === session.clientId) {
+        if (user.uid === session.uid) {
           const selfTag = document.createElement("span");
           selfTag.className = "collab-self-tag";
           selfTag.textContent = "Du";
@@ -246,7 +345,7 @@ export function renderRemoteSelections() {
 
   const byElement = new Map();
   session.users.forEach(function (user) {
-    if (user.clientId === session.clientId || !user.selectedId) return;
+    if (user.uid === session.uid || !user.selectedId) return;
     if (!byElement.has(user.selectedId)) byElement.set(user.selectedId, []);
     byElement.get(user.selectedId).push(user);
   });
@@ -276,376 +375,224 @@ export function renderRemoteSelections() {
   });
 }
 
-function renderRemoteCursors() {
-  const layer = document.getElementById("collab-cursors");
-  if (!layer) return;
-  if (!session.active || state.closed) {
-    layer.replaceChildren();
-    return;
-  }
-
-  const now = Date.now();
-  const activeIds = new Set();
-
-  session.cursors.forEach(function (cursor, clientId) {
-    if (clientId === session.clientId) return;
-    const user = session.users.get(clientId);
-    if (!user || !cursor.visible || cursor.closed || now - cursor.ts > 6000) return;
-    activeIds.add(clientId);
-
-    let el = layer.querySelector('[data-cursor-id="' + CSS.escape(clientId) + '"]');
-    if (!el) {
-      el = document.createElement("div");
-      el.className = "collab-cursor";
-      el.dataset.cursorId = clientId;
-      el.setAttribute("aria-hidden", "true");
-
-      const svgNS = "http://www.w3.org/2000/svg";
-      const svg = document.createElementNS(svgNS, "svg");
-      svg.setAttribute("class", "collab-cursor-arrow");
-      svg.setAttribute("width", "16");
-      svg.setAttribute("height", "16");
-      svg.setAttribute("viewBox", "0 0 16 16");
-      const path = document.createElementNS(svgNS, "path");
-      path.setAttribute("d", "M2 1.5 L13.5 7.5 L8.2 9.1 L6.2 14.2 Z");
-      path.setAttribute("stroke", "#ffffff");
-      path.setAttribute("stroke-width", "1.4");
-      path.setAttribute("stroke-linejoin", "round");
-      svg.append(path);
-
-      const label = document.createElement("span");
-      label.className = "collab-cursor-label";
-
-      el.append(svg, label);
-      layer.append(el);
-    }
-
-    const pathNode = el.querySelector("path");
-    const labelNode = el.querySelector(".collab-cursor-label");
-    if (pathNode) pathNode.setAttribute("fill", user.color);
-    if (labelNode) {
-      labelNode.style.backgroundColor = user.color;
-      labelNode.textContent = user.name;
-    }
-    el.style.left = (cursor.x / 10) + "%";
-    el.style.top = (cursor.y / 7) + "%";
-  });
-
-  Array.from(layer.children).forEach(function (child) {
-    if (!activeIds.has(child.dataset.cursorId)) child.remove();
-  });
-}
-
-function sendMessage(payload) {
-  if (!session.active) return;
-  if (session.ws && session.ws.readyState === WebSocket.OPEN) {
-    session.ws.send(JSON.stringify(payload));
-  } else if (payload.type !== "cursor:move" && payload.type !== "selection:change") {
-    if (session.pendingActions.length < 40) {
-      session.pendingActions.push(payload);
-    }
-  }
-}
-
 function isInspectorFocused() {
   const inspector = document.getElementById("inspector-content");
   return Boolean(inspector && document.activeElement && inspector.contains(document.activeElement));
 }
 
-function applyRemoteProject(projectData) {
+function applyRemoteSnapshotToState(resetHistory) {
+  if (!session.roomData) return;
+  const projectData = deserializeRoomProject(session.roomData, session.elementDocs);
+
+  // Preserve live dragged coordinates while the local user is mid-drag.
+  if (state.drag && state.drag.id) {
+    const localDragged = state.project.elements.find(function (el) { return el.id === state.drag.id; });
+    const remoteMatch = projectData.elements.find(function (el) { return el.id === state.drag.id; });
+    if (localDragged && remoteMatch) {
+      remoteMatch.x = localDragged.x;
+      remoteMatch.y = localDragged.y;
+    }
+  }
+
   const prevSelected = state.project.selectedId;
-  const elements = Array.isArray(projectData.elements)
-    ? projectData.elements.map(function (el) { return normalizeElement(el, false); })
-    : [];
-  state.project = {
-    title: String(projectData.title != null ? projectData.title : defaults.title).slice(0, 60),
-    paper: /^#[0-9a-f]{6}$/i.test(projectData.paper) ? projectData.paper : defaults.paper,
-    guides: projectData.guides !== false,
-    cover: normalizeCover(projectData.cover),
-    elements: elements,
-    selectedId: elements.some(function (el) { return el.id === prevSelected; }) ? prevSelected : null
-  };
-  const titleInput = document.getElementById("project-title");
-  if (titleInput && document.activeElement !== titleInput) {
-    titleInput.value = state.project.title;
-  }
-  session.lastSyncedProject = extractProjectData(state.project);
-  if (app.renderStage) app.renderStage();
-  if (!isInspectorFocused() && app.renderInspector) app.renderInspector();
-  else if (app.updateQuickActions) app.updateQuickActions();
-}
-
-function handleServerMessage(msg) {
-  if (!msg || typeof msg !== "object") return;
-
-  if (msg.type === "room:error") {
-    const errText = msg.message || "Verbindungsfehler im gemeinsamen Raum.";
-    showCollabError(errText);
-    showToast(errText);
-    if (!session.code || session.status === "connecting" || session.status === "reconnecting") {
-      cleanupConnection(false);
-      renderCollabUi();
-    }
-    return;
-  }
-
-  if (msg.type === "room:init") {
-    showCollabError("");
-    session.active = true;
-    session.status = "connected";
-    session.code = msg.code;
-    session.clientId = msg.clientId;
-    session.rev = msg.rev || 1;
-    session.reconnectAttempts = 0;
-    session.users.clear();
-    if (Array.isArray(msg.users)) {
-      msg.users.forEach(function (u) { session.users.set(u.clientId, u); });
-    }
-    syncRoomUrl(session.code);
-
-    isApplyingRemote = true;
-    try {
-      applyRemoteProject(msg.project || defaults);
-      if (app.resetHistoryBase) app.resetHistoryBase();
-    } finally {
-      isApplyingRemote = false;
-    }
-
-    if (session.pendingActions.length > 0 && session.ws && session.ws.readyState === WebSocket.OPEN) {
-      const queued = session.pendingActions.splice(0);
-      queued.forEach(function (action) { session.ws.send(JSON.stringify(action)); });
-    }
-    if (state.project.selectedId) {
-      sendMessage({ type: "selection:change", selectedId: state.project.selectedId });
-    }
-
-    renderCollabUi();
-    renderRemoteSelections();
-    renderRemoteCursors();
-    return;
-  }
-
-  if (msg.type === "room:left") {
-    return;
-  }
-
-  if (msg.type === "user:joined" && msg.user) {
-    session.users.set(msg.user.clientId, msg.user);
-    renderCollabUi();
-    showToast(msg.user.name + " ist beigetreten");
-    return;
-  }
-
-  if (msg.type === "user:left" && msg.clientId) {
-    const departed = session.users.get(msg.clientId);
-    session.users.delete(msg.clientId);
-    session.cursors.delete(msg.clientId);
-    renderCollabUi();
-    renderRemoteSelections();
-    renderRemoteCursors();
-    if (departed && departed.clientId !== session.clientId) {
-      showToast(departed.name + " hat den Raum verlassen");
-    }
-    return;
-  }
-
-  if (msg.type === "user:updated" && msg.user) {
-    session.users.set(msg.user.clientId, msg.user);
-    renderCollabUi();
-    renderRemoteSelections();
-    renderRemoteCursors();
-    return;
-  }
-
-  if (msg.type === "selection:change" && msg.clientId) {
-    const user = session.users.get(msg.clientId);
-    if (user) {
-      user.selectedId = msg.selectedId || null;
-      renderRemoteSelections();
-    }
-    return;
-  }
-
-  if (msg.type === "cursor:move" && msg.clientId) {
-    session.cursors.set(msg.clientId, {
-      x: msg.x,
-      y: msg.y,
-      visible: msg.visible !== false,
-      closed: Boolean(msg.closed),
-      ts: Date.now()
-    });
-    renderRemoteCursors();
-    return;
-  }
+  const keepSelection = projectData.elements.some(function (el) { return el.id === prevSelected; });
 
   isApplyingRemote = true;
   try {
-    if (typeof msg.rev === "number") session.rev = msg.rev;
-
-    if (msg.type === "element:upsert" && msg.element) {
-      const incoming = normalizeElement(msg.element, false);
-      const isLocallyDragged = state.drag && state.drag.id === incoming.id;
-      const existingIndex = state.project.elements.findIndex(function (el) { return el.id === incoming.id; });
-      if (existingIndex >= 0) {
-        if (isLocallyDragged) {
-          incoming.x = state.project.elements[existingIndex].x;
-          incoming.y = state.project.elements[existingIndex].y;
-        }
-        state.project.elements[existingIndex] = incoming;
-      } else {
-        const idx = Number.isInteger(msg.index)
-          ? Math.max(0, Math.min(msg.index, state.project.elements.length))
-          : state.project.elements.length;
-        state.project.elements.splice(idx, 0, incoming);
-      }
-      session.lastSyncedProject = extractProjectData(state.project);
-      if (app.renderStage) app.renderStage();
-      if (state.project.selectedId === incoming.id && !isInspectorFocused() && app.renderInspector) {
-        app.renderInspector();
-      } else if (app.updateQuickActions) {
-        app.updateQuickActions();
-      }
-    } else if (msg.type === "element:delete" && msg.id) {
-      const before = state.project.elements.length;
-      state.project.elements = state.project.elements.filter(function (el) { return el.id !== msg.id; });
-      if (state.project.elements.length !== before) {
-        const wasSelected = state.project.selectedId === msg.id;
-        if (wasSelected) state.project.selectedId = null;
-        session.lastSyncedProject = extractProjectData(state.project);
-        if (app.renderStage) app.renderStage();
-        if (wasSelected && app.renderInspector) app.renderInspector();
-        else if (app.updateQuickActions) app.updateQuickActions();
-      }
-    } else if (msg.type === "element:reorder" && Array.isArray(msg.order)) {
-      const byId = new Map(state.project.elements.map(function (el) { return [el.id, el]; }));
-      const ordered = [];
-      const seen = new Set();
-      msg.order.forEach(function (id) {
-        if (byId.has(id) && !seen.has(id)) {
-          ordered.push(byId.get(id));
-          seen.add(id);
-        }
-      });
-      state.project.elements.forEach(function (el) {
-        if (!seen.has(el.id)) ordered.push(el);
-      });
-      state.project.elements = ordered;
-      session.lastSyncedProject = extractProjectData(state.project);
-      if (app.renderStage) app.renderStage();
-      if (app.updateQuickActions) app.updateQuickActions();
-    } else if (msg.type === "project:meta") {
-      if (typeof msg.title === "string") state.project.title = msg.title.slice(0, 60);
-      if (typeof msg.paper === "string" && /^#[0-9a-f]{6}$/i.test(msg.paper)) state.project.paper = msg.paper;
-      if (typeof msg.guides === "boolean") state.project.guides = msg.guides;
-      const titleInput = document.getElementById("project-title");
-      if (titleInput && document.activeElement !== titleInput) {
-        titleInput.value = state.project.title;
-      }
-      session.lastSyncedProject = extractProjectData(state.project);
-      if (app.renderStage) app.renderStage();
-    } else if (msg.type === "cover:update") {
-      state.project.cover = normalizeCover(msg.cover);
-      session.lastSyncedProject = extractProjectData(state.project);
-      if (app.renderCover) app.renderCover();
-      if (state.closed && !isInspectorFocused() && app.renderInspector) app.renderInspector();
-    } else if (msg.type === "project:replace" && msg.project) {
-      applyRemoteProject(msg.project);
+    state.project = {
+      title: projectData.title,
+      paper: projectData.paper,
+      guides: projectData.guides,
+      cover: projectData.cover,
+      elements: projectData.elements,
+      selectedId: keepSelection ? prevSelected : null
+    };
+    const titleInput = document.getElementById("project-title");
+    if (titleInput && document.activeElement !== titleInput) {
+      titleInput.value = state.project.title;
     }
+    session.lastSyncedProject = extractProjectData(state.project);
+    if (resetHistory && app.resetHistoryBase) {
+      app.resetHistoryBase();
+    }
+    if (app.renderStage) app.renderStage();
+    if (!isInspectorFocused() && app.renderInspector) app.renderInspector();
+    else if (app.updateQuickActions) app.updateQuickActions();
+    renderRemoteSelections();
   } finally {
     isApplyingRemote = false;
   }
+}
+
+function detachListeners() {
+  clearTimeout(syncDebounceTimer);
+  syncDebounceTimer = null;
+  while (session.unsubscribers.length > 0) {
+    const unsub = session.unsubscribers.pop();
+    try { unsub(); } catch { /* ignore */ }
+  }
+}
+
+function resetSessionState() {
+  detachListeners();
+  session.active = false;
+  session.busy = false;
+  session.status = "idle";
+  session.code = null;
+  session.uid = null;
+  session.users.clear();
+  session.hasMembersSnapshot = false;
+  session.hasRoomSnapshot = false;
+  session.hasElementsSnapshot = false;
+  session.roomData = null;
+  session.elementDocs = [];
+  session.knownElementIds.clear();
+  session.lastSyncedProject = null;
+  session.lastSentSelectedId = null;
+  syncRoomUrl(null);
   renderRemoteSelections();
 }
 
-function cleanupConnection(keepRoomMeta) {
-  clearTimeout(session.reconnectTimer);
-  session.reconnectTimer = null;
-  clearTimeout(pendingMoveTimer);
-  pendingMoveTimer = null;
-  pendingMoveItem = null;
-  if (session.ws) {
-    session.intentionalClose = true;
-    try { session.ws.close(); } catch { /* ignore */ }
-    session.ws = null;
+function handleListenerFailure(error, opType, path, fallbackMessage) {
+  try {
+    handleFirestoreError(error, opType, path);
+  } catch {
+    // Structured error has been logged by handleFirestoreError.
   }
-  session.cursors.clear();
-  if (!keepRoomMeta) {
-    session.active = false;
-    session.status = "idle";
-    session.code = null;
-    session.clientId = null;
-    session.rev = 0;
-    session.users.clear();
-    session.pendingActions = [];
-    session.lastSyncedProject = null;
-    syncRoomUrl(null);
-  }
-  renderRemoteSelections();
-  renderRemoteCursors();
+  session.status = "error";
+  showCollabError(fallbackMessage);
+  renderCollabUi();
 }
 
-function openSocketAndSend(initialMessage) {
-  cleanupConnection(true);
-  session.intentionalClose = false;
-  session.status = session.active ? "reconnecting" : "connecting";
+function attachRoomListeners(code, isNewlyCreated) {
+  const { db } = getFirebaseServices();
+  if (!db || !isVerifiedUser()) return;
+
+  detachListeners();
+  session.active = true;
+  session.status = "connecting";
+  session.code = code;
+  session.uid = authState.user.uid;
+  session.hasMembersSnapshot = false;
+  session.hasRoomSnapshot = false;
+  session.hasElementsSnapshot = false;
+  session.roomData = null;
+  session.elementDocs = [];
+  session.knownElementIds.clear();
+  session.lastSentSelectedId = null;
+  pendingInviteCode = null;
+  syncRoomUrl(code);
   renderCollabUi();
 
-  let ws;
-  try {
-    ws = new WebSocket(getWsUrl());
-  } catch {
-    showCollabError("WebSocket-Verbindung konnte nicht gestartet werden.");
-    cleanupConnection(false);
-    renderCollabUi();
-    return;
-  }
+  let didResetHistory = isNewlyCreated;
+  const roomPath = "rooms/" + code;
+  const membersPath = "rooms/" + code + "/members";
+  const elementsPath = "rooms/" + code + "/elements";
 
-  session.ws = ws;
-
-  ws.addEventListener("open", function () {
-    if (session.ws !== ws) return;
-    ws.send(JSON.stringify(initialMessage));
-  });
-
-  ws.addEventListener("message", function (event) {
-    if (session.ws !== ws) return;
-    let parsed;
-    try {
-      parsed = JSON.parse(String(event.data));
-    } catch {
-      return;
-    }
-    handleServerMessage(parsed);
-  });
-
-  ws.addEventListener("close", function () {
-    if (session.ws !== ws) return;
-    session.ws = null;
-    if (session.intentionalClose) return;
-    if (!session.active || !session.code) {
-      showCollabError("Verbindung zum Server fehlgeschlagen. Läuft der Server?");
-      cleanupConnection(false);
+  const unsubRoom = onSnapshot(
+    doc(db, "rooms", code),
+    function (snap) {
+      if (!session.active || session.code !== code) return;
+      if (!snap.exists()) {
+        showToast("Der gemeinsame Raum wurde geschlossen.");
+        resetSessionState();
+        if (app.resumeLocalStorage) app.resumeLocalStorage();
+        renderCollabUi();
+        return;
+      }
+      session.roomData = snap.data();
+      session.hasRoomSnapshot = true;
+      session.status = "connected";
+      if (session.hasElementsSnapshot) {
+        const shouldReset = !didResetHistory;
+        didResetHistory = true;
+        applyRemoteSnapshotToState(shouldReset);
+      }
       renderCollabUi();
-      return;
+    },
+    function (err) {
+      handleListenerFailure(err, OperationType.GET, roomPath, "Verbindung zum Raum unterbrochen.");
     }
-    session.status = "reconnecting";
-    renderCollabUi();
-    const delay = Math.min(10000, 1000 * Math.pow(2, session.reconnectAttempts));
-    session.reconnectAttempts += 1;
-    session.reconnectTimer = window.setTimeout(function () {
-      if (!session.active || !session.code) return;
-      openSocketAndSend({
-        type: "room:join",
-        code: session.code,
-        name: profile.name || "Gast",
-        color: profile.color
-      });
-    }, delay);
-  });
+  );
 
-  ws.addEventListener("error", function () {
-    // Close event handles fallback & reconnect messaging.
-  });
+  const membersQuery = query(
+    collection(db, "rooms", code, "members"),
+    where("roomId", "==", code),
+    limit(20)
+  );
+  const unsubMembers = onSnapshot(
+    membersQuery,
+    function (snap) {
+      if (!session.active || session.code !== code) return;
+      const prevUsers = new Map(session.users);
+      session.users.clear();
+      snap.forEach(function (docSnap) {
+        const data = docSnap.data();
+        if (!data || !data.uid) return;
+        session.users.set(data.uid, {
+          uid: data.uid,
+          name: sanitizeDisplayName(data.name),
+          color: sanitizeColor(data.color),
+          selectedId: typeof data.selectedId === "string" && data.selectedId ? data.selectedId : null
+        });
+      });
+
+      if (session.hasMembersSnapshot) {
+        session.users.forEach(function (user, uid) {
+          if (uid !== session.uid && !prevUsers.has(uid)) {
+            showToast(user.name + " ist beigetreten");
+          }
+        });
+        prevUsers.forEach(function (user, uid) {
+          if (uid !== session.uid && !session.users.has(uid)) {
+            showToast(user.name + " hat den Raum verlassen");
+          }
+        });
+      }
+      session.hasMembersSnapshot = true;
+      renderCollabUi();
+      renderRemoteSelections();
+    },
+    function (err) {
+      handleListenerFailure(err, OperationType.LIST, membersPath, "Teilnehmenden-Liste konnte nicht geladen werden.");
+    }
+  );
+
+  const elementsQuery = query(
+    collection(db, "rooms", code, "elements"),
+    where("roomId", "==", code),
+    limit(500)
+  );
+  const unsubElements = onSnapshot(
+    elementsQuery,
+    function (snap) {
+      if (!session.active || session.code !== code) return;
+      const docs = [];
+      const ids = new Set();
+      snap.forEach(function (docSnap) {
+        const data = docSnap.data();
+        if (data) {
+          docs.push(data);
+          ids.add(docSnap.id);
+        }
+      });
+      session.elementDocs = docs;
+      session.knownElementIds = ids;
+      session.hasElementsSnapshot = true;
+      session.status = "connected";
+      if (session.hasRoomSnapshot) {
+        const shouldReset = !didResetHistory;
+        didResetHistory = true;
+        applyRemoteSnapshotToState(shouldReset);
+      }
+      renderCollabUi();
+    },
+    function (err) {
+      handleListenerFailure(err, OperationType.LIST, elementsPath, "Lapbook-Elemente konnten nicht synchronisiert werden.");
+    }
+  );
+
+  session.unsubscribers.push(unsubRoom, unsubMembers, unsubElements);
 }
 
 function readNameFromInput() {
@@ -654,108 +601,491 @@ function readNameFromInput() {
     profile.name = input.value.trim().slice(0, 24);
     saveProfile();
   }
-  return profile.name || "Gast";
+  const fallback = authState.user && authState.user.displayName ? authState.user.displayName : "Gast";
+  return sanitizeDisplayName(profile.name, sanitizeDisplayName(fallback));
 }
 
-function startNewRoom() {
+async function startNewRoom() {
   showCollabError("");
+  const { db } = getFirebaseServices();
+  if (!db || !isVerifiedUser()) {
+    showCollabError("Bitte melde dich zuerst mit Google an.");
+    return;
+  }
+
+  session.busy = true;
+  renderCollabUi();
+  const uid = authState.user.uid;
   const name = readNameFromInput();
-  openSocketAndSend({
-    type: "room:create",
-    name: name,
-    color: profile.color,
-    project: extractProjectData(state.project)
-  });
+
+  try {
+    let code = null;
+    for (let attempt = 0; attempt < 4; attempt += 1) {
+      const candidate = generateRoomCode();
+      const candidatePath = "rooms/" + candidate;
+      let existingSnap;
+      try {
+        existingSnap = await getDoc(doc(db, "rooms", candidate));
+      } catch (err) {
+        handleFirestoreError(err, OperationType.GET, candidatePath);
+      }
+      if (!existingSnap.exists()) {
+        code = candidate;
+        break;
+      }
+    }
+    if (!code) {
+      throw new Error("Kein freier Raumcode verfügbar. Bitte versuche es erneut.");
+    }
+
+    const projectData = extractProjectData(state.project);
+    const ts = serverTimestamp();
+
+    // Atomic batch: create room + owner membership together (satisfies Pillar 7 existsAfter rule).
+    const roomBatch = writeBatch(db);
+    roomBatch.set(
+      doc(db, "rooms", code),
+      serializeRoomCreatePayload(projectData, { code, uid, timestamp: ts })
+    );
+    roomBatch.set(
+      doc(db, "rooms", code, "members", uid),
+      serializeMemberCreatePayload({
+        uid,
+        roomId: code,
+        name,
+        color: profile.color,
+        selectedId: state.project.selectedId || "",
+        timestamp: ts
+      })
+    );
+    try {
+      await roomBatch.commit();
+    } catch (err) {
+      handleFirestoreError(err, OperationType.CREATE, "rooms/" + code);
+    }
+
+    // Write initial elements in bounded chunks now that owner membership exists.
+    const elements = Array.isArray(projectData.elements) ? projectData.elements : [];
+    for (let offset = 0; offset < elements.length; offset += BATCH_CHUNK_LIMIT) {
+      const chunk = elements.slice(offset, offset + BATCH_CHUNK_LIMIT);
+      const elBatch = writeBatch(db);
+      chunk.forEach(function (el, idx) {
+        const order = offset + idx;
+        const payload = serializeElementCreatePayload(el, {
+          roomId: code,
+          order,
+          uid,
+          timestamp: serverTimestamp()
+        });
+        elBatch.set(doc(db, "rooms", code, "elements", payload.id), payload);
+      });
+      try {
+        await elBatch.commit();
+      } catch (err) {
+        handleFirestoreError(err, OperationType.CREATE, "rooms/" + code + "/elements");
+      }
+    }
+
+    session.busy = false;
+    attachRoomListeners(code, true);
+    showToast("Raum " + code + " erstellt");
+  } catch (error) {
+    session.busy = false;
+    showCollabError("Raum konnte nicht erstellt werden. Bitte versuche es erneut.");
+    renderCollabUi();
+  }
 }
 
-function joinExistingRoom(rawCode) {
+async function joinExistingRoom(rawCode) {
   showCollabError("");
-  const code = sanitizeCode(rawCode);
+  const { db } = getFirebaseServices();
+  if (!db || !isVerifiedUser()) {
+    showCollabError("Bitte melde dich zuerst mit Google an.");
+    return;
+  }
+
+  const code = sanitizeRoomCode(rawCode);
   if (!code) {
     showCollabError("Bitte gib einen 6-stelligen Raumcode ein (z. B. K4M9QP).");
     const input = document.getElementById("collab-join-code");
     if (input) input.focus();
     return;
   }
+
+  session.busy = true;
+  renderCollabUi();
+  const uid = authState.user.uid;
   const name = readNameFromInput();
-  openSocketAndSend({
-    type: "room:join",
-    code: code,
-    name: name,
-    color: profile.color
-  });
+  const roomPath = "rooms/" + code;
+  const memberPath = "rooms/" + code + "/members/" + uid;
+
+  try {
+    let roomSnap;
+    try {
+      roomSnap = await getDoc(doc(db, "rooms", code));
+    } catch (err) {
+      handleFirestoreError(err, OperationType.GET, roomPath);
+    }
+
+    if (!roomSnap.exists()) {
+      session.busy = false;
+      showCollabError("Raum „" + code + "“ wurde nicht gefunden. Prüfe den Code.");
+      renderCollabUi();
+      return;
+    }
+
+    const memberRef = doc(db, "rooms", code, "members", uid);
+    let alreadyMember = false;
+    try {
+      const existingMember = await getDoc(memberRef);
+      alreadyMember = existingMember.exists();
+    } catch {
+      // Non-members cannot read /members/{uid} before joining; proceed directly to create.
+      alreadyMember = false;
+    }
+
+    if (alreadyMember) {
+      try {
+        await updateDoc(memberRef, {
+          name,
+          color: sanitizeColor(profile.color),
+          selectedId: "",
+          updatedAt: serverTimestamp()
+        });
+      } catch (err) {
+        handleFirestoreError(err, OperationType.UPDATE, memberPath);
+      }
+    } else {
+      try {
+        await setDoc(
+          memberRef,
+          serializeMemberCreatePayload({
+            uid,
+            roomId: code,
+            name,
+            color: profile.color,
+            selectedId: "",
+            timestamp: serverTimestamp()
+          })
+        );
+      } catch (err) {
+        handleFirestoreError(err, OperationType.CREATE, memberPath);
+      }
+    }
+
+    session.busy = false;
+    attachRoomListeners(code, false);
+    showToast("Raum " + code + " beigetreten");
+  } catch {
+    session.busy = false;
+    showCollabError("Beitritt zum Raum fehlgeschlagen. Bitte versuche es erneut.");
+    renderCollabUi();
+  }
 }
 
-export function leaveRoom() {
+export async function leaveRoom(silent) {
   if (!session.active) return;
-  if (session.ws && session.ws.readyState === WebSocket.OPEN) {
-    try { session.ws.send(JSON.stringify({ type: "room:leave" })); } catch { /* ignore */ }
-  }
-  cleanupConnection(false);
+  const code = session.code;
+  const uid = session.uid;
+  const { db } = getFirebaseServices();
+
+  resetSessionState();
   if (app.resumeLocalStorage) app.resumeLocalStorage();
   renderCollabUi();
-  showToast("Raum verlassen – Änderungen bleiben lokal erhalten");
+
+  if (db && code && uid && isVerifiedUser()) {
+    const memberPath = "rooms/" + code + "/members/" + uid;
+    try {
+      await deleteDoc(doc(db, "rooms", code, "members", uid));
+    } catch (err) {
+      try {
+        handleFirestoreError(err, OperationType.DELETE, memberPath);
+      } catch {
+        // Ignore cleanup errors when leaving
+      }
+    }
+  }
+
+  if (!silent) {
+    showToast("Raum verlassen – Änderungen bleiben lokal erhalten");
+  }
 }
 
 export function isCollabActive() {
   return session.active;
 }
 
-export function notifyCollabProjectChanged() {
-  if (!session.active || isApplyingRemote) return;
-  const next = extractProjectData(state.project);
-  const actions = diffProjectChanges(session.lastSyncedProject, next);
-  session.lastSyncedProject = next;
-  actions.forEach(function (action) { sendMessage(action); });
-}
+async function commitProjectDiffToFirestore(prevSnapshot, nextSnapshot) {
+  if (!canWriteFirestore()) return;
+  const { db } = getFirebaseServices();
+  const code = session.code;
+  const uid = session.uid;
+  const actions = diffProjectChanges(prevSnapshot, nextSnapshot);
+  if (actions.length === 0) return;
 
-export function notifyCollabElementMove(item) {
-  if (!session.active || isApplyingRemote || !item) return;
-  pendingMoveItem = cloneData(item);
-  const flush = function () {
-    if (!pendingMoveItem || !session.active) return;
-    const toSend = pendingMoveItem;
-    pendingMoveItem = null;
-    lastMoveSentAt = Date.now();
-    if (session.lastSyncedProject && Array.isArray(session.lastSyncedProject.elements)) {
-      const idx = session.lastSyncedProject.elements.findIndex(function (el) { return el.id === toSend.id; });
-      if (idx >= 0) session.lastSyncedProject.elements[idx] = cloneData(toSend);
+  const indexById = new Map();
+  nextSnapshot.elements.forEach(function (el, idx) {
+    indexById.set(el.id, idx);
+  });
+
+  for (const action of actions) {
+    if (!canWriteFirestore() || session.code !== code) return;
+
+    if (action.type === "project:meta") {
+      const path = "rooms/" + code;
+      try {
+        await updateDoc(
+          doc(db, "rooms", code),
+          serializeRoomMetaUpdate({
+            title: action.title,
+            paper: action.paper,
+            guides: action.guides,
+            uid,
+            timestamp: serverTimestamp()
+          })
+        );
+      } catch (err) {
+        handleFirestoreError(err, OperationType.UPDATE, path);
+      }
+    } else if (action.type === "cover:update") {
+      const path = "rooms/" + code;
+      try {
+        await updateDoc(
+          doc(db, "rooms", code),
+          serializeRoomCoverUpdate(action.cover, {
+            uid,
+            timestamp: serverTimestamp()
+          })
+        );
+      } catch (err) {
+        handleFirestoreError(err, OperationType.UPDATE, path);
+      }
+    } else if (action.type === "element:delete") {
+      const id = action.id;
+      if (!VALID_ID_RE.test(id)) continue;
+      const path = "rooms/" + code + "/elements/" + id;
+      try {
+        await deleteDoc(doc(db, "rooms", code, "elements", id));
+        session.knownElementIds.delete(id);
+      } catch (err) {
+        handleFirestoreError(err, OperationType.DELETE, path);
+      }
+    } else if (action.type === "element:upsert" && action.element) {
+      const id = sanitizeElementId(action.element.id);
+      const order = indexById.has(id) ? indexById.get(id) : nextSnapshot.elements.length;
+      const elRef = doc(db, "rooms", code, "elements", id);
+      const path = "rooms/" + code + "/elements/" + id;
+      if (session.knownElementIds.has(id)) {
+        try {
+          await updateDoc(
+            elRef,
+            serializeElementUpdatePayload(action.element, {
+              order,
+              uid,
+              timestamp: serverTimestamp()
+            })
+          );
+        } catch (err) {
+          handleFirestoreError(err, OperationType.UPDATE, path);
+        }
+      } else {
+        try {
+          await setDoc(
+            elRef,
+            serializeElementCreatePayload(action.element, {
+              roomId: code,
+              order,
+              uid,
+              timestamp: serverTimestamp()
+            })
+          );
+          session.knownElementIds.add(id);
+        } catch (err) {
+          handleFirestoreError(err, OperationType.CREATE, path);
+        }
+      }
+    } else if (action.type === "element:reorder" && Array.isArray(action.order)) {
+      const batch = writeBatch(db);
+      let writes = 0;
+      action.order.forEach(function (id, idx) {
+        if (!session.knownElementIds.has(id) || !VALID_ID_RE.test(id)) return;
+        batch.update(doc(db, "rooms", code, "elements", id), {
+          order: idx,
+          updatedBy: uid,
+          updatedAt: serverTimestamp()
+        });
+        writes += 1;
+      });
+      if (writes > 0) {
+        try {
+          await batch.commit();
+        } catch (err) {
+          handleFirestoreError(err, OperationType.UPDATE, "rooms/" + code + "/elements");
+        }
+      }
+    } else if (action.type === "project:replace" && action.project) {
+      const target = action.project;
+      const roomUpdate = Object.assign(
+        serializeRoomMetaUpdate({
+          title: target.title,
+          paper: target.paper,
+          guides: target.guides,
+          uid,
+          timestamp: serverTimestamp()
+        }),
+        serializeRoomCoverUpdate(target.cover, {
+          uid,
+          timestamp: serverTimestamp()
+        })
+      );
+      try {
+        await updateDoc(doc(db, "rooms", code), roomUpdate);
+      } catch (err) {
+        handleFirestoreError(err, OperationType.UPDATE, "rooms/" + code);
+      }
+
+      const nextIds = new Set(target.elements.map(function (el) { return sanitizeElementId(el.id); }));
+      const toDelete = Array.from(session.knownElementIds).filter(function (id) { return !nextIds.has(id); });
+      for (let i = 0; i < toDelete.length; i += BATCH_CHUNK_LIMIT) {
+        const batch = writeBatch(db);
+        const chunk = toDelete.slice(i, i + BATCH_CHUNK_LIMIT);
+        chunk.forEach(function (id) {
+          batch.delete(doc(db, "rooms", code, "elements", id));
+        });
+        try {
+          await batch.commit();
+          chunk.forEach(function (id) { session.knownElementIds.delete(id); });
+        } catch (err) {
+          handleFirestoreError(err, OperationType.DELETE, "rooms/" + code + "/elements");
+        }
+      }
+
+      for (let i = 0; i < target.elements.length; i += BATCH_CHUNK_LIMIT) {
+        const batch = writeBatch(db);
+        const chunk = target.elements.slice(i, i + BATCH_CHUNK_LIMIT);
+        const added = [];
+        chunk.forEach(function (el, idx) {
+          const order = i + idx;
+          const id = sanitizeElementId(el.id);
+          const ref = doc(db, "rooms", code, "elements", id);
+          if (session.knownElementIds.has(id)) {
+            batch.update(
+              ref,
+              serializeElementUpdatePayload(el, { order, uid, timestamp: serverTimestamp() })
+            );
+          } else {
+            batch.set(
+              ref,
+              serializeElementCreatePayload(el, { roomId: code, order, uid, timestamp: serverTimestamp() })
+            );
+            added.push(id);
+          }
+        });
+        try {
+          await batch.commit();
+          added.forEach(function (id) { session.knownElementIds.add(id); });
+        } catch (err) {
+          handleFirestoreError(err, OperationType.WRITE, "rooms/" + code + "/elements");
+        }
+      }
     }
-    sendMessage({ type: "element:upsert", element: toSend });
-  };
-  const elapsed = Date.now() - lastMoveSentAt;
-  if (elapsed >= 45) {
-    clearTimeout(pendingMoveTimer);
-    pendingMoveTimer = null;
-    flush();
-  } else if (!pendingMoveTimer) {
-    pendingMoveTimer = window.setTimeout(function () {
-      pendingMoveTimer = null;
-      flush();
-    }, 45 - elapsed);
   }
 }
 
+function flushProjectSync() {
+  if (!canWriteFirestore() || isApplyingRemote) return;
+  const prev = session.lastSyncedProject;
+  const next = extractProjectData(state.project);
+  const preview = diffProjectChanges(prev, next);
+  if (preview.length === 0) return;
+
+  session.lastSyncedProject = next;
+  syncChain = syncChain
+    .then(function () {
+      return commitProjectDiffToFirestore(prev, next);
+    })
+    .catch(function () {
+      session.status = "error";
+      updateSaveStateBadge();
+    });
+}
+
+export function notifyCollabProjectChanged(forceImmediate) {
+  if (!session.active || isApplyingRemote || !canWriteFirestore()) return;
+  clearTimeout(syncDebounceTimer);
+  syncDebounceTimer = null;
+  if (forceImmediate === true) {
+    flushProjectSync();
+    return;
+  }
+  syncDebounceTimer = window.setTimeout(function () {
+    syncDebounceTimer = null;
+    flushProjectSync();
+  }, SYNC_DEBOUNCE_MS);
+}
+
 export function notifyCollabSelection(selectedId) {
-  if (!session.active || isApplyingRemote) return;
-  sendMessage({ type: "selection:change", selectedId: selectedId || null });
+  if (!canWriteFirestore() || isApplyingRemote) return;
+  const cleanId = typeof selectedId === "string" && VALID_ID_RE.test(selectedId) ? selectedId : "";
+  if (cleanId === session.lastSentSelectedId) return;
+  session.lastSentSelectedId = cleanId;
+  const { db } = getFirebaseServices();
+  const path = "rooms/" + session.code + "/members/" + session.uid;
+  updateDoc(
+    doc(db, "rooms", session.code, "members", session.uid),
+    serializeMemberSelectionUpdate({
+      selectedId: cleanId,
+      timestamp: serverTimestamp()
+    })
+  ).catch(function (err) {
+    try {
+      handleFirestoreError(err, OperationType.UPDATE, path);
+    } catch {
+      // Ignore transient selection sync failure
+    }
+  });
+}
+
+function syncProfileToActiveRoom() {
+  if (!canWriteFirestore()) return;
+  const { db } = getFirebaseServices();
+  const path = "rooms/" + session.code + "/members/" + session.uid;
+  updateDoc(
+    doc(db, "rooms", session.code, "members", session.uid),
+    serializeMemberProfileUpdate({
+      name: readNameFromInput(),
+      color: profile.color,
+      timestamp: serverTimestamp()
+    })
+  ).catch(function (err) {
+    try {
+      handleFirestoreError(err, OperationType.UPDATE, path);
+    } catch {
+      // Logged via handleFirestoreError
+    }
+  });
 }
 
 export function openCollabModal(prefillCode) {
   const modal = document.getElementById("collab-modal");
   if (!modal) return;
-  showCollabError("");
+  showCollabError(authState.error || "");
   const nameInput = document.getElementById("collab-name");
   if (nameInput && nameInput.value !== profile.name) nameInput.value = profile.name;
   syncColorSwatches();
   const codeInput = document.getElementById("collab-join-code");
-  if (prefillCode && codeInput) {
-    codeInput.value = prefillCode;
+  if (prefillCode) {
+    pendingInviteCode = prefillCode;
+    if (codeInput) codeInput.value = prefillCode;
   }
   renderCollabUi();
   collabReturnFocus = document.activeElement;
   modal.hidden = false;
-  if (session.active) {
+
+  if (!isVerifiedUser()) {
+    const signInBtn = document.getElementById("collab-google-signin");
+    if (signInBtn) signInBtn.focus();
+  } else if (session.active) {
     const closeBtn = document.getElementById("collab-modal-close");
     if (closeBtn) closeBtn.focus();
   } else if (prefillCode && nameInput && !profile.name) {
@@ -822,6 +1152,8 @@ export function initCollab(context) {
   const collabBtn = document.getElementById("collab-button");
   const modal = document.getElementById("collab-modal");
   const closeBtn = document.getElementById("collab-modal-close");
+  const signInBtn = document.getElementById("collab-google-signin");
+  const signOutBtn = document.getElementById("collab-signout-btn");
   const nameInput = document.getElementById("collab-name");
   const createBtn = document.getElementById("collab-create-btn");
   const joinForm = document.getElementById("collab-join-form");
@@ -829,7 +1161,6 @@ export function initCollab(context) {
   const copyCodeBtn = document.getElementById("collab-copy-code");
   const copyLinkBtn = document.getElementById("collab-copy-link");
   const leaveBtn = document.getElementById("collab-leave-btn");
-  const stage = document.getElementById("lapbook-stage");
 
   if (nameInput) {
     nameInput.value = profile.name;
@@ -841,12 +1172,10 @@ export function initCollab(context) {
 
   document.querySelectorAll("[data-collab-color]").forEach(function (button) {
     button.addEventListener("click", function () {
-      profile.color = button.dataset.collabColor.toLowerCase();
+      profile.color = sanitizeColor(button.dataset.collabColor);
       saveProfile();
       syncColorSwatches();
-      if (session.active) {
-        sendMessage({ type: "user:update", name: profile.name || "Gast", color: profile.color });
-      }
+      syncProfileToActiveRoom();
     });
   });
   syncColorSwatches();
@@ -858,7 +1187,39 @@ export function initCollab(context) {
       if (event.target === modal) closeCollabModal();
     });
   }
-  if (createBtn) createBtn.addEventListener("click", startNewRoom);
+
+  if (signInBtn) {
+    signInBtn.addEventListener("click", async function () {
+      showCollabError("");
+      authState.signingIn = true;
+      renderCollabUi();
+      try {
+        await signInWithGoogle();
+      } catch (error) {
+        showCollabError(mapAuthError(error));
+      } finally {
+        authState.signingIn = false;
+        renderCollabUi();
+      }
+    });
+  }
+
+  if (signOutBtn) {
+    signOutBtn.addEventListener("click", async function () {
+      if (session.active) {
+        await leaveRoom(true);
+      }
+      try {
+        await signOutUser();
+        showToast("Abgemeldet");
+      } catch {
+        showCollabError("Abmelden fehlgeschlagen.");
+      }
+      renderCollabUi();
+    });
+  }
+
+  if (createBtn) createBtn.addEventListener("click", function () { startNewRoom(); });
   if (codeInput) {
     codeInput.addEventListener("input", function () {
       codeInput.value = codeInput.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6);
@@ -880,35 +1241,35 @@ export function initCollab(context) {
       if (session.code) copyText(buildInviteUrl(session.code), "Einladungslink kopiert");
     });
   }
-  if (leaveBtn) leaveBtn.addEventListener("click", leaveRoom);
+  if (leaveBtn) leaveBtn.addEventListener("click", function () { leaveRoom(false); });
 
-  if (stage) {
-    stage.addEventListener("pointermove", function (event) {
-      if (!session.active || state.closed) return;
-      const now = Date.now();
-      if (now - lastCursorSentAt < 40) return;
-      lastCursorSentAt = now;
-      const rect = stage.getBoundingClientRect();
-      if (!rect.width || !rect.height) return;
-      const x = ((event.clientX - rect.left) / rect.width) * 1000;
-      const y = ((event.clientY - rect.top) / rect.height) * 700;
-      sendMessage({ type: "cursor:move", x: x, y: y, visible: true, closed: false });
-    });
-    stage.addEventListener("pointerleave", function () {
-      if (!session.active) return;
-      sendMessage({ type: "cursor:move", x: 0, y: 0, visible: false, closed: state.closed });
-    });
-  }
+  subscribeAuth(function (nextAuth) {
+    const wasVerified = isVerifiedUser();
+    authState.ready = nextAuth.authReady;
+    authState.user = nextAuth.user;
+    authState.error = nextAuth.error;
 
-  cursorPruneTimer = window.setInterval(function () {
-    if (session.active && session.cursors.size > 0) renderRemoteCursors();
-  }, 2500);
+    if (nextAuth.user && !profile.name && nextAuth.user.displayName) {
+      profile.name = sanitizeDisplayName(nextAuth.user.displayName, "");
+      saveProfile();
+      if (nameInput) nameInput.value = profile.name;
+    }
 
+    if (wasVerified && !isVerifiedUser() && session.active) {
+      resetSessionState();
+      if (app.resumeLocalStorage) app.resumeLocalStorage();
+    }
+
+    renderCollabUi();
+  });
+
+  // Boot Firebase asynchronously so solo editing stays instant even offline.
+  initFirebase();
   renderCollabUi();
 
   // If opened with ?room=XXXXXX, prefill and open the collaboration dialog so the user can join immediately.
   try {
-    const paramCode = sanitizeCode(new URLSearchParams(window.location.search).get("room"));
+    const paramCode = sanitizeRoomCode(new URLSearchParams(window.location.search).get("room"));
     if (paramCode) {
       openCollabModal(paramCode);
     }

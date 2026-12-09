@@ -69,7 +69,7 @@ export function persist(forceStep) {
   trackHistory(snapshot, forceStep === true);
   updateHistoryButtons();
   if (isCollabActive()) {
-    notifyCollabProjectChanged();
+    notifyCollabProjectChanged(forceStep === true);
     return;
   }
   // Another tab saved in the meantime: keep the work in memory and ask instead of overwriting.

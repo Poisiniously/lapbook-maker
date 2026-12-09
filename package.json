@@ -13,5 +13,9 @@
   "dependencies": {
     "express": "^4.21.2",
     "ws": "^8.23.1"
+  },
+  "devDependencies": {
+    "@firebase/eslint-plugin-security-rules": "^0.0.2",
+    "eslint": "^10.16.0"
   }
 }
