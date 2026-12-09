@@ -4,6 +4,7 @@ import { defaults, cloneData, migrateType, normalizeElement, normalizeCover, uid
 import { projectSnapshot, trackHistory, updateHistoryButtons } from "./history.js?v=modules-9";
 import { showToast } from "./ui.js?v=modules-9";
 import { isQuotaExceededError, storageErrorLabel } from "./util.js?v=modules-9";
+import { isCollabActive, notifyCollabProjectChanged } from "./collab.js?v=modules-9";
 
 const STORAGE_KEY = "lapbook-maker-project-v1";
 const saveState = document.getElementById("save-state");
@@ -67,6 +68,10 @@ export function persist(forceStep) {
   const snapshot = projectSnapshot();
   trackHistory(snapshot, forceStep === true);
   updateHistoryButtons();
+  if (isCollabActive()) {
+    notifyCollabProjectChanged();
+    return;
+  }
   // Another tab saved in the meantime: keep the work in memory and ask instead of overwriting.
   const current = readStored();
   if (current !== lastStored) {
@@ -110,8 +115,15 @@ if (syncBanner) {
   });
 }
 
+export function resumeLocalStorage() {
+  lastStored = readStored();
+  if (syncBanner) syncBanner.hidden = true;
+  persist(false);
+}
+
 // Changes from other tabs arrive as storage events; show the banner right away.
 window.addEventListener("storage", function (event) {
+  if (isCollabActive()) return;
   if (event.key !== null && event.key !== STORAGE_KEY) return;
   if (event.newValue === lastStored) return;
   saveState.classList.add("is-warning");

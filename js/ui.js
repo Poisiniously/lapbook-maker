@@ -90,6 +90,35 @@ inspectorPanel.addEventListener("click", function (event) {
   if (button) openInfo(button.dataset.infoType);
 });
 
+const settingsModal = document.getElementById("settings-modal");
+const settingsButton = document.getElementById("settings-button");
+const settingsClose = document.getElementById("settings-modal-close");
+let settingsReturnFocus = null;
+
+export function openSettings() {
+  if (!settingsModal) return;
+  settingsReturnFocus = document.activeElement;
+  settingsModal.hidden = false;
+  if (settingsClose) settingsClose.focus();
+}
+
+export function isSettingsOpen() {
+  return Boolean(settingsModal && !settingsModal.hidden);
+}
+
+export function closeSettings() {
+  if (!settingsModal || settingsModal.hidden) return;
+  settingsModal.hidden = true;
+  if (settingsReturnFocus && typeof settingsReturnFocus.focus === "function") settingsReturnFocus.focus();
+  settingsReturnFocus = null;
+}
+
+if (settingsButton) settingsButton.addEventListener("click", openSettings);
+if (settingsClose) settingsClose.addEventListener("click", closeSettings);
+if (settingsModal) {
+  settingsModal.addEventListener("click", function (event) { if (event.target === settingsModal) closeSettings(); });
+}
+
 // Theme toggle: switches light and dark and remembers the choice.
 // Keep the browser UI color (mobile address bar) in line with the theme.
 function syncThemeColor() {
@@ -98,25 +127,37 @@ function syncThemeColor() {
   if (meta && color) meta.setAttribute("content", color);
 }
 const themeToggle = document.getElementById("theme-toggle");
+function setTheme(next) {
+  const mode = next === "dark" ? "dark" : "light";
+  document.documentElement.dataset.theme = mode;
+  syncThemeColor();
+  syncThemeButton();
+  try { localStorage.setItem("lapbook-theme", mode); } catch (error) { /* storage unavailable */ }
+}
 function syncThemeButton() {
-  if (!themeToggle) return;
   const dark = document.documentElement.dataset.theme === "dark";
-  themeToggle.textContent = dark ? "☀" : "☾";
-  themeToggle.setAttribute("aria-pressed", String(dark));
-  themeToggle.title = dark ? "Helles Design aktivieren" : "Dunkles Design aktivieren";
-  themeToggle.setAttribute("aria-label", themeToggle.title);
+  if (themeToggle) {
+    themeToggle.textContent = dark ? "☀" : "☾";
+    themeToggle.setAttribute("aria-pressed", String(dark));
+    themeToggle.title = dark ? "Helles Design aktivieren" : "Dunkles Design aktivieren";
+    themeToggle.setAttribute("aria-label", themeToggle.title);
+  }
+  document.querySelectorAll("[data-theme-choice]").forEach(function (button) {
+    const active = button.dataset.themeChoice === (dark ? "dark" : "light");
+    button.classList.toggle("is-active", active);
+    button.setAttribute("aria-pressed", String(active));
+  });
 }
 if (themeToggle) {
   syncThemeColor();
   syncThemeButton();
   themeToggle.addEventListener("click", function () {
-    const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
-    document.documentElement.dataset.theme = next;
-    syncThemeColor();
-    syncThemeButton();
-    try { localStorage.setItem("lapbook-theme", next); } catch (error) { /* storage unavailable */ }
+    setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
   });
 }
+document.querySelectorAll("[data-theme-choice]").forEach(function (button) {
+  button.addEventListener("click", function () { setTheme(button.dataset.themeChoice); });
+});
 
 const REPO_URL = "https://github.com/Poisiniously/lapbook-maker";
 

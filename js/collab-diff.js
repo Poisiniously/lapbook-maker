@@ -1,0 +1,82 @@
+// Pure diff helper that turns two project snapshots into minimal real-time sync operations.
+
+export function diffProjectChanges(prev, next) {
+  if (!next || typeof next !== "object") return [];
+  if (!prev || typeof prev !== "object") {
+    return [{ type: "project:replace", project: next }];
+  }
+
+  const actions = [];
+  const prevTitle = String(prev.title ?? "");
+  const nextTitle = String(next.title ?? "");
+  const prevPaper = String(prev.paper ?? "");
+  const nextPaper = String(next.paper ?? "");
+  const prevGuides = prev.guides !== false;
+  const nextGuides = next.guides !== false;
+
+  if (prevTitle !== nextTitle || prevPaper !== nextPaper || prevGuides !== nextGuides) {
+    actions.push({
+      type: "project:meta",
+      title: nextTitle,
+      paper: nextPaper,
+      guides: nextGuides
+    });
+  }
+
+  if (JSON.stringify(prev.cover || null) !== JSON.stringify(next.cover || null)) {
+    actions.push({
+      type: "cover:update",
+      cover: next.cover || null
+    });
+  }
+
+  const prevList = Array.isArray(prev.elements) ? prev.elements : [];
+  const nextList = Array.isArray(next.elements) ? next.elements : [];
+  const prevById = new Map(prevList.map((el) => [el.id, el]));
+  const nextById = new Map(nextList.map((el) => [el.id, el]));
+
+  const removedIds = [];
+  for (const el of prevList) {
+    if (!nextById.has(el.id)) removedIds.push(el.id);
+  }
+
+  const addedEntries = [];
+  const updatedElements = [];
+  for (let i = 0; i < nextList.length; i += 1) {
+    const el = nextList[i];
+    const oldEl = prevById.get(el.id);
+    if (!oldEl) {
+      addedEntries.push({ element: el, index: i });
+    } else if (JSON.stringify(oldEl) !== JSON.stringify(el)) {
+      updatedElements.push(el);
+    }
+  }
+
+  const totalMutations = removedIds.length + addedEntries.length + updatedElements.length;
+  if (totalMutations > 8) {
+    return [{ type: "project:replace", project: next }];
+  }
+
+  // Simulate order after deletes and indexed inserts to detect whether an explicit reorder is needed.
+  const simulatedIds = prevList.map((el) => el.id).filter((id) => nextById.has(id));
+  for (const id of removedIds) {
+    actions.push({ type: "element:delete", id });
+  }
+  for (const entry of addedEntries) {
+    actions.push({ type: "element:upsert", element: entry.element, index: entry.index });
+    const clampedIdx = Math.max(0, Math.min(entry.index, simulatedIds.length));
+    simulatedIds.splice(clampedIdx, 0, entry.element.id);
+  }
+  for (const el of updatedElements) {
+    actions.push({ type: "element:upsert", element: el });
+  }
+
+  const targetIds = nextList.map((el) => el.id);
+  const orderChanged = simulatedIds.length !== targetIds.length ||
+    simulatedIds.some((id, idx) => id !== targetIds[idx]);
+  if (orderChanged) {
+    actions.push({ type: "element:reorder", order: targetIds });
+  }
+
+  return actions;
+}

@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#f7f4ff">
   <meta name="description" content="Gestalte digitale Lapbooks mit Klappen, Faltbüchern, Taschen, Drehscheiben und vielen Papierformen.">
   <title>Lapbook Maker</title>
-  <link rel="stylesheet" href="styles.css?v=folds-43">
+  <link rel="stylesheet" href="styles.css?v=folds-44">
   <script type="module" src="app.js?v=modules-9"></script>
 </head>
 <body>
@@ -39,6 +39,16 @@
       <span class="save-state" id="save-state"><span class="save-dot"></span> Lokal gespeichert</span>
     </div>
     <div class="top-actions">
+      <div class="collab-avatars" id="collab-avatars" aria-label="Aktive Teilnehmende" hidden></div>
+      <button class="button collab-btn" id="collab-button" type="button" title="Zusammen an einem Lapbook arbeiten" aria-haspopup="dialog" aria-expanded="false">
+        <svg class="collab-icon" width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <circle cx="6" cy="5.5" r="2.4" stroke="currentColor" stroke-width="1.5"/>
+          <path d="M1.8 13.2c.4-2.2 2-3.4 4.2-3.4s3.8 1.2 4.2 3.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          <circle cx="11.2" cy="6.2" r="1.9" stroke="currentColor" stroke-width="1.4"/>
+          <path d="M10.8 10.2c1.6.2 2.9 1.2 3.4 3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+        </svg>
+        <span id="collab-button-label">Zusammen</span>
+      </button>
       <button class="button button-icon-only" id="theme-toggle" type="button" title="Farbschema umschalten" aria-label="Farbschema umschalten" aria-pressed="false">☾</button>
       <span class="action-divider" aria-hidden="true"></span>
       <button class="button button-danger" id="new-project" type="button" title="Lapbook zurücksetzen">Reset</button>
@@ -339,6 +349,8 @@
               </div>
             </div>
             <div class="stage-elements" id="stage-elements"></div>
+            <div class="collab-selections" id="collab-selections" aria-hidden="true"></div>
+            <div class="collab-cursors" id="collab-cursors" aria-hidden="true"></div>
           </div>
           <div class="lapbook-cover" id="lapbook-cover" hidden aria-label="Geschlossene Titelseite des Lapbooks">
             <canvas id="cover-canvas" class="cover-canvas" width="500" height="700"></canvas>
@@ -447,6 +459,69 @@
       <div class="confirm-actions">
         <button type="button" class="button" id="confirm-cancel">Abbrechen</button>
         <button type="button" class="button button-danger" id="confirm-ok">Fortfahren</button>
+      </div>
+    </div>
+  </div>
+  <div class="pocket-modal" id="collab-modal" hidden>
+    <div class="pocket-modal-dialog collab-dialog" role="dialog" aria-modal="true" aria-labelledby="collab-modal-title">
+      <header class="pocket-modal-head">
+        <h2 id="collab-modal-title">Zusammenarbeiten</h2>
+        <button type="button" class="pocket-modal-close" id="collab-modal-close" aria-label="Schließen">×</button>
+      </header>
+      <p class="collab-error" id="collab-error" role="alert" hidden></p>
+      <div id="collab-setup-view" class="collab-body">
+        <div class="collab-profile-box">
+          <label class="collab-label" for="collab-name">Dein Name</label>
+          <input id="collab-name" class="collab-input" type="text" maxlength="24" placeholder="z. B. Anna" autocomplete="nickname">
+          <div class="collab-color-row">
+            <span class="collab-color-caption">Deine Farbe</span>
+            <div class="swatch-row collab-swatches" role="group" aria-label="Farbe für deinen Cursor">
+              <button type="button" class="color-swatch" data-collab-color="#7957c8" style="background:#7957c8" title="Lila" aria-label="Lila" aria-pressed="false"></button>
+              <button type="button" class="color-swatch" data-collab-color="#e85d75" style="background:#e85d75" title="Koralle" aria-label="Koralle" aria-pressed="false"></button>
+              <button type="button" class="color-swatch" data-collab-color="#2a9d8f" style="background:#2a9d8f" title="Türkis" aria-label="Türkis" aria-pressed="false"></button>
+              <button type="button" class="color-swatch" data-collab-color="#e07a2f" style="background:#e07a2f" title="Orange" aria-label="Orange" aria-pressed="false"></button>
+              <button type="button" class="color-swatch" data-collab-color="#3b82f6" style="background:#3b82f6" title="Blau" aria-label="Blau" aria-pressed="false"></button>
+              <button type="button" class="color-swatch" data-collab-color="#c026d3" style="background:#c026d3" title="Beere" aria-label="Beere" aria-pressed="false"></button>
+            </div>
+          </div>
+        </div>
+        <div class="collab-card">
+          <h3>Neuen Raum starten</h3>
+          <p class="collab-copy">Teile dein aktuelles Lapbook per Code oder Link und bearbeitet es live zusammen.</p>
+          <button type="button" class="button button-accent collab-full-btn" id="collab-create-btn">Raum erstellen</button>
+        </div>
+        <form class="collab-card" id="collab-join-form" novalidate>
+          <h3>Einem Raum beitreten</h3>
+          <p class="collab-copy">Gib den 6-stelligen Raumcode deiner Gruppe ein.</p>
+          <div class="collab-join-row">
+            <label class="sr-only" for="collab-join-code">Raumcode</label>
+            <input id="collab-join-code" class="collab-input collab-code-input" type="text" maxlength="6" placeholder="K4M9QP" autocomplete="off" spellcheck="false">
+            <button type="submit" class="button" id="collab-join-btn">Beitreten</button>
+          </div>
+        </form>
+      </div>
+      <div id="collab-active-view" class="collab-body" hidden>
+        <div class="collab-room-banner">
+          <div class="collab-room-meta">
+            <span class="collab-status-badge" id="collab-status-badge">Live verbunden</span>
+            <span class="collab-room-caption">Raumcode</span>
+            <strong class="collab-room-code" id="collab-room-code">------</strong>
+          </div>
+          <div class="collab-share-actions">
+            <button type="button" class="button" id="collab-copy-code">Code kopieren</button>
+            <button type="button" class="button button-accent" id="collab-copy-link">Link kopieren</button>
+          </div>
+        </div>
+        <div class="collab-members-section">
+          <div class="collab-members-head">
+            <h3>Teilnehmende</h3>
+            <span class="count-pill" id="collab-member-count">1</span>
+          </div>
+          <ul class="collab-member-list" id="collab-member-list"></ul>
+        </div>
+        <div class="collab-active-footer">
+          <button type="button" class="button button-danger collab-full-btn" id="collab-leave-btn">Raum verlassen</button>
+        </div>
       </div>
     </div>
   </div>

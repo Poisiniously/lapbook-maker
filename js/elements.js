@@ -8,6 +8,7 @@ import { renderInspector } from "./inspector.js?v=modules-9";
 import { showToast } from "./ui.js?v=modules-9";
 import { uid, cloneData, normalizeElement } from "./model.js?v=modules-9";
 import { persist } from "./storage.js?v=modules-9";
+import { notifyCollabSelection } from "./collab.js?v=modules-9";
 
 const stageElements = document.getElementById("stage-elements");
 const selectionLabel = document.getElementById("selection-label");
@@ -118,6 +119,7 @@ export function addElement(type, sourceButton) {
   renderStage();
   renderInspector();
   persist(true);
+  notifyCollabSelection(item.id);
   animateFlyOut(sourceButton, stageElements.querySelector('[data-id="' + item.id + '"]'));
   showToast(typeName(type) + " hinzugefügt");
 }
@@ -143,6 +145,7 @@ export function cutSelected() {
   renderStage();
   renderInspector();
   persist(true);
+  notifyCollabSelection(null);
   showToast("Element ausgeschnitten");
 }
 
@@ -169,6 +172,7 @@ export function pasteClipboard() {
   renderStage();
   renderInspector();
   persist(true);
+  notifyCollabSelection(copy.id);
   replayClass(stageElements.querySelector('[data-id="' + copy.id + '"]'), "pop-in");
   showToast("Element eingefügt");
 }
@@ -195,6 +199,7 @@ export function duplicateSelected() {
   renderStage();
   renderInspector();
   persist(true);
+  notifyCollabSelection(copy.id);
   replayClass(stageElements.querySelector('[data-id="' + copy.id + '"]'), "pop-in");
   showToast("Element dupliziert");
 }
@@ -206,6 +211,7 @@ export function deleteSelected() {
   renderStage();
   renderInspector();
   persist(true);
+  notifyCollabSelection(null);
   showToast("Element entfernt");
 }
 
@@ -230,6 +236,7 @@ export function selectElement(id) {
   const selected = getSelected();
   selectionLabel.textContent = selected ? typeName(selected.type) : "Nichts ausgewählt";
   renderInspector();
+  notifyCollabSelection(id);
 }
 
 // Top quick-action bar in the Eigenschaften sidebar.

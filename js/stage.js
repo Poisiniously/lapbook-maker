@@ -6,6 +6,7 @@ import { tintColor } from "./shapes.js?v=modules-9";
 import { renderElement, getPanelTexts, syncToggleButton, syncBookletToggle, foldFlapTypes, bookletLeafCount } from "./render.js?v=modules-9";
 import { compressImageFile } from "./cover.js?v=modules-9";
 import { showToast } from "./ui.js?v=modules-9";
+import { notifyCollabElementMove, renderRemoteSelections } from "./collab.js?v=modules-9";
 
 let suppressNextClick = false;
 const sweepTimers = new WeakMap();
@@ -51,6 +52,10 @@ export function renderStage() {
     guideButton.textContent = state.project.guides === false ? "Linien: Aus" : "Linien: An";
     guideButton.setAttribute("aria-pressed", String(state.project.guides !== false));
   }
+  const settingsGuides = document.getElementById("settings-guides");
+  if (settingsGuides) settingsGuides.checked = state.project.guides !== false;
+  const settingsTitle = document.getElementById("settings-title");
+  if (settingsTitle && document.activeElement !== settingsTitle) settingsTitle.value = state.project.title;
   paperColor.value = state.project.paper;
   document.querySelectorAll("[data-paper-swatch]").forEach(function (button) {
     button.classList.toggle("is-active", button.dataset.paperSwatch.toLowerCase() === state.project.paper.toLowerCase());
@@ -58,6 +63,7 @@ export function renderStage() {
   const selected = app.getSelected();
   selectionLabel.textContent = selected ? app.typeName(selected.type) : "Nichts ausgewählt";
   if (app.renderCover) app.renderCover();
+  renderRemoteSelections();
 }
 
 export function applyZoom() {
@@ -195,6 +201,7 @@ stage.addEventListener("pointermove", function (event) {
     node.style.left = (item.x / 10) + "%";
     node.style.top = (item.y / 7) + "%";
   }
+  notifyCollabElementMove(item);
 });
 
 // Types whose single panels only depend on the panel's own classes.

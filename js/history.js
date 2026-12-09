@@ -42,6 +42,14 @@ export function updateHistoryButtons() {
   if (redoButton) redoButton.disabled = history.redo.length === 0;
 }
 
+export function resetHistoryBase() {
+  history.undo.length = 0;
+  history.redo.length = 0;
+  history.last = projectSnapshot();
+  history.lastTime = 0;
+  updateHistoryButtons();
+}
+
 function stepHistory(from, to, emptyMessage) {
   if (!from.length) { app.showToast(emptyMessage); return; }
   const target = from.pop();

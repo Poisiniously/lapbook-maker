@@ -11,6 +11,8 @@ import { persist } from "./storage.js?v=modules-9";
 export function initToolbar() {
   const stage = document.getElementById("lapbook-stage");
   const projectTitle = document.getElementById("project-title");
+  const settingsTitle = document.getElementById("settings-title");
+  const settingsGuides = document.getElementById("settings-guides");
   const paperColor = document.getElementById("paper-color");
 
   function setPaperColor(hex, forceStep) {
@@ -25,11 +27,17 @@ export function initToolbar() {
     persist(forceStep);
   }
 
-  projectTitle.value = state.project.title;
-  projectTitle.addEventListener("input", function () {
-    state.project.title = projectTitle.value.slice(0, 60);
+  function setProjectTitle(value) {
+    state.project.title = String(value).slice(0, 60);
+    if (projectTitle && projectTitle.value !== state.project.title) projectTitle.value = state.project.title;
+    if (settingsTitle && settingsTitle.value !== state.project.title) settingsTitle.value = state.project.title;
     persist();
-  });
+  }
+
+  projectTitle.value = state.project.title;
+  if (settingsTitle) settingsTitle.value = state.project.title;
+  projectTitle.addEventListener("input", function () { setProjectTitle(projectTitle.value); });
+  if (settingsTitle) settingsTitle.addEventListener("input", function () { setProjectTitle(settingsTitle.value); });
 
   paperColor.addEventListener("input", function () {
     setPaperColor(paperColor.value, false);
@@ -46,6 +54,15 @@ export function initToolbar() {
     renderStage();
     persist(true);
   });
+
+  if (settingsGuides) {
+    settingsGuides.checked = state.project.guides !== false;
+    settingsGuides.addEventListener("change", function () {
+      state.project.guides = settingsGuides.checked;
+      renderStage();
+      persist(true);
+    });
+  }
 
   document.getElementById("new-project").addEventListener("click", async function () {
     const hasCover = Boolean(state.project.cover && (state.project.cover.drawing || state.project.cover.image));
