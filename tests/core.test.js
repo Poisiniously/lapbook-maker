@@ -7,6 +7,7 @@ import { isOutsideStage, normalizeElement, normalizeCover, migrateType, escapeHt
 import { templates, templateInfo, typeName, squareTypes, multiPartCounts, minPartCounts } from "../js/data.js";
 import { bookletLeafCount, foldFlapTypes } from "../js/render.js";
 import { fitPoints, shapePoints, tintColor, shadeColor, polygonClipPath } from "../js/shapes.js";
+import { parseVersionInfo, formatBuildDate } from "../js/version-info.js";
 
 const ROOT = "/app/lapbook-root";
 
@@ -365,3 +366,25 @@ test("normalizeElement sanitizes photo image data URLs and imageFit", () => {
   assert.equal(note.imageFit, undefined);
 });
 
+
+test("parseVersionInfo keeps only a hex sha and a parseable build time", () => {
+  const good = parseVersionInfo({ sha: " c570616f80e32fdfc0844a901d512053c8966c1b ", builtAt: "2026-12-13T00:31:00Z", version: "1.0.0" });
+  assert.equal(good.sha, "c570616f80e32fdfc0844a901d512053c8966c1b");
+  assert.equal(good.builtAt, "2026-12-13T00:31:00Z");
+  assert.equal(good.version, "1.0.0");
+
+  const bad = parseVersionInfo({ sha: "<script>alert(1)</script>", builtAt: "not a date" });
+  assert.equal(bad.sha, "");
+  assert.equal(bad.builtAt, "");
+  assert.deepEqual(parseVersionInfo(null), { sha: "", builtAt: "", version: "" });
+});
+
+test("formatBuildDate shows Berlin time and returns empty for invalid input", () => {
+  // 00:31 UTC is 01:31 in Berlin during winter time.
+  const text = formatBuildDate("2026-12-13T00:31:00Z");
+  assert.match(text, /2026/);
+  assert.match(text, /01:31/);
+  assert.equal(formatBuildDate(""), "");
+  assert.equal(formatBuildDate("nope"), "");
+  assert.equal(formatBuildDate(undefined), "");
+});

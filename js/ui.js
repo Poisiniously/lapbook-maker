@@ -1,6 +1,7 @@
 // Toast, info popup, theme toggle and the build version shown in the header.
 import { templateInfo, typeName } from "./data.js?v=modules-9";
 import { escapeHtml } from "./model.js?v=modules-9";
+import { parseVersionInfo, formatBuildDate } from "./version-info.js?v=modules-9";
 
 const toast = document.getElementById("toast");
 const inspectorPanel = document.getElementById("inspector-content");
@@ -179,21 +180,22 @@ function showVersion() {
   fetch("./version.json", { cache: "no-store" })
     .then(function (response) { if (!response.ok) throw new Error(String(response.status)); return response.json(); })
     .then(function (data) {
-      const sha = data && typeof data.sha === "string" ? data.sha.trim() : "";
-      if (/^[0-9a-f]{7,40}$/i.test(sha)) {
-        const shortSha = sha.slice(0, 7);
+      const info = parseVersionInfo(data);
+      if (info.sha) {
+        const shortSha = info.sha.slice(0, 7);
+        const built = formatBuildDate(info.builtAt);
+        const title = "Commit " + info.sha + (built ? " · gebaut am " + built : "") + " auf GitHub ansehen";
         node.classList.remove("is-loading");
-        node.href = REPO_URL + "/commit/" + sha;
+        node.href = REPO_URL + "/commit/" + info.sha;
         node.target = "_blank";
         node.rel = "noopener noreferrer";
         label.textContent = shortSha;
-        node.title = "Commit " + sha + " auf GitHub ansehen";
-        node.setAttribute("aria-label", "Commit " + shortSha + " auf GitHub ansehen");
+        node.title = title;
+        node.setAttribute("aria-label", title);
         return;
       }
-      const version = data && typeof data.version === "string" ? data.version.trim() : "";
-      if (version) {
-        setFallback("v" + version, "Version " + version);
+      if (info.version) {
+        setFallback("v" + info.version, "Version " + info.version);
         return;
       }
       setFallback("lokal", "Lokale Version");

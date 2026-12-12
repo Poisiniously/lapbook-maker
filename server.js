@@ -1,7 +1,6 @@
 import express from "express";
 import fs from "fs";
 import path from "path";
-import { execFileSync } from "child_process";
 import { fileURLToPath } from "url";
 import { resolvePublicAsset } from "./lib/static-policy.js";
 
@@ -11,36 +10,34 @@ const __dirname = path.dirname(__filename);
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
 
-function readStartupVersionInfo() {
-  let sha = "";
-  try {
-    sha = execFileSync("git", ["rev-parse", "HEAD"], { cwd: __dirname, stdio: ["ignore", "pipe", "ignore"] }).toString("utf8").trim();
-  } catch {
-    // Not a git checkout; fall back to version.json at request time.
-  }
-  let version = "";
+function readPackageVersion() {
   try {
     const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, "package.json"), "utf8"));
-    if (pkg && typeof pkg.version === "string") version = pkg.version.trim();
+    if (pkg && typeof pkg.version === "string" && pkg.version.trim()) return pkg.version.trim();
   } catch {
-    // Ignore unreadable package.json.
+    // Unreadable package.json: no fallback version.
   }
-  return { sha: sha || null, version: version || null };
+  return null;
 }
 
-const STARTUP_VERSION = readStartupVersionInfo();
+const PACKAGE_VERSION = readPackageVersion();
 
-async function getVersionInfo() {
-  if (STARTUP_VERSION.sha) return STARTUP_VERSION;
-  let sha = "";
+// version.json is written by the CI workflow on every push and is the only build info source.
+// It is read per request, so a new deploy shows up without restarting the server.
+async function readVersionInfo() {
+  let parsed = null;
   try {
-    const raw = await fs.promises.readFile(path.join(__dirname, "version.json"), "utf8");
-    const parsed = JSON.parse(raw);
-    if (parsed && typeof parsed.sha === "string") sha = parsed.sha.trim();
+    parsed = JSON.parse(await fs.promises.readFile(path.join(__dirname, "version.json"), "utf8"));
   } catch {
-    // Ignore missing or unreadable version.json.
+    // Missing or unreadable, e.g. local dev before the workflow has run.
   }
-  return { sha: sha || null, version: STARTUP_VERSION.version };
+  const data = parsed && typeof parsed === "object" ? parsed : {};
+  const text = (value) => (typeof value === "string" && value.trim() ? value.trim() : null);
+  return {
+    sha: text(data.sha),
+    builtAt: text(data.builtAt),
+    version: PACKAGE_VERSION
+  };
 }
 
 app.disable("x-powered-by");
@@ -52,7 +49,7 @@ app.use((_req, res, next) => {
 
 app.get("/version.json", async (_req, res) => {
   res.setHeader("Cache-Control", "no-store");
-  res.json(await getVersionInfo());
+  res.json(await readVersionInfo());
 });
 
 app.use((req, res, next) => {

@@ -19,7 +19,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Write commit hash to version.json
         run: |
-          printf '{"sha": "%s"}\n' "$GITHUB_SHA" > version.json
+          printf '{"sha": "%s", "builtAt": "%s"}\n' "$GITHUB_SHA" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > version.json
       - name: Commit version.json
         run: |
           git config user.name "github-actions"
