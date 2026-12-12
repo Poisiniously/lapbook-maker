@@ -47,9 +47,8 @@ service cloud.firestore {
       return value is string && (
         value.size() == 0 ||
         (
-          value.size() >= 24 &&
           value.size() <= maxLen &&
-          value[0:24].matches('^data:image/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$')
+          value.matches('^data:image/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$')
         )
       );
     }
@@ -59,7 +58,7 @@ service cloud.firestore {
         'flap', 'flap2', 'flap4', 'pocket', 'booklet', 'foldstrip',
         'flipflap', 'fan1', 'wheel', 'flower', 'foldheart', 'foldcross',
         'hexfold', 'heart', 'circle', 'note', 'roundrect', 'star',
-        'hexagon', 'photo'
+        'hexagon', 'photo', 'banner', 'triangle'
       ];
     }
 

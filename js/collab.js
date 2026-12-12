@@ -1,7 +1,7 @@
 // Real-time collaboration client backed by Firebase Auth (Google) and Firestore.
 import { state } from "./state.js";
 import { cloneData, normalizeCover, defaults } from "./model.js?v=modules-9";
-import { diffProjectChanges } from "./collab-diff.js?v=modules-9";
+import { diffProjectChanges, rebaseForRetries } from "./collab-diff.js?v=modules-9";
 import {
   COLLAB_COLORS,
   VALID_ID_RE,
@@ -70,6 +70,8 @@ const session = {
   elementDocs: [],
   knownElementIds: new Set(),
   lastSyncedProject: null,
+  pendingRetry: new Set(), // element ids whose last write failed
+  needsFullResync: false, // a meta/cover/replace write failed
   lastSentSelectedId: null,
   unsubscribers: []
 };
@@ -412,6 +414,8 @@ function applyRemoteSnapshotToState(resetHistory) {
       titleInput.value = state.project.title;
     }
     session.lastSyncedProject = extractProjectData(state.project);
+    session.pendingRetry.clear();
+    session.needsFullResync = false;
     if (resetHistory && app.resetHistoryBase) {
       app.resetHistoryBase();
     }
@@ -448,6 +452,8 @@ function resetSessionState() {
   session.elementDocs = [];
   session.knownElementIds.clear();
   session.lastSyncedProject = null;
+  session.pendingRetry.clear();
+  session.needsFullResync = false;
   session.lastSentSelectedId = null;
   syncRoomUrl(null);
   renderRemoteSelections();
@@ -479,6 +485,8 @@ function attachRoomListeners(code, isNewlyCreated) {
   session.roomData = null;
   session.elementDocs = [];
   session.knownElementIds.clear();
+  session.pendingRetry.clear();
+  session.needsFullResync = false;
   session.lastSentSelectedId = null;
   pendingInviteCode = null;
   syncRoomUrl(code);
@@ -502,7 +510,7 @@ function attachRoomListeners(code, isNewlyCreated) {
       }
       session.roomData = snap.data();
       session.hasRoomSnapshot = true;
-      session.status = "connected";
+      session.status = syncHasProblem() ? "error" : "connected";
       if (session.hasElementsSnapshot) {
         const shouldReset = !didResetHistory;
         didResetHistory = true;
@@ -579,7 +587,7 @@ function attachRoomListeners(code, isNewlyCreated) {
       session.elementDocs = docs;
       session.knownElementIds = ids;
       session.hasElementsSnapshot = true;
-      session.status = "connected";
+      session.status = syncHasProblem() ? "error" : "connected";
       if (session.hasRoomSnapshot) {
         const shouldReset = !didResetHistory;
         didResetHistory = true;
@@ -665,25 +673,30 @@ async function startNewRoom() {
     }
 
     // Write initial elements in bounded chunks now that owner membership exists.
+    // If a chunk fails, remove everything written so far instead of leaving a half-created room.
     const elements = Array.isArray(projectData.elements) ? projectData.elements : [];
-    for (let offset = 0; offset < elements.length; offset += BATCH_CHUNK_LIMIT) {
-      const chunk = elements.slice(offset, offset + BATCH_CHUNK_LIMIT);
-      const elBatch = writeBatch(db);
-      chunk.forEach(function (el, idx) {
-        const order = offset + idx;
-        const payload = serializeElementCreatePayload(el, {
-          roomId: code,
-          order,
-          uid,
-          timestamp: serverTimestamp()
+    const attemptedIds = [];
+    try {
+      for (let offset = 0; offset < elements.length; offset += BATCH_CHUNK_LIMIT) {
+        const chunk = elements.slice(offset, offset + BATCH_CHUNK_LIMIT);
+        const elBatch = writeBatch(db);
+        chunk.forEach(function (el, idx) {
+          const order = offset + idx;
+          const payload = serializeElementCreatePayload(el, {
+            roomId: code,
+            order,
+            uid,
+            timestamp: serverTimestamp()
+          });
+          attemptedIds.push(payload.id);
+          elBatch.set(doc(db, "rooms", code, "elements", payload.id), payload);
         });
-        elBatch.set(doc(db, "rooms", code, "elements", payload.id), payload);
-      });
-      try {
         await elBatch.commit();
-      } catch (err) {
-        handleFirestoreError(err, OperationType.CREATE, "rooms/" + code + "/elements");
       }
+    } catch (err) {
+      logWriteError(err, OperationType.CREATE, "rooms/" + code + "/elements");
+      await rollbackNewRoom(db, code, uid, attemptedIds);
+      throw err;
     }
 
     session.busy = false;
@@ -815,10 +828,62 @@ export function isCollabActive() {
   return session.active;
 }
 
+function syncHasProblem() {
+  return session.needsFullResync || session.pendingRetry.size > 0;
+}
+
+// Records a failed write so the next sync retries it. Ignored if the room changed meanwhile.
+function markSyncFailed(code, options) {
+  if (session.code !== code) return;
+  const opts = options || {};
+  if (opts.fullResync) session.needsFullResync = true;
+  if (Array.isArray(opts.elementIds)) {
+    opts.elementIds.forEach(function (id) { session.pendingRetry.add(id); });
+  }
+  session.status = "error";
+  updateSaveStateBadge();
+}
+
+function logWriteError(err, operationType, path) {
+  try {
+    handleFirestoreError(err, operationType, path);
+  } catch {
+    // handleFirestoreError logs and rethrows; the caller records the failure and continues.
+  }
+}
+
+// Removes a room that was created but could not be filled. Best effort, the rules limit what we may delete.
+async function rollbackNewRoom(db, code, uid, elementIds) {
+  for (let i = 0; i < elementIds.length; i += BATCH_CHUNK_LIMIT) {
+    const batch = writeBatch(db);
+    elementIds.slice(i, i + BATCH_CHUNK_LIMIT).forEach(function (id) {
+      batch.delete(doc(db, "rooms", code, "elements", id));
+    });
+    try {
+      await batch.commit();
+    } catch {
+      // Ignored, see above.
+    }
+  }
+  try {
+    await deleteDoc(doc(db, "rooms", code, "members", uid));
+  } catch {
+    // Ignored, see above.
+  }
+  try {
+    await deleteDoc(doc(db, "rooms", code));
+  } catch {
+    // Ignored, see above.
+  }
+}
+
 async function commitProjectDiffToFirestore(prevSnapshot, nextSnapshot) {
-  if (!canWriteFirestore()) return;
-  const { db } = getFirebaseServices();
   const code = session.code;
+  if (!canWriteFirestore()) {
+    markSyncFailed(code, { fullResync: true });
+    return;
+  }
+  const { db } = getFirebaseServices();
   const uid = session.uid;
   const actions = diffProjectChanges(prevSnapshot, nextSnapshot);
   if (actions.length === 0) return;
@@ -828,8 +893,12 @@ async function commitProjectDiffToFirestore(prevSnapshot, nextSnapshot) {
     indexById.set(el.id, idx);
   });
 
+  // A failed action is recorded and the loop goes on, so one bad write does not drop the rest.
   for (const action of actions) {
-    if (!canWriteFirestore() || session.code !== code) return;
+    if (!canWriteFirestore() || session.code !== code) {
+      markSyncFailed(code, { fullResync: true });
+      return;
+    }
 
     if (action.type === "project:meta") {
       const path = "rooms/" + code;
@@ -845,7 +914,8 @@ async function commitProjectDiffToFirestore(prevSnapshot, nextSnapshot) {
           })
         );
       } catch (err) {
-        handleFirestoreError(err, OperationType.UPDATE, path);
+        logWriteError(err, OperationType.UPDATE, path);
+        markSyncFailed(code, { fullResync: true });
       }
     } else if (action.type === "cover:update") {
       const path = "rooms/" + code;
@@ -858,7 +928,8 @@ async function commitProjectDiffToFirestore(prevSnapshot, nextSnapshot) {
           })
         );
       } catch (err) {
-        handleFirestoreError(err, OperationType.UPDATE, path);
+        logWriteError(err, OperationType.UPDATE, path);
+        markSyncFailed(code, { fullResync: true });
       }
     } else if (action.type === "element:delete") {
       const id = action.id;
@@ -867,16 +938,19 @@ async function commitProjectDiffToFirestore(prevSnapshot, nextSnapshot) {
       try {
         await deleteDoc(doc(db, "rooms", code, "elements", id));
         session.knownElementIds.delete(id);
+        session.pendingRetry.delete(id);
       } catch (err) {
-        handleFirestoreError(err, OperationType.DELETE, path);
+        logWriteError(err, OperationType.DELETE, path);
+        markSyncFailed(code, { elementIds: [id] });
       }
     } else if (action.type === "element:upsert" && action.element) {
       const id = sanitizeElementId(action.element.id);
       const order = indexById.has(id) ? indexById.get(id) : nextSnapshot.elements.length;
       const elRef = doc(db, "rooms", code, "elements", id);
       const path = "rooms/" + code + "/elements/" + id;
-      if (session.knownElementIds.has(id)) {
-        try {
+      const isUpdate = session.knownElementIds.has(id);
+      try {
+        if (isUpdate) {
           await updateDoc(
             elRef,
             serializeElementUpdatePayload(action.element, {
@@ -885,11 +959,7 @@ async function commitProjectDiffToFirestore(prevSnapshot, nextSnapshot) {
               timestamp: serverTimestamp()
             })
           );
-        } catch (err) {
-          handleFirestoreError(err, OperationType.UPDATE, path);
-        }
-      } else {
-        try {
+        } else {
           await setDoc(
             elRef,
             serializeElementCreatePayload(action.element, {
@@ -900,9 +970,11 @@ async function commitProjectDiffToFirestore(prevSnapshot, nextSnapshot) {
             })
           );
           session.knownElementIds.add(id);
-        } catch (err) {
-          handleFirestoreError(err, OperationType.CREATE, path);
         }
+        session.pendingRetry.delete(action.element.id);
+      } catch (err) {
+        logWriteError(err, isUpdate ? OperationType.UPDATE : OperationType.CREATE, path);
+        markSyncFailed(code, { elementIds: [action.element.id] });
       }
     } else if (action.type === "element:reorder" && Array.isArray(action.order)) {
       const batch = writeBatch(db);
@@ -920,11 +992,13 @@ async function commitProjectDiffToFirestore(prevSnapshot, nextSnapshot) {
         try {
           await batch.commit();
         } catch (err) {
-          handleFirestoreError(err, OperationType.UPDATE, "rooms/" + code + "/elements");
+          logWriteError(err, OperationType.UPDATE, "rooms/" + code + "/elements");
+          markSyncFailed(code, { fullResync: true });
         }
       }
     } else if (action.type === "project:replace" && action.project) {
       const target = action.project;
+      let replaceOk = true;
       const roomUpdate = Object.assign(
         serializeRoomMetaUpdate({
           title: target.title,
@@ -941,7 +1015,8 @@ async function commitProjectDiffToFirestore(prevSnapshot, nextSnapshot) {
       try {
         await updateDoc(doc(db, "rooms", code), roomUpdate);
       } catch (err) {
-        handleFirestoreError(err, OperationType.UPDATE, "rooms/" + code);
+        logWriteError(err, OperationType.UPDATE, "rooms/" + code);
+        replaceOk = false;
       }
 
       const nextIds = new Set(target.elements.map(function (el) { return sanitizeElementId(el.id); }));
@@ -956,7 +1031,8 @@ async function commitProjectDiffToFirestore(prevSnapshot, nextSnapshot) {
           await batch.commit();
           chunk.forEach(function (id) { session.knownElementIds.delete(id); });
         } catch (err) {
-          handleFirestoreError(err, OperationType.DELETE, "rooms/" + code + "/elements");
+          logWriteError(err, OperationType.DELETE, "rooms/" + code + "/elements");
+          replaceOk = false;
         }
       }
 
@@ -985,28 +1061,45 @@ async function commitProjectDiffToFirestore(prevSnapshot, nextSnapshot) {
           await batch.commit();
           added.forEach(function (id) { session.knownElementIds.add(id); });
         } catch (err) {
-          handleFirestoreError(err, OperationType.WRITE, "rooms/" + code + "/elements");
+          logWriteError(err, OperationType.WRITE, "rooms/" + code + "/elements");
+          replaceOk = false;
         }
       }
+
+      if (replaceOk) {
+        // The full replace reached the server, so nothing is left to retry.
+        session.needsFullResync = false;
+        session.pendingRetry.clear();
+      } else {
+        markSyncFailed(code, { fullResync: true });
+      }
     }
+  }
+
+  if (session.code === code && !syncHasProblem() && session.status === "error") {
+    session.status = "connected";
+    updateSaveStateBadge();
   }
 }
 
 function flushProjectSync() {
   if (!canWriteFirestore() || isApplyingRemote) return;
-  const prev = session.lastSyncedProject;
+  const code = session.code;
   const next = extractProjectData(state.project);
-  const preview = diffProjectChanges(prev, next);
+  // After a failed write the baseline is rebased so the failed parts show up in the next diff.
+  const base = session.needsFullResync
+    ? null
+    : rebaseForRetries(session.lastSyncedProject, next, session.pendingRetry);
+  const preview = diffProjectChanges(base, next);
   if (preview.length === 0) return;
 
   session.lastSyncedProject = next;
   syncChain = syncChain
     .then(function () {
-      return commitProjectDiffToFirestore(prev, next);
+      return commitProjectDiffToFirestore(base, next);
     })
     .catch(function () {
-      session.status = "error";
-      updateSaveStateBadge();
+      markSyncFailed(code, { fullResync: true });
     });
 }
 

@@ -1,5 +1,17 @@
 // Pure diff helper that turns two project snapshots into minimal real-time sync operations.
 
+// Make failed element writes show up again in the next diff.
+// A retried id is dropped from the base, so it counts as added (or updated) if it still exists,
+// or gets a stub so it counts as removed if it no longer does.
+export function rebaseForRetries(base, next, retryIds) {
+  if (!base || !retryIds || retryIds.size === 0) return base;
+  const nextIds = new Set((next && Array.isArray(next.elements) ? next.elements : []).map((el) => el.id));
+  const baseList = Array.isArray(base.elements) ? base.elements : [];
+  const kept = baseList.filter((el) => !retryIds.has(el.id));
+  const stubs = Array.from(retryIds).filter((id) => !nextIds.has(id)).map((id) => ({ id }));
+  return Object.assign({}, base, { elements: kept.concat(stubs) });
+}
+
 export function diffProjectChanges(prev, next) {
   if (!next || typeof next !== "object") return [];
   if (!prev || typeof prev !== "object") {

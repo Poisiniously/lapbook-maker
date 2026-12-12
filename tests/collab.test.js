@@ -15,7 +15,7 @@ import {
   serializeElementUpdatePayload,
   deserializeRoomProject
 } from "../js/collab-schema.js";
-import { diffProjectChanges } from "../js/collab-diff.js";
+import { diffProjectChanges, rebaseForRetries } from "../js/collab-diff.js";
 import { normalizeElement, defaults } from "../js/model.js";
 
 const FAKE_TS = "__SERVER_TIMESTAMP__";
@@ -210,4 +210,28 @@ test("diffProjectChanges emits minimal delta operations for meta, elements, reor
   const bulkDiff = diffProjectChanges(base, Object.assign({}, base, { elements: many }));
   assert.equal(bulkDiff.length, 1);
   assert.equal(bulkDiff[0].type, "project:replace");
+});
+
+test("rebaseForRetries makes a failed upsert show up as an add again", () => {
+  // Baseline already advanced to the local state, but the write for "a" failed.
+  const next = { title: "T", paper: "#fffdf7", guides: true, cover: null, elements: [{ id: "a", x: 5 }, { id: "b", x: 2 }] };
+  const rebased = rebaseForRetries(next, next, new Set(["a"]));
+  const actions = diffProjectChanges(rebased, next);
+  assert.equal(actions.length, 1);
+  assert.equal(actions[0].type, "element:upsert");
+  assert.equal(actions[0].element.id, "a");
+});
+
+test("rebaseForRetries makes a failed delete show up as a removal again", () => {
+  // Local state no longer has "a", but its delete failed on the server.
+  const next = { title: "T", paper: "#fffdf7", guides: true, cover: null, elements: [{ id: "b", x: 2 }] };
+  const rebased = rebaseForRetries(next, next, new Set(["a"]));
+  const deletes = diffProjectChanges(rebased, next).filter((a) => a.type === "element:delete");
+  assert.deepEqual(deletes.map((a) => a.id), ["a"]);
+});
+
+test("rebaseForRetries returns the baseline unchanged without retries", () => {
+  const base = { title: "T", paper: "#fffdf7", guides: true, cover: null, elements: [{ id: "a" }] };
+  assert.equal(rebaseForRetries(base, base, new Set()), base);
+  assert.equal(rebaseForRetries(null, base, new Set(["a"])), null);
 });

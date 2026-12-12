@@ -187,6 +187,30 @@ export async function runDirtyDozenSuite() {
         parts: Array.from({ length: 15 }, (_, i) => `P${i}`),
       })
     );
+
+    // 13. Banner and triangle are normal app element types and must be accepted
+    await assertSucceeds(
+      setDoc(doc(memberDb, "rooms", ROOM_CODE, "elements", "el-banner"), {
+        ...validElementPayload(MEMBER_UID, "el-banner"),
+        type: "banner",
+      })
+    );
+    await assertSucceeds(
+      setDoc(doc(memberDb, "rooms", ROOM_CODE, "elements", "el-triangle"), {
+        ...validElementPayload(MEMBER_UID, "el-triangle"),
+        type: "triangle",
+      })
+    );
+
+    // 14. A raster data URL with trailing payload after a valid prefix must be rejected
+    await assertFails(
+      setDoc(doc(memberDb, "rooms", ROOM_CODE, "elements", "el-junk"), {
+        ...validElementPayload(MEMBER_UID, "el-junk"),
+        type: "photo",
+        image: "data:image/png;base64,iVBORw0KGgo=<script>alert(1)</script>",
+        imageFit: "cover",
+      })
+    );
   } finally {
     await testEnv.cleanup();
   }
