@@ -115,7 +115,7 @@
 :root[data-theme="dark"] .delete-action:hover { background: var(--danger-hover-bg); color: var(--danger-hover-text); border-color: var(--danger-hover-border); }
 
 * { box-sizing: border-box; }
-html, body { margin: 0; min-height: 100%; }
+html, body { margin: 0; min-height: 100%; touch-action: pan-x pan-y; }
 body { font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: var(--ink); background: var(--workspace); font-size: 14px; -webkit-font-smoothing: antialiased; }
 button, input, textarea, select { font: inherit; }
 button { cursor: pointer; }
@@ -206,7 +206,7 @@ button { cursor: pointer; }
 .construction-guide { position: absolute; z-index: 8; display: block; pointer-events: none; }
 .guide-cut { border: var(--outline-w) solid var(--outline); }
 .guide-fold { border-color: #655d70; border-style: dashed; border-width: 0; }
-.guide-glue { background: repeating-linear-gradient(-45deg, transparent 0 4px, #655d7033 4px 5.5px); }
+.guide-glue { background: repeating-linear-gradient(-45deg, transparent 0 4px, #655d7033 4px 5.5px); display: none !important; }
 .guides-off .construction-guide,
 .guides-off .fold-line { display: none !important; }
 .guide-circle { inset: 3%; border-radius: 50%; }
@@ -359,7 +359,7 @@ kbd { padding: 2px 5px; border: 1px solid var(--border); border-radius: 4px; bac
 .section-toggle:focus-visible { outline: 2px solid var(--purple); outline-offset: 3px; border-radius: 2px; }
 .tool-section.is-collapsed > .tool-grid,
 .inspector-group.is-collapsed > :not(.group-heading) { display: none; }
-.guide-toggle { padding: 5px 8px; font-size: 9px; }
+.guide-toggle { width: 88px; padding: 5px 8px; font-size: 9px; text-align: center; white-space: nowrap; }
 .catalog-layout { position: absolute; inset: 0; isolation: isolate; overflow: visible; }
 .template-panel { position: absolute; display: flex; align-items: center; justify-content: center; min-width: 0; min-height: 0; padding: 5px; border: var(--outline-w) solid var(--outline); border-radius: 2px; font: inherit; font-size: .72em; line-height: 1.15; text-align: center; overflow: hidden; overflow-wrap: anywhere; white-space: pre-wrap; cursor: pointer; transition: transform .32s ease, box-shadow .2s ease, filter .2s ease; }
 .template-panel:hover { filter: brightness(.97); box-shadow: 0 3px 8px #281e321f; }

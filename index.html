@@ -6,7 +6,18 @@
   <meta name="theme-color" content="#f7f4ff">
   <meta name="description" content="Gestalte digitale Lapbooks mit Klappen, Faltbüchern, Taschen, Drehscheiben und vielen Papierformen.">
   <title>Lapbook Maker</title>
-  <link rel="stylesheet" href="styles.css?v=folds-44">
+  <link rel="stylesheet" href="styles.css?v=folds-45">
+  <script>
+    // Disable pinch and double-tap zoom; the editor handles its own gestures.
+    (function () {
+      ["gesturestart", "gesturechange", "gestureend"].forEach(function (type) {
+        document.addEventListener(type, function (event) { event.preventDefault(); }, { passive: false });
+      });
+      document.addEventListener("touchmove", function (event) {
+        if (event.touches.length > 1) event.preventDefault();
+      }, { passive: false });
+    })();
+  </script>
   <script type="module" src="app.js?v=modules-9"></script>
 </head>
 <body>
