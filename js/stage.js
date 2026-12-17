@@ -9,7 +9,21 @@ import { showToast } from "./ui.js?v=modules-9";
 import { renderRemoteSelections } from "./collab.js?v=modules-9";
 
 let suppressNextClick = false;
+let suppressClickTimer = null;
 const sweepTimers = new WeakMap();
+
+// Touch browsers can fire the compatibility click well after pointerup, so the flag is
+// cleared by the next pointerdown or a short fallback timer instead of a 0 ms timeout.
+function armClickSuppression() {
+  suppressNextClick = true;
+  clearTimeout(suppressClickTimer);
+  suppressClickTimer = setTimeout(function () { suppressNextClick = false; }, 350);
+}
+
+function clearClickSuppression() {
+  suppressNextClick = false;
+  clearTimeout(suppressClickTimer);
+}
 
 const app = {};
 const stage = document.getElementById("lapbook-stage");
@@ -158,6 +172,7 @@ document.querySelectorAll("[data-add]").forEach(function (button) {
 stage.addEventListener("pointerdown", function (event) {
   // Only the primary button (or touch/pen contact) starts a state.drag.
   if (event.button !== 0 || event.isPrimary === false) return;
+  clearClickSuppression();
   const itemNode = event.target.closest(".element");
   if (!itemNode || event.target.closest(".fold-toggle, [data-action='photo-upload']")) return;
   const itemId = itemNode.dataset.id;
@@ -251,10 +266,7 @@ function finishDrag(event) {
   state.drag = null;
   const draggedNode = stageElements.querySelector('[data-id="' + finished.id + '"]');
   if (draggedNode) draggedNode.classList.remove("is-dragging");
-  if (event && event.type === "pointerup") {
-    suppressNextClick = true;
-    window.setTimeout(function () { suppressNextClick = false; }, 0);
-  }
+  if (event && event.type === "pointerup") armClickSuppression();
   if (!finished.moved && event && event.type === "pointerup") {
     const item = state.project.elements.find(function (entry) { return entry.id === finished.id; });
     if (item && finished.panelIndex !== null) {
@@ -383,7 +395,7 @@ stage.addEventListener("pointercancel", finishDrag);
 
 stage.addEventListener("click", function (event) {
   if (suppressNextClick) {
-    suppressNextClick = false;
+    clearClickSuppression();
     return;
   }
   const photoUpload = event.target.closest('[data-action="photo-upload"]');
