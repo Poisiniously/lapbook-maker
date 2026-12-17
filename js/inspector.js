@@ -221,7 +221,7 @@ inspector.addEventListener("click", function (event) {
     return;
   }
   item.secondary = item.parts.join("|");
-  app.renderStage();
+  app.renderElementById(item.id);
   renderInspector();
   app.persist(true);
 });
@@ -291,7 +291,7 @@ function updateItem(property, value, forceStep) {
     item[property] = value;
   }
 
-  app.renderStage();
+  app.renderElementById(item.id);
   app.persist(forceStep === true);
 }
 
@@ -308,7 +308,7 @@ function bindInspector(item) {
       const nextFit = button.dataset.photoFit === "contain" ? "contain" : "cover";
       if (item.imageFit === nextFit) return;
       item.imageFit = nextFit;
-      app.renderStage();
+      app.renderElementById(item.id);
       renderInspector();
       app.persist(true);
     });
@@ -318,7 +318,7 @@ function bindInspector(item) {
     photoRemoveBtn.addEventListener("click", function () {
       if (!item.image) return;
       item.image = null;
-      app.renderStage();
+      app.renderElementById(item.id);
       renderInspector();
       app.persist(true);
     });
@@ -334,7 +334,7 @@ function bindInspector(item) {
   if (shapePointsInput) shapePointsInput.addEventListener("input", function () {
     item.points = clamp(Math.round(Number(shapePointsInput.value)) || templates[item.type].points, pointRanges[item.type][0], pointRanges[item.type][1]);
     document.getElementById("shape-points-value").textContent = String(item.points);
-    app.renderStage();
+    app.renderElementById(item.id);
     app.persist();
   });
 
@@ -351,7 +351,7 @@ function bindInspector(item) {
     item.h = clamp(Math.round(nextH * fit), 40, 500);
     item.x = clamp(item.x, -item.w + 1, 999);
     item.y = clamp(item.y, -item.h + 1, 699);
-    app.renderStage();
+    app.renderElementById(item.id);
     renderInspector();
     app.persist(true);
   });
@@ -359,7 +359,7 @@ function bindInspector(item) {
   const spineSelect = document.getElementById("booklet-spine");
   if (spineSelect) spineSelect.addEventListener("change", function () {
     item.spine = spineSelect.value === "top" ? "top" : "left";
-    app.renderStage();
+    app.renderElementById(item.id);
     app.persist(true);
   });
 
@@ -370,7 +370,7 @@ function bindInspector(item) {
       syncParts(item);
       item.centerSides = clamp(item.parts.length, 3, app.MAX_PARTS);
     }
-    app.renderStage();
+    app.renderElementById(item.id);
     renderInspector();
     app.persist(true);
   });
@@ -379,7 +379,7 @@ function bindInspector(item) {
   if (centerSides) centerSides.addEventListener("input", function () {
     item.centerSides = clamp(Math.round(Number(centerSides.value)) || 5, 3, app.MAX_PARTS);
     item.centerSidesAuto = false;
-    app.renderStage();
+    app.renderElementById(item.id);
     app.persist();
   });
   inspector.querySelectorAll("[data-part-index]").forEach(function (input) {
@@ -388,7 +388,7 @@ function bindInspector(item) {
       syncParts(item);
       item.parts[index] = input.value.slice(0, 500);
       item.secondary = item.parts.join("|");
-      app.renderStage();
+      app.renderElementById(item.id);
       app.persist();
     });
   });
@@ -414,7 +414,7 @@ function bindInspector(item) {
       inspector.querySelectorAll("[data-element-swatch]").forEach(function (swatch) {
         swatch.classList.toggle("is-active", swatch === button);
       });
-      app.renderStage();
+      app.renderElementById(item.id);
       app.persist(true);
     });
   });

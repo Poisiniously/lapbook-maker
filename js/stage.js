@@ -66,6 +66,18 @@ export function renderStage() {
   renderRemoteSelections();
 }
 
+// Re-renders a single element in place; used for inspector edits so the rest of the stage stays untouched.
+export function renderElementById(id) {
+  const index = state.project.elements.findIndex(function (entry) { return entry.id === id; });
+  const node = stageElements.querySelector('[data-id="' + id + '"]');
+  if (index < 0 || !node) {
+    renderStage();
+    return;
+  }
+  node.replaceWith(renderElement(state.project.elements[index], index, state.project.selectedId === id));
+  renderRemoteSelections();
+}
+
 export function applyZoom() {
   state.zoom = clamp(Number(state.zoom) || 1, 0.6, 1.5);
   scaler.style.maxWidth = "none";
@@ -411,7 +423,7 @@ function assignPhotoImage(item, file) {
   compressImageFile(file, function (dataUrl) {
     item.image = dataUrl;
     renderStage();
-    app.selectElement(item.id);
+    app.selectElement(item.id, true);
     app.persist(true);
     showToast("Bild hochgeladen");
   });

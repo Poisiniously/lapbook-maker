@@ -261,12 +261,8 @@ function renderCatalogElement(item, node) {
   const fallbackCount = multiPartCounts[item.type] || 2;
   const labels = getPanelTexts(item, fallbackCount);
   const count = labels.length;
-  // For flap templates "open" means every flap is open (drives the toggle-all button).
-  if (foldFlapTypes.has(item.type)) {
-    const validOpen = (item.openPanels || []).filter(function (i) { return i >= 0 && i < count; });
-    item.open = validOpen.length >= count;
-    node.classList.toggle("is-open", item.open);
-  }
+  // For flap templates "open" means every flap is open; normalizeElement keeps item.open in sync.
+  if (foldFlapTypes.has(item.type)) node.classList.toggle("is-open", Boolean(item.open));
   const layout = document.createElement("div");
   layout.className = "catalog-layout " + item.type + "-layout" + (item.open ? " is-open" : "");
   const center = document.createElement("div");

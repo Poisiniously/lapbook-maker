@@ -5,7 +5,7 @@ import { MAX_PARTS, escapeHtml, maxPartsFor } from "./js/model.js?v=modules-9";
 import { loadProject, persist, initStorage, resumeLocalStorage } from "./js/storage.js?v=modules-9";
 import { showToast } from "./js/ui.js?v=modules-9";
 import { setHistoryContext, resetHistoryBase } from "./js/history.js?v=modules-9";
-import { renderStage, applyZoom, replayClass, setStageContext } from "./js/stage.js?v=modules-9";
+import { renderStage, renderElementById, applyZoom, replayClass, setStageContext } from "./js/stage.js?v=modules-9";
 import { renderInspector, setInspectorContext } from "./js/inspector.js?v=modules-9";
 import { getSelected, addElement, selectElement, bindInspectorActions, updateQuickActions } from "./js/elements.js?v=modules-9";
 import { initCover, renderCover, renderCoverInspector, setClosed, setCoverContext } from "./js/cover.js?v=modules-9";
@@ -34,6 +34,7 @@ setInspectorContext({
   updateQuickActions,
   persist,
   renderStage,
+  renderElementById,
   renderCoverInspector,
   typeName,
   maxPartsFor,

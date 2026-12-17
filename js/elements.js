@@ -228,7 +228,9 @@ function moveLayer(direction) {
   persist(true);
 }
 
-export function selectElement(id) {
+// Skips all work when the id is already selected; force = true re-renders the inspector anyway.
+export function selectElement(id, force) {
+  if (!force && state.project.selectedId === id) return;
   state.project.selectedId = id;
   stageElements.querySelectorAll(".element").forEach(function (node) {
     node.classList.toggle("selected", node.dataset.id === id);

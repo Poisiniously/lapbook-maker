@@ -1,7 +1,7 @@
 // Project data model: defaults, element normalization, type migration and ids.
 import { pointRanges, templates, FOLDSTRIP_MAX, multiPartCounts, minPartCounts, squareTypes } from "./data.js?v=modules-9";
 import { clamp } from "./util.js?v=modules-9";
-import { bookletLeafCount } from "./render.js?v=modules-9";
+import { bookletLeafCount, foldFlapTypes } from "./render.js?v=modules-9";
 
 export const MAX_PARTS = 12;
 
@@ -154,6 +154,14 @@ export function normalizeElement(source, regenerateId) {
     spin = ((rawSpin % spinCount) + spinCount) % spinCount;
   }
 
+  const openPanels = Array.isArray(item.openPanels)
+    ? Array.from(new Set(item.openPanels.filter(function (index) { return Number.isInteger(index) && index >= 0 && index < maxOpenIndex; }))).sort(function (a, b) { return a - b; })
+    : [];
+  // Flap types count as open only when every flap is open; the stage renders from this value.
+  let open = Boolean(item.open);
+  if (item.type === "booklet") open = page > 0;
+  else if (foldFlapTypes.has(item.type) && parts) open = openPanels.length >= parts.length;
+
   return {
     id: regenerateId ? uid() : (typeof item.id === "string" && item.id ? item.id : uid()),
     type: item.type,
@@ -170,16 +178,14 @@ export function normalizeElement(source, regenerateId) {
     points: pointRanges[item.type] ? clamp(Math.round(Number(item.points)) || base.points, pointRanges[item.type][0], pointRanges[item.type][1]) : undefined,
     bg: /^#[0-9a-f]{6}$/i.test(item.bg) ? item.bg : base.bg,
     color: /^#[0-9a-f]{6}$/i.test(item.color) ? item.color : base.color,
-    open: item.type === "booklet" ? page > 0 : Boolean(item.open),
+    open: open,
     spine: item.type === "booklet" ? spine : undefined,
     dir: dir,
     page: item.type === "booklet" ? page : undefined,
     spin: spin,
     image: item.type === "photo" ? sanitizeImageDataUrl(item.image) : undefined,
     imageFit: item.type === "photo" ? (item.imageFit === "contain" ? "contain" : "cover") : undefined,
-    openPanels: Array.isArray(item.openPanels)
-      ? Array.from(new Set(item.openPanels.filter(function (index) { return Number.isInteger(index) && index >= 0 && index < maxOpenIndex; }))).sort(function (a, b) { return a - b; })
-      : []
+    openPanels: openPanels
   };
 }
 

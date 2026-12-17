@@ -118,6 +118,16 @@ test("model normalization clamps dimensions, keeps square types square, and migr
   assert.equal(bookletLeafCount(5), 3);
 });
 
+test("normalizeElement derives open from openPanels for flap types", () => {
+  const partial = normalizeElement({ id: "el-1", type: "flower", open: true, openPanels: [0, 1] }, false);
+  assert.equal(partial.open, false);
+  const all = normalizeElement({ id: "el-2", type: "flower", open: false, openPanels: [0, 1, 2, 3, 4] }, false);
+  assert.equal(all.open, true);
+  // Out-of-range indices are dropped before counting.
+  const stale = normalizeElement({ id: "el-3", type: "foldcross", open: true, openPanels: [0, 1, 2, 9] }, false);
+  assert.equal(stale.open, false);
+});
+
 test("historySignature ignores open, openPanels, and page changes", () => {
   const closed = JSON.stringify({
     title: "Mein Lapbook",
