@@ -133,7 +133,7 @@ function setTheme(next) {
   document.documentElement.dataset.theme = mode;
   syncThemeColor();
   syncThemeButton();
-  try { localStorage.setItem("lapbook-theme", mode); } catch (error) { /* storage unavailable */ }
+  try { localStorage.setItem("lapbook-theme", mode); } catch { /* storage unavailable */ }
 }
 function syncThemeButton() {
   const dark = document.documentElement.dataset.theme === "dark";

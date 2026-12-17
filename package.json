@@ -3,11 +3,14 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
+  "engines": {
+    "node": ">=18"
+  },
   "scripts": {
     "dev": "node server.js",
     "start": "node server.js",
     "build": "node --check server.js && node --check app.js && for f in lib/*.js js/*.js; do node --check \"$f\" || exit 1; done",
-    "lint": "node --check server.js && node --check app.js && for f in lib/*.js js/*.js; do node --check \"$f\" || exit 1; done",
+    "lint": "eslint .",
     "test": "node --test tests/core.test.js tests/collab.test.js"
   },
   "dependencies": {
@@ -15,7 +18,9 @@
     "ws": "^8.23.1"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "@firebase/eslint-plugin-security-rules": "^0.0.2",
-    "eslint": "^10.16.0"
+    "eslint": "^10.16.0",
+    "globals": "^17.15.0"
   }
 }

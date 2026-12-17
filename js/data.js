@@ -35,6 +35,7 @@ export const vibrantColors = [
 export const INK_COLOR = "#2b2540";
 
 export const FOLDSTRIP_MAX = 10;
+export const MAX_ELEMENTS = 500;
 
 export const squareTypes = new Set(["flower", "wheel", "foldheart", "foldcross", "circle"]);
 
@@ -87,13 +88,13 @@ export const templateInfo = {
     tip: "Klammer nicht zu fest anziehen, sonst lassen sich die Streifen schlecht drehen."
   },
   foldcross: {
-    what: "Das Faltkreuz hat vier Klappen, die über der Mitte zusammentreffen und wie ein Briefumschlag schließen.",
+    what: "Das Faltkreuz hat mehrere Klappen (standardmäßig vier), die über der Mitte zusammentreffen und wie ein Briefumschlag schließen.",
     steps: ["Ein Quadrat ausschneiden und in neun gleiche Felder einteilen.", "Die vier Eckfelder wegschneiden, sodass ein Kreuz entsteht.", "Die Arme zur Mitte falten und die Mitte aufkleben."],
     tip: "Innen steht der Text, außen kann ein Titel auf die Klappen."
   },
   hexfold: {
-    what: "Das Falt-Sechseck besteht aus zwei Hälften, die sich wie ein Buch öffnen und eine verborgene Fläche zeigen.",
-    steps: ["Zwei gleiche Sechsecke ausschneiden.", "Das obere Sechseck an einer Kante mit dem unteren verkleben.", "Innen beschriften, außen den Titel notieren."],
+    what: "Das Falt-Sechseck besteht aus zwei übereinanderliegenden Sechsecken: Das obere klappt nach unten auf das untere und zeigt dabei seine Innenseite.",
+    steps: ["Zwei gleiche Sechsecke ausschneiden und das untere auf das Lapbook kleben.", "Das obere Sechseck an der gemeinsamen Kante festkleben, sodass es sich nach unten klappen lässt.", "Außen den Titel schreiben, innen beide Flächen beschriften."],
     tip: "Ein Sechseck lässt sich leichter zeichnen, wenn du einen Kreis in sechs Teile teilst."
   },
   flipflap: {

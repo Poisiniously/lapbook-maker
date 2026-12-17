@@ -52,7 +52,7 @@ app.get("/version.json", async (_req, res) => {
   res.json(await readVersionInfo());
 });
 
-app.use((req, res, next) => {
+app.use((req, res) => {
   if (req.method !== "GET" && req.method !== "HEAD") {
     return res.status(405).end();
   }

@@ -1,6 +1,6 @@
 # Lapbook Maker
 
-A browser-based editor for designing digital lapbooks with interactive flaps, accordion folds, mini booklets, pockets, spinning wheels, tabs, and decorative paper shapes. Only supports German at the moment. 
+A browser-based editor for designing digital lapbooks with interactive flaps, accordion folds, mini booklets, pockets, spinning wheels, and decorative paper shapes. Only supports German at the moment. 
 
 ## Features
 

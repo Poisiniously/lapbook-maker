@@ -12,7 +12,6 @@ export function setHistoryContext(context) {
   Object.assign(app, context);
 }
 
-export const MAX_ELEMENTS = 500;
 export const history = { undo: [], redo: [], last: null, lastTime: 0, restoring: false };
 
 export function projectSnapshot() {

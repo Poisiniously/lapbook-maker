@@ -1,6 +1,6 @@
 // Real-time collaboration client backed by Firebase Auth (Google) and Firestore.
 import { state } from "./state.js";
-import { cloneData, normalizeCover, defaults } from "./model.js?v=modules-9";
+import { cloneData, normalizeCover } from "./model.js?v=modules-9";
 import { diffProjectChanges, rebaseForRetries } from "./collab-diff.js?v=modules-9";
 import {
   COLLAB_COLORS,
@@ -702,7 +702,7 @@ async function startNewRoom() {
     session.busy = false;
     attachRoomListeners(code, true);
     showToast("Raum " + code + " erstellt");
-  } catch (error) {
+  } catch {
     session.busy = false;
     showCollabError("Raum konnte nicht erstellt werden. Bitte versuche es erneut.");
     renderCollabUi();

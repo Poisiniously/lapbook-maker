@@ -1,8 +1,7 @@
 // Element actions: add, duplicate, delete and change the stacking order.
 import { state } from "./state.js";
 import { clamp } from "./util.js?v=modules-9";
-import { templates, vibrantColors, INK_COLOR, typeName } from "./data.js?v=modules-9";
-import { MAX_ELEMENTS } from "./history.js?v=modules-9";
+import { templates, vibrantColors, INK_COLOR, typeName, MAX_ELEMENTS } from "./data.js?v=modules-9";
 import { replayClass, renderStage } from "./stage.js?v=modules-9";
 import { renderInspector } from "./inspector.js?v=modules-9";
 import { showToast } from "./ui.js?v=modules-9";

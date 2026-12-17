@@ -13,7 +13,7 @@ let lastStored = null;
 let loadError = false;
 
 function readStored() {
-  try { return localStorage.getItem(STORAGE_KEY); } catch (error) { return null; }
+  try { return localStorage.getItem(STORAGE_KEY); } catch { return null; }
 }
 
 export function loadProject() {
