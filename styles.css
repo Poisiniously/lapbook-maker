@@ -385,21 +385,29 @@ kbd { padding: 2px 5px; border: 1px solid var(--border); border-radius: 4px; bac
 
 /* Faltbuch (zigzag fold): pages stack at the start edge when closed and unfold down (strip-v)
    or to the right (strip-h) one after another. */
-.strip-panel { position: absolute; display: flex; align-items: center; justify-content: center; min-width: 0; padding: 7px; border: var(--outline-w) solid var(--outline); font-size: .72em; text-align: center; overflow: hidden; overflow-wrap: anywhere; white-space: pre-wrap; cursor: pointer; transition: top .5s ease, left .5s ease; transition-delay: calc(var(--i, 0) * 45ms); }
+.strip-panel { position: absolute; font-size: .72em; text-align: center; transform-style: preserve-3d; transition: transform .6s ease; }
+.strip-face { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 7px; border: var(--outline-w) solid var(--outline); overflow: hidden; overflow-wrap: anywhere; white-space: pre-wrap; backface-visibility: hidden; cursor: pointer; }
+.strip-v .strip-back { transform: rotateX(180deg); }
+.strip-h .strip-back { transform: rotateY(180deg); }
 .strip-panel-first { padding-top: 1.65em; }
 .strip-glue { inset: 0; z-index: 0; }
 .strip-panel-text { position: relative; z-index: 1; max-height: 100%; overflow: hidden; overflow-wrap: anywhere; white-space: pre-wrap; }
-.strip-v .strip-panel { left: 0; width: 100%; height: calc(100% / var(--n, 4)); top: calc(min(var(--i, 0), 4) * 3px); }
-.strip-v.is-open .strip-panel { top: calc(var(--i, 0) * 100% / var(--n, 4)); }
-.strip-v.is-open .strip-panel:not(:first-of-type) { border-top-width: 0; }
-.strip-h .strip-panel { top: 0; height: 100%; width: calc(100% / var(--n, 4)); left: calc(min(var(--i, 0), 4) * 3px); }
-.strip-h.is-open .strip-panel { left: calc(var(--i, 0) * 100% / var(--n, 4)); }
-.strip-h.is-open .strip-panel:not(:first-of-type) { border-left-width: 0; }
-.strip-crease { border: 0 dashed #655d70; transition: opacity .3s ease; }
-.strip-v .strip-crease { left: 0; right: 0; border-top-width: 1.5px; }
-.strip-h .strip-crease { top: 0; bottom: 0; border-left-width: 1.5px; }
+.foldstrip-layout { perspective: 1200px; }
+.strip-v > .strip-panel { left: 0; top: 0; width: 100%; height: calc(100% / var(--n, 4)); }
+.strip-h > .strip-panel { left: 0; top: 0; height: 100%; width: calc(100% / var(--n, 4)); }
+.strip-panel .strip-panel { width: 100%; height: 100%; font-size: 1em; }
+.strip-v .strip-panel .strip-panel { left: 0; top: 100%; transform-origin: center top; }
+.strip-h .strip-panel .strip-panel { left: 100%; top: 0; transform-origin: left center; }
+/* Closed: zigzag back onto the first page. The 1px lift keeps the stacking order. */
+.strip-v:not(.is-open) .strip-odd { transform: translateZ(1px) rotateX(180deg); }
+.strip-v:not(.is-open) .strip-even { transform: translateZ(-1px) rotateX(-180deg); }
+.strip-h:not(.is-open) .strip-odd { transform: translateZ(1px) rotateY(-180deg); }
+.strip-h:not(.is-open) .strip-even { transform: translateZ(-1px) rotateY(180deg); }
+.strip-crease { border: 0 dashed #655d70; }
+.strip-v .strip-crease { left: 0; right: 0; top: 0; border-top-width: 1.5px; }
+.strip-h .strip-crease { top: 0; bottom: 0; left: 0; border-left-width: 1.5px; }
 .strip-cut { inset: 0; border: var(--outline-w) solid var(--outline); transition: opacity .3s ease; }
-.catalog-layout:not(.is-open) > .strip-crease,
+.catalog-layout:not(.is-open) .strip-crease,
 .catalog-layout:not(.is-open) > .strip-cut { opacity: 0; }
 .foldstrip-layout .fold-toggle { right: 4px; bottom: 4px; transition: top .4s ease, left .4s ease; }
 .foldstrip-layout.strip-v:not(.is-open) .fold-toggle { bottom: auto; top: max(4px, calc(100% / var(--n, 4) - 26px)); }

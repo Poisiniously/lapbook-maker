@@ -190,29 +190,31 @@ function renderFoldstrip(layout, item, labels) {
   const horizontal = item.dir === "horizontal";
   layout.classList.add(horizontal ? "strip-h" : "strip-v");
   layout.style.setProperty("--n", String(count));
+  // Each page hangs on the previous one, so it swings around the shared crease.
+  let parent = layout;
   labels.forEach(function (label, index) {
     const panel = document.createElement("div");
-    panel.className = "strip-panel" + (index === 0 ? " strip-panel-first" : "");
-    panel.dataset.tap = "toggle";
-    panel.style.setProperty("--i", String(index));
-    panel.style.setProperty("--n", String(count));
-    panel.style.zIndex = String(count - index);
-    panel.style.backgroundColor = index % 2 ? shadeColor(item.bg, 0.06) : item.bg;
-    panel.style.color = item.color;
-    if (index === 0) {
-      addConstructionGuide(panel, "guide-glue strip-glue");
-    }
+    panel.className = "strip-panel" + (index === 0 ? " strip-panel-first" : index % 2 ? " strip-odd" : " strip-even");
+    const front = document.createElement("div");
+    front.className = "strip-face";
+    const back = document.createElement("div");
+    back.className = "strip-face strip-back";
+    [front, back].forEach(function (face) {
+      face.dataset.tap = "toggle";
+      face.style.color = item.color;
+      face.style.backgroundColor = index % 2 ? shadeColor(item.bg, 0.06) : item.bg;
+    });
+    if (index === 0) addConstructionGuide(front, "guide-glue strip-glue");
     const textNode = document.createElement("span");
     textNode.className = "strip-panel-text";
     textNode.textContent = label;
-    panel.append(textNode);
-    layout.append(panel);
-    if (index < count - 1) {
-      const crease = document.createElement("span");
-      crease.className = "construction-guide guide-fold strip-crease";
-      crease.style[horizontal ? "left" : "top"] = ((index + 1) * 100 / count) + "%";
-      layout.append(crease);
-    }
+    front.append(textNode);
+    // The back of the last page is the cover of the closed book.
+    if (index === count - 1) back.textContent = item.text;
+    panel.append(front, back);
+    if (index > 0) addConstructionGuide(panel, "guide-fold strip-crease");
+    parent.append(panel);
+    parent = panel;
   });
   layout.append(makeToggle(item, "Faltbuch auf- oder zusammenfalten"));
   addConstructionGuide(layout, "guide-cut strip-cut");
