@@ -425,7 +425,10 @@ function toggleItem(item, direction) {
         clearTimeout(sweepTimers.get(layout));
         sweepTimers.set(layout, setTimeout(function () { layout.classList.remove("is-sweeping"); }, total * 70 + 550));
       }
+      // Flower and cross flaps overlap: the one closed last has to open first.
+      const reverse = item.open && (item.type === "flower" || item.type === "foldcross");
       node.querySelectorAll(".template-panel").forEach(function (panel) {
+        panel.style.setProperty("--i", String(reverse ? total - 1 - Number(panel.dataset.panelIndex) : Number(panel.dataset.panelIndex)));
         const isOpen = item.openPanels.includes(Number(panel.dataset.panelIndex));
         panel.classList.toggle("is-open", isOpen);
         panel.setAttribute("aria-pressed", String(isOpen));
