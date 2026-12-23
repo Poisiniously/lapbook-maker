@@ -1,18 +1,16 @@
 // Builds the DOM for every element type (folds, cards, shapes, booklets, wheels).
-import { clamp, makeLabel } from "./util.js?v=modules-11";
-import { shadeColor, tintColor, polygonClipPath, makeShape, outlineShapes } from "./shapes.js?v=modules-11";
-import { catalogTypes, multiPartCounts, squareTypes, typeName } from "./data.js?v=modules-11";
-import { maxPartsFor, defaultPartLabel } from "./model.js?v=modules-11";
+import { clamp, makeLabel } from "./util.js?v=modules-12";
+import { shadeColor, tintColor, polygonClipPath, makeShape, outlineShapes } from "./shapes.js?v=modules-12";
+import { catalogTypes, multiPartCounts, squareTypes, typeName } from "./data.js?v=modules-12";
+import { maxPartsFor, defaultPartLabel } from "./model.js?v=modules-12";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
-const HEART_FLAP_PATH = "M 6,100 C 0,68 4,24 24,10 C 39,0 48,14 50,30 C 52,14 61,0 76,10 C 96,24 100,68 94,100 Z";
-const HEART_BASE_PATH = "M 6,0 L 94,0 C 86,40 68,74 50,100 C 32,74 14,40 6,0 Z";
 
 // Hand-moved parts, kept for this session only (not saved or synced).
 export const bladeAngles = new Map();
 export const pocketCards = new Map();
 
-export const foldFlapTypes = new Set(["flower", "foldcross", "foldheart", "flipflap"]);
+export const foldFlapTypes = new Set(["flower", "foldcross", "flipflap"]);
 
 function makeSvg(className, viewBox, preserveAspectRatio) {
   const svg = document.createElementNS(SVG_NS, "svg");
@@ -121,7 +119,7 @@ function makeFanPart(item, className, text) {
   return part;
 }
 
-// Hinged paper flap (flower, fold cross, fold heart): the front carries the text,
+// Hinged paper flap (flower, fold cross): the front carries the text,
 // the back is the plain underside. Closed, the flap lies folded over the center.
 // Text on a flap that points downwards gets turned by 180° so it stays readable.
 function setUprightText(flap, rotation) {
@@ -149,39 +147,6 @@ function makeFoldFlap(item, index, className, text) {
       fill.append(label);
     }
     side.append(fill);
-    panel.append(side);
-  });
-  return panel;
-}
-
-function makeHeartSvgFlap(item, index, text) {
-  const panel = makeTemplatePanel(item, index, "fold-flap heart-flap heart-flap-" + index, "");
-  panel.style.backgroundColor = "transparent";
-  panel.style.borderColor = "transparent";
-  panel.style.setProperty("--i", String(index));
-  ["fold-face", "fold-back"].forEach(function (sideClass) {
-    const side = document.createElement("span");
-    side.className = sideClass + " heart-svg-side";
-    const svg = makeSvg("heart-svg", "0 0 100 100", "none");
-    const path = document.createElementNS(SVG_NS, "path");
-    path.setAttribute("d", HEART_FLAP_PATH);
-    path.setAttribute("fill", sideClass === "fold-back" ? shadeColor(item.bg, 0.08) : item.bg);
-    path.setAttribute("stroke", "var(--outline, #7a7385)");
-    path.setAttribute("stroke-width", "1.25");
-    path.setAttribute("stroke-linejoin", "round");
-    path.setAttribute("vector-effect", "non-scaling-stroke");
-    svg.append(path);
-    side.append(svg);
-    if (sideClass === "fold-face") {
-      const fill = document.createElement("span");
-      fill.className = "heart-flap-content";
-      fill.style.color = item.color;
-      const label = document.createElement("span");
-      label.className = "fold-text";
-      label.textContent = text;
-      fill.append(label);
-      side.append(fill);
-    }
     panel.append(side);
   });
   return panel;
@@ -610,57 +575,7 @@ function renderCatalogElement(item, node) {
     });
     layout.append(makeToggle(item, "Alle Klappen auf- oder zuklappen"));
     addConstructionGuide(layout, "guide-fold flipflap-crease");
-  } else if (item.type === "foldheart") {
-    // Each heart's tip sits in the center; the hearts radiate outward from it.
-    const heartWidth = clamp(46 - (count - 4) * 3, 36, 48);
-    const heartHeight = clamp(47 - (count - 4) * 2.5, 39, 49);
-    labels.forEach(function (label, index) {
-      // Each heart = a fixed lower V part (50%) plus an upper lobed flap (50%) that folds down over it.
-      // First line = text on the flap, further lines = text under the flap.
-      const lines = label.split("\n");
-      const unit = document.createElement("div");
-      unit.className = "heart-unit";
-      unit.style.width = heartWidth + "%";
-      unit.style.height = heartHeight + "%";
-      unit.style.left = (50 - heartWidth / 2) + "%";
-      unit.style.top = (50 - heartHeight) + "%";
-      unit.style.transform = "rotate(" + (index * 360 / count) + "deg)";
 
-      const base = document.createElement("div");
-      base.className = "heart-base";
-      const baseSvg = makeSvg("heart-svg", "0 0 100 100", "none");
-      const basePath = document.createElementNS(SVG_NS, "path");
-      basePath.setAttribute("d", HEART_BASE_PATH);
-      basePath.setAttribute("fill", tintColor(item.bg, 0.4));
-      basePath.setAttribute("stroke", "var(--outline, #7a7385)");
-      basePath.setAttribute("stroke-width", "1.25");
-      basePath.setAttribute("stroke-linejoin", "round");
-      basePath.setAttribute("vector-effect", "non-scaling-stroke");
-      baseSvg.append(basePath);
-      const baseFill = document.createElement("span");
-      baseFill.className = "heart-base-content";
-      baseFill.style.color = item.color;
-      const baseText = document.createElement("span");
-      baseText.className = "fold-text";
-      baseText.textContent = lines.slice(1).join("\n");
-      baseFill.append(baseText);
-      setUprightText(baseFill, index * 360 / count);
-      base.append(baseSvg, baseFill);
-
-      const heartFlap = makeHeartSvgFlap(item, index, lines[0]);
-      setUprightText(heartFlap, index * 360 / count);
-
-      const hingeGuide = document.createElement("span");
-      hingeGuide.className = "construction-guide guide-fold heart-unit-fold";
-      hingeGuide.setAttribute("aria-hidden", "true");
-
-      unit.append(base, heartFlap, hingeGuide);
-      layout.append(unit);
-    });
-    layout.append(makeToggle(item, "Alle Herzen auf- oder zuklappen"));
-    center.classList.add("heart-center");
-    center.style.backgroundColor = item.bg;
-    layout.append(center);
   }
 
   if (["fan1", "foldstrip"].includes(item.type)) {

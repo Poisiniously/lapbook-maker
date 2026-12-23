@@ -1,8 +1,8 @@
 // Properties panel: field markup, part editors and the bindings that write changes back.
-import { clamp } from "./util.js?v=modules-11";
-import { getPanelTexts, syncParts, bookletLeafCount, foldFlapTypes } from "./render.js?v=modules-11";
-import { multiPartCounts, minPartCounts, pointRanges, templates, templateInfo, squareTypes } from "./data.js?v=modules-11";
-import { defaultPartLabel } from "./model.js?v=modules-11";
+import { clamp } from "./util.js?v=modules-12";
+import { getPanelTexts, syncParts, bookletLeafCount, foldFlapTypes } from "./render.js?v=modules-12";
+import { multiPartCounts, minPartCounts, pointRanges, templates, templateInfo, squareTypes } from "./data.js?v=modules-12";
+import { defaultPartLabel } from "./model.js?v=modules-12";
 
 const app = {};
 const inspector = document.getElementById("inspector-content");
@@ -19,7 +19,7 @@ function renderPartFields(item) {
     foldstrip: "Seite", wheel: "Segment", flower: "Blütenblatt",
     pocket: "Karte", fan1: "Fächerblatt",
     foldcross: "Klappe",
-    flipflap: "Klappe", foldheart: "Herzblatt", booklet: "Seite"
+    flipflap: "Klappe", booklet: "Seite"
   };
   const partName = partNames[item.type] || "Teil";
   let html = '<div class="parts-editor"><div class="parts-editor-heading"><strong>Einzelne Felder</strong><span>' + parts.length + ' / ' + maxParts + '</span></div>';
@@ -35,7 +35,7 @@ function renderPartFields(item) {
   html += '<button type="button" class="part-add" data-part-add' + (parts.length >= maxParts ? ' disabled' : '') + '>＋ Teil hinzufügen</button>';
   html += '<p class="field-help">Jeder Teil hat ein eigenes Textfeld. Du kannst bis zu ' + maxParts + ' Teile verwenden.</p>';
   if (item.type === "booklet") html += '<p class="field-help">Das erste Feld ist die Innenseite des Deckels (links beim Öffnen), Seite 1 liegt rechts daneben usw.</p>';
-  if (item.type === "flipflap" || item.type === "foldheart") html += '<p class="field-help">Erste Zeile = Vorderseite der Klappe. Weitere Zeilen = Text, der unter der Klappe steht.</p>';
+  if (item.type === "flipflap") html += '<p class="field-help">Erste Zeile = Vorderseite der Klappe. Weitere Zeilen = Text, der unter der Klappe steht.</p>';
   if (item.type === "hexfold") html += '<p class="field-help">Das erste Feld steht auf der oberen Innenseite, weitere Felder erscheinen nebeneinander unten.</p>';
   html += '</div>';
   return html;
@@ -117,7 +117,7 @@ export function renderInspector() {
     pocket: "Beschriftung der Tasche", fan1: "Titel",
     foldcross: "Text in der Mitte",
     hexfold: "Text auf der Oberseite",
-    flipflap: "Titel (Rücken)", foldheart: "Text in der Mitte",
+    flipflap: "Titel (Rücken)",
     photo: "Bildunterschrift (optional)"
   };
   const secondaryLabels = {

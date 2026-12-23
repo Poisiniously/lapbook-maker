@@ -164,9 +164,9 @@ test("normalizeElement is idempotent across all template types", () => {
   }
 });
 
-test("all 20 templates have complete templateInfo, typeName, and valid squareTypes defaults", () => {
+test("all 19 templates have complete templateInfo, typeName, and valid squareTypes defaults", () => {
   const types = Object.keys(templates);
-  assert.equal(types.length, 20);
+  assert.equal(types.length, 19);
   for (const type of types) {
     assert.notEqual(typeName(type), "Element", `Expected explicit German typeName for ${type}`);
     const info = templateInfo[type];
@@ -178,7 +178,6 @@ test("all 20 templates have complete templateInfo, typeName, and valid squareTyp
       assert.equal(stretched.h, 200);
     }
   }
-  assert.ok(squareTypes.has("foldheart"));
   assert.ok(squareTypes.has("foldcross"));
   assert.ok(squareTypes.has("circle"));
   assert.ok(foldFlapTypes.has("flipflap"));
@@ -187,7 +186,6 @@ test("all 20 templates have complete templateInfo, typeName, and valid squareTyp
 test("maxPartsFor and defaultPartLabel enforce craft-valid bounds and type-specific labels", () => {
   assert.equal(maxPartsFor("booklet"), 8);
   assert.equal(maxPartsFor("fan1"), 8);
-  assert.equal(maxPartsFor("foldheart"), 6);
   assert.equal(maxPartsFor("foldcross"), 4);
   assert.equal(maxPartsFor("hexfold"), 4);
   assert.equal(maxPartsFor("pocket"), 10);
@@ -206,7 +204,6 @@ test("maxPartsFor and defaultPartLabel enforce craft-valid bounds and type-speci
   }
 
   assert.equal(defaultPartLabel("flipflap", 2), "Klappe 3\nText 3");
-  assert.equal(defaultPartLabel("foldheart", 1), "Herz 2\nText 2");
   assert.equal(defaultPartLabel("booklet", 0), "Innenseite Deckel");
   assert.equal(defaultPartLabel("booklet", 1), "Seite 1");
   assert.equal(defaultPartLabel("hexfold", 0), "Innenseite oben");

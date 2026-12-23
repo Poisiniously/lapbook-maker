@@ -1,12 +1,12 @@
 // Export and import of .lapbook.json files.
 import { state } from "./state.js";
-import { templates, MAX_ELEMENTS } from "./data.js?v=modules-11";
-import { renderStage } from "./stage.js?v=modules-11";
-import { renderInspector } from "./inspector.js?v=modules-11";
-import { showToast, confirmAction } from "./ui.js?v=modules-11";
-import { defaults, migrateType, normalizeElement, normalizeCover } from "./model.js?v=modules-11";
-import { persist } from "./storage.js?v=modules-11";
-import { sanitizeExportFilename } from "./util.js?v=modules-11";
+import { templates, MAX_ELEMENTS } from "./data.js?v=modules-12";
+import { renderStage } from "./stage.js?v=modules-12";
+import { renderInspector } from "./inspector.js?v=modules-12";
+import { showToast, confirmAction } from "./ui.js?v=modules-12";
+import { defaults, migrateType, normalizeElement, normalizeCover } from "./model.js?v=modules-12";
+import { persist } from "./storage.js?v=modules-12";
+import { sanitizeExportFilename } from "./util.js?v=modules-12";
 
 function download(filename, content, type) {
   const blob = new Blob([content], { type: type });
@@ -52,8 +52,8 @@ export function initFileButtons() {
         if (!parsed || !Array.isArray(parsed.elements)) throw new Error("Ungültige Lapbook-Datei");
         if (parsed.elements.length > MAX_ELEMENTS) throw new Error("Die Datei enthält mehr als " + MAX_ELEMENTS + " Elemente.");
         const next = { title: String(parsed.title != null ? parsed.title : "Importiertes Lapbook").slice(0, 60), paper: parsed.paper, guides: parsed.guides !== false, cover: parsed.cover, elements: parsed.elements, selectedId: null };
-        // Drop the removed "tab" element type instead of rejecting the whole file.
-        next.elements = next.elements.filter(function (item) { return !(item && item.type === "tab"); });
+        // Drop removed element types instead of rejecting the whole file.
+        next.elements = next.elements.filter(function (item) { return !(item && ["tab", "foldheart"].includes(item.type)); });
         const valid = next.elements.every(function (item) { return item && typeof item === "object" && Object.hasOwn(templates, migrateType(item.type)); });
         if (!valid) throw new Error("Die Datei enthält unbekannte Elemente.");
 

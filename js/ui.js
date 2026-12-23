@@ -1,7 +1,7 @@
 // Toast, info popup, theme toggle and the build version shown in the header.
-import { templateInfo, typeName } from "./data.js?v=modules-11";
-import { escapeHtml } from "./model.js?v=modules-11";
-import { parseVersionInfo, formatBuildDate } from "./version-info.js?v=modules-11";
+import { templateInfo, typeName } from "./data.js?v=modules-12";
+import { escapeHtml } from "./model.js?v=modules-12";
+import { parseVersionInfo, formatBuildDate } from "./version-info.js?v=modules-12";
 
 const toast = document.getElementById("toast");
 const inspectorPanel = document.getElementById("inspector-content");

@@ -1,7 +1,7 @@
 // Real-time collaboration client backed by Firebase Auth (Google) and Firestore.
 import { state } from "./state.js";
-import { cloneData, normalizeCover } from "./model.js?v=modules-11";
-import { diffProjectChanges, rebaseForRetries } from "./collab-diff.js?v=modules-11";
+import { cloneData, normalizeCover } from "./model.js?v=modules-12";
+import { diffProjectChanges, rebaseForRetries } from "./collab-diff.js?v=modules-12";
 import {
   COLLAB_COLORS,
   VALID_ID_RE,
@@ -19,7 +19,7 @@ import {
   serializeElementCreatePayload,
   serializeElementUpdatePayload,
   deserializeRoomProject
-} from "./collab-schema.js?v=modules-11";
+} from "./collab-schema.js?v=modules-12";
 import {
   initFirebase,
   getFirebaseServices,
@@ -40,8 +40,8 @@ import {
   writeBatch,
   onSnapshot,
   serverTimestamp
-} from "./firebase.js?v=modules-11";
-import { showToast } from "./ui.js?v=modules-11";
+} from "./firebase.js?v=modules-12";
+import { showToast } from "./ui.js?v=modules-12";
 
 const PROFILE_KEY = "lapbook-collab-profile-v1";
 const SYNC_DEBOUNCE_MS = 1000;
