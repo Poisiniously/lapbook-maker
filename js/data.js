@@ -75,7 +75,7 @@ export const templateInfo = {
   wheel: {
     what: "Die Drehscheibe zeigt durch ein Fenster immer nur einen Abschnitt, den man durch Drehen wechselt.",
     steps: ["Zwei gleich große Kreise ausschneiden.", "Den oberen Kreis mit einem Fenster in Segmentgröße versehen (ein Viertel bei 4 Teilen).", "Beide in der Mitte mit einer Musterbeutelklammer verbinden und den unteren Kreis in Segmente einteilen."],
-    tip: "Die Beschriftung steht im unteren Kreis jeweils in der Mitte jedes Segments."
+    tip: "Ziehe im Fenster, um die Scheibe von Hand zu drehen."
   },
   flower: {
     what: "Die Blume hat ein Mittelteil und Blütenblätter, die über der Mitte zusammengeklappt werden.",

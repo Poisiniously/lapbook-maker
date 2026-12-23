@@ -188,7 +188,9 @@ stage.addEventListener("pointerdown", function (event) {
   if (!item) return;
   app.selectElement(item.id);
   const rect = stage.getBoundingClientRect();
+  const turn = item.type === "wheel" ? startWheelTurn(item, event) : null;
   state.drag = {
+    turn: turn,
     id: item.id,
     pointerId: event.pointerId,
     offsetX: event.clientX - rect.left - (item.x / 1000) * rect.width,
@@ -212,6 +214,10 @@ stage.addEventListener("pointermove", function (event) {
   if (!item) return;
   if (!state.drag.moved && Math.abs(event.clientX - state.drag.startX) + Math.abs(event.clientY - state.drag.startY) < 5) return;
   state.drag.moved = true;
+  if (state.drag.turn) {
+    turnWheel(state.drag.turn, event);
+    return;
+  }
   const rect = stage.getBoundingClientRect();
   const x = ((event.clientX - rect.left - state.drag.offsetX) / rect.width) * 1000;
   const y = ((event.clientY - rect.top - state.drag.offsetY) / rect.height) * 700;
@@ -229,6 +235,54 @@ stage.addEventListener("pointermove", function (event) {
     node.style.top = (item.y / 7) + "%";
   }
 });
+
+function pointerAngle(turn, event) {
+  return Math.atan2(event.clientY - turn.cy, event.clientX - turn.cx) * 180 / Math.PI;
+}
+
+// Dragging inside the window turns the disc; dragging the cover still moves the wheel.
+function startWheelTurn(item, event) {
+  const node = stageElements.querySelector('[data-id="' + item.id + '"]');
+  const disc = node && node.querySelector(".wheel-disc");
+  if (!disc) return null;
+  const box = node.getBoundingClientRect();
+  const turn = { cx: box.left + box.width / 2, cy: box.top + box.height / 2 };
+  const step = 360 / Math.max(2, getPanelTexts(item, 4).length);
+  turn.start = pointerAngle(turn, event);
+  // Angle from the window center, ignoring full turns.
+  const offset = ((turn.start + 90 - item.rotation) % 360 + 540) % 360 - 180;
+  const distance = Math.hypot(event.clientX - turn.cx, event.clientY - turn.cy) / (node.offsetWidth / 2);
+  if (Math.abs(offset) > step / 2 || distance < 0.26 || distance > 1) return null;
+  turn.step = step;
+  turn.from = Number(disc.dataset.spinDeg) || 0;
+  turn.deg = turn.from;
+  return turn;
+}
+
+function setDiscAngle(id, deg, dragging) {
+  const disc = stageElements.querySelector('[data-id="' + id + '"] .wheel-disc');
+  if (!disc) return;
+  disc.style.transition = dragging ? "none" : "";
+  disc.style.transform = "rotate(" + deg + "deg)";
+  disc.dataset.spinDeg = String(deg);
+}
+
+function turnWheel(turn, event) {
+  const delta = ((pointerAngle(turn, event) - turn.start) % 360 + 540) % 360 - 180;
+  // Accumulate so the disc can pass the half turn without jumping.
+  turn.deg += ((turn.from + delta - turn.deg) % 360 + 540) % 360 - 180;
+  setDiscAngle(state.drag.id, turn.deg, true);
+}
+
+function snapWheel(id, turn) {
+  const item = state.project.elements.find(function (entry) { return entry.id === id; });
+  if (!item) return;
+  const count = Math.round(360 / turn.step);
+  const index = Math.round(-turn.deg / turn.step);
+  item.spin = ((index % count) + count) % count;
+  setDiscAngle(id, -index * turn.step, false);
+  app.persist();
+}
 
 // Types whose single panels only depend on the panel's own classes.
 const inPlacePanelTypes = new Set(["flipflap", "foldcross", "flower", "foldheart"]);
@@ -278,6 +332,10 @@ function finishDrag(event) {
       toggleItem(item, finished.tapDirection);
       return;
     }
+    return;
+  }
+  if (finished.moved && finished.turn) {
+    snapWheel(finished.id, finished.turn);
     return;
   }
   if (finished.moved) {
@@ -339,7 +397,6 @@ function toggleItem(item, direction) {
       const nextDeg = (Number.isFinite(currentDeg) ? currentDeg : 0) - step;
       disc.dataset.spinDeg = String(nextDeg);
       disc.style.transform = "rotate(" + nextDeg + "deg)";
-      disc.style.setProperty("--spin", nextDeg + "deg");
     } else {
       renderStage();
     }

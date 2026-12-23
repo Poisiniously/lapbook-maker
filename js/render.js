@@ -286,13 +286,12 @@ function renderCatalogElement(item, node) {
     disc.dataset.tap = "toggle";
     disc.style.transform = "rotate(" + spinDeg + "deg)";
     disc.dataset.spinDeg = String(spinDeg);
-    disc.style.setProperty("--spin", spinDeg + "deg");
-    disc.style.background = "conic-gradient(" + gradientStops.join(", ") + ")";
+    disc.style.background = "conic-gradient(from " + (-anglePerPart / 2) + "deg, " + gradientStops.join(", ") + ")";
 
     // SVG radial dividers so sectors stay distinct on light tints and B&W print.
     const dividerSvg = makeSvg("wheel-dividers", "0 0 100 100", "none");
     for (let index = 0; index < count; index += 1) {
-      const rad = (index * anglePerPart) * Math.PI / 180;
+      const rad = (index - 0.5) * anglePerPart * Math.PI / 180;
       const line = document.createElementNS(SVG_NS, "line");
       line.setAttribute("x1", "50");
       line.setAttribute("y1", "50");
@@ -307,7 +306,7 @@ function renderCatalogElement(item, node) {
     disc.append(dividerSvg);
 
     labels.forEach(function (label, index) {
-      const angle = (-90 + (index + 0.5) * anglePerPart) * Math.PI / 180;
+      const angle = (-90 + index * anglePerPart) * Math.PI / 180;
       const sector = document.createElement("div");
       sector.className = "wheel-sector-label";
       sector.textContent = label;
@@ -315,8 +314,8 @@ function renderCatalogElement(item, node) {
       sector.style.top = (50 + 29 * Math.sin(angle)) + "%";
       sector.style.width = Math.max(11, Math.min(42, 150 / count - 1)) + "%";
       sector.style.fontSize = Math.max(0.52, 0.76 - count * 0.02) + "em";
-      // Counter-rotate against the disc so the visible text always stays upright.
-      sector.style.transform = "translate(-50%, -50%) rotate(calc(var(--spin, 0deg) * -1))";
+      // Glued to the disc: upright only while it sits in the window.
+      sector.style.transform = "translate(-50%, -50%) rotate(" + (index * anglePerPart) + "deg)";
       sector.style.color = item.color;
       disc.append(sector);
     });
@@ -330,14 +329,15 @@ function renderCatalogElement(item, node) {
     front.className = "wheel-front";
     front.dataset.tap = "toggle";
     const windowAngle = 360 / count;
-    const radEnd = windowAngle * Math.PI / 180;
     const radius = 49.2;
-    const x1 = (50 + radius * Math.sin(radEnd)).toFixed(2);
-    const y1 = (50 - radius * Math.cos(radEnd)).toFixed(2);
+    const half = windowAngle * Math.PI / 360;
+    // Window is centered at the top.
+    const dx = radius * Math.sin(half);
+    const y = (50 - radius * Math.cos(half)).toFixed(2);
     const largeArc = (360 - windowAngle) > 180 ? 1 : 0;
     const frontSvg = makeSvg("wheel-front-svg", "0 0 100 100", "none");
     const frontPath = document.createElementNS(SVG_NS, "path");
-    frontPath.setAttribute("d", "M 50,50 L " + x1 + "," + y1 + " A " + radius + "," + radius + " 0 " + largeArc + ",1 50," + (50 - radius).toFixed(2) + " Z");
+    frontPath.setAttribute("d", "M 50,50 L " + (50 + dx).toFixed(2) + "," + y + " A " + radius + "," + radius + " 0 " + largeArc + ",1 " + (50 - dx).toFixed(2) + "," + y + " Z");
     frontPath.setAttribute("fill", item.bg);
     frontPath.setAttribute("stroke", "var(--outline, #7a7385)");
     frontPath.setAttribute("stroke-width", "1.25");
@@ -353,7 +353,7 @@ function renderCatalogElement(item, node) {
     title.className = "wheel-title";
     title.textContent = item.text;
     title.style.color = item.color;
-    const titleAngle = (180 + windowAngle / 2) * Math.PI / 180;
+    const titleAngle = Math.PI;
     title.style.left = (50 + 27 * Math.sin(titleAngle)).toFixed(2) + "%";
     title.style.top = (50 - 27 * Math.cos(titleAngle)).toFixed(2) + "%";
     if (count === 2) title.style.width = "40%";
