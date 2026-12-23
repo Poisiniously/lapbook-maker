@@ -1,12 +1,12 @@
 // Stage: element rendering on the paper, selection, dragging, zoom and the card popup.
 import { state } from "./state.js";
-import { clamp } from "./util.js?v=modules-10";
-import { isOutsideStage } from "./model.js?v=modules-10";
-import { tintColor } from "./shapes.js?v=modules-10";
-import { renderElement, getPanelTexts, syncToggleButton, syncBookletToggle, foldFlapTypes, bookletLeafCount, bladeAngles, pocketCards } from "./render.js?v=modules-10";
-import { compressImageFile } from "./cover.js?v=modules-10";
-import { showToast } from "./ui.js?v=modules-10";
-import { renderRemoteSelections } from "./collab.js?v=modules-10";
+import { clamp } from "./util.js?v=modules-11";
+import { isOutsideStage } from "./model.js?v=modules-11";
+import { tintColor } from "./shapes.js?v=modules-11";
+import { renderElement, getPanelTexts, syncToggleButton, syncBookletToggle, foldFlapTypes, bookletLeafCount, bladeAngles, pocketCards } from "./render.js?v=modules-11";
+import { compressImageFile } from "./cover.js?v=modules-11";
+import { showToast } from "./ui.js?v=modules-11";
+import { renderRemoteSelections } from "./collab.js?v=modules-11";
 
 let suppressNextClick = false;
 let suppressClickTimer = null;
@@ -256,7 +256,7 @@ function startWheelTurn(item, event) {
   const step = 360 / Math.max(2, getPanelTexts(item, 4).length);
   turn.start = pointerAngle(turn, event);
   // Angle from the window center, ignoring full turns.
-  const offset = ((turn.start + 90 - item.rotation) % 360 + 540) % 360 - 180;
+  const offset = ((turn.start + 90 - item.rotation - step / 2) % 360 + 540) % 360 - 180;
   const distance = Math.hypot(event.clientX - turn.cx, event.clientY - turn.cy) / (node.offsetWidth / 2);
   if (Math.abs(offset) > step / 2 || distance < 0.26 || distance > 1) return null;
   turn.step = step;

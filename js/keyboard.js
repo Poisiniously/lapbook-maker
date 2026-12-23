@@ -1,12 +1,12 @@
 // Keyboard shortcuts: delete, undo/redo, arrow keys, duplicate and deselect.
 import { state } from "./state.js";
-import { clamp, trapModalFocus } from "./util.js?v=modules-10";
-import { isInfoOpen, closeInfo, isConfirmOpen, closeConfirm } from "./ui.js?v=modules-10";
-import { isCollabOpen, closeCollabModal } from "./collab.js?v=modules-10";
-import { undo, redo } from "./history.js?v=modules-10";
-import { closePocket, stepPocket, applyZoom } from "./stage.js?v=modules-10";
-import { persist } from "./storage.js?v=modules-10";
-import { getSelected, selectElement, deleteSelected, duplicateSelected, copySelected, cutSelected, pasteClipboard } from "./elements.js?v=modules-10";
+import { clamp, trapModalFocus } from "./util.js?v=modules-11";
+import { isInfoOpen, closeInfo, isConfirmOpen, closeConfirm } from "./ui.js?v=modules-11";
+import { isCollabOpen, closeCollabModal } from "./collab.js?v=modules-11";
+import { undo, redo } from "./history.js?v=modules-11";
+import { closePocket, stepPocket, applyZoom } from "./stage.js?v=modules-11";
+import { persist } from "./storage.js?v=modules-11";
+import { getSelected, selectElement, deleteSelected, duplicateSelected, copySelected, cutSelected, pasteClipboard } from "./elements.js?v=modules-11";
 
 export function initKeyboard() {
   const stageElements = document.getElementById("stage-elements");

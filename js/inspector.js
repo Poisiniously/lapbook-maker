@@ -1,8 +1,8 @@
 // Properties panel: field markup, part editors and the bindings that write changes back.
-import { clamp } from "./util.js?v=modules-10";
-import { getPanelTexts, syncParts, bookletLeafCount, foldFlapTypes } from "./render.js?v=modules-10";
-import { multiPartCounts, minPartCounts, pointRanges, templates, templateInfo, squareTypes } from "./data.js?v=modules-10";
-import { defaultPartLabel } from "./model.js?v=modules-10";
+import { clamp } from "./util.js?v=modules-11";
+import { getPanelTexts, syncParts, bookletLeafCount, foldFlapTypes } from "./render.js?v=modules-11";
+import { multiPartCounts, minPartCounts, pointRanges, templates, templateInfo, squareTypes } from "./data.js?v=modules-11";
+import { defaultPartLabel } from "./model.js?v=modules-11";
 
 const app = {};
 const inspector = document.getElementById("inspector-content");

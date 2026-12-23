@@ -1,8 +1,8 @@
 // Builds the DOM for every element type (folds, cards, shapes, booklets, wheels).
-import { clamp, makeLabel } from "./util.js?v=modules-10";
-import { shadeColor, tintColor, polygonClipPath, makeShape, outlineShapes } from "./shapes.js?v=modules-10";
-import { catalogTypes, multiPartCounts, squareTypes, typeName } from "./data.js?v=modules-10";
-import { maxPartsFor, defaultPartLabel } from "./model.js?v=modules-10";
+import { clamp, makeLabel } from "./util.js?v=modules-11";
+import { shadeColor, tintColor, polygonClipPath, makeShape, outlineShapes } from "./shapes.js?v=modules-11";
+import { catalogTypes, multiPartCounts, squareTypes, typeName } from "./data.js?v=modules-11";
+import { maxPartsFor, defaultPartLabel } from "./model.js?v=modules-11";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const HEART_FLAP_PATH = "M 6,100 C 0,68 4,24 24,10 C 39,0 48,14 50,30 C 52,14 61,0 76,10 C 96,24 100,68 94,100 Z";
@@ -294,12 +294,12 @@ function renderCatalogElement(item, node) {
     disc.dataset.tap = "toggle";
     disc.style.transform = "rotate(" + spinDeg + "deg)";
     disc.dataset.spinDeg = String(spinDeg);
-    disc.style.background = "conic-gradient(from " + (-anglePerPart / 2) + "deg, " + gradientStops.join(", ") + ")";
+    disc.style.background = "conic-gradient(" + gradientStops.join(", ") + ")";
 
     // SVG radial dividers so sectors stay distinct on light tints and B&W print.
     const dividerSvg = makeSvg("wheel-dividers", "0 0 100 100", "none");
     for (let index = 0; index < count; index += 1) {
-      const rad = (index - 0.5) * anglePerPart * Math.PI / 180;
+      const rad = index * anglePerPart * Math.PI / 180;
       const line = document.createElementNS(SVG_NS, "line");
       line.setAttribute("x1", "50");
       line.setAttribute("y1", "50");
@@ -314,7 +314,7 @@ function renderCatalogElement(item, node) {
     disc.append(dividerSvg);
 
     labels.forEach(function (label, index) {
-      const angle = (-90 + index * anglePerPart) * Math.PI / 180;
+      const angle = (-90 + (index + 0.5) * anglePerPart) * Math.PI / 180;
       const sector = document.createElement("div");
       sector.className = "wheel-sector-label";
       sector.textContent = label;
@@ -337,15 +337,15 @@ function renderCatalogElement(item, node) {
     front.className = "wheel-front";
     front.dataset.tap = "toggle";
     const windowAngle = 360 / count;
+    // Window runs clockwise from 12 o'clock.
     const radius = 49.2;
-    const half = windowAngle * Math.PI / 360;
-    // Window is centered at the top.
-    const dx = radius * Math.sin(half);
-    const y = (50 - radius * Math.cos(half)).toFixed(2);
+    const radEnd = windowAngle * Math.PI / 180;
+    const x = (50 + radius * Math.sin(radEnd)).toFixed(2);
+    const y = (50 - radius * Math.cos(radEnd)).toFixed(2);
     const largeArc = (360 - windowAngle) > 180 ? 1 : 0;
     const frontSvg = makeSvg("wheel-front-svg", "0 0 100 100", "none");
     const frontPath = document.createElementNS(SVG_NS, "path");
-    frontPath.setAttribute("d", "M 50,50 L " + (50 + dx).toFixed(2) + "," + y + " A " + radius + "," + radius + " 0 " + largeArc + ",1 " + (50 - dx).toFixed(2) + "," + y + " Z");
+    frontPath.setAttribute("d", "M 50,50 L " + x + "," + y + " A " + radius + "," + radius + " 0 " + largeArc + ",1 50," + (50 - radius).toFixed(2) + " Z");
     frontPath.setAttribute("fill", item.bg);
     frontPath.setAttribute("stroke", "var(--outline, #7a7385)");
     frontPath.setAttribute("stroke-width", "1.25");
@@ -361,7 +361,7 @@ function renderCatalogElement(item, node) {
     title.className = "wheel-title";
     title.textContent = item.text;
     title.style.color = item.color;
-    const titleAngle = Math.PI;
+    const titleAngle = (180 + windowAngle / 2) * Math.PI / 180;
     title.style.left = (50 + 27 * Math.sin(titleAngle)).toFixed(2) + "%";
     title.style.top = (50 - 27 * Math.cos(titleAngle)).toFixed(2) + "%";
     if (count === 2) title.style.width = "40%";
