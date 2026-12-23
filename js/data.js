@@ -70,7 +70,7 @@ export const templateInfo = {
   pocket: {
     what: "Die Tasche nimmt Kärtchen auf, die man herausziehen und wieder zurückstecken kann.",
     steps: ["Rechteck ausschneiden und das untere Drittel nach oben falten.", "Die Seitenränder (Klebelaschen) mit Kleber fixieren, oben bleibt die Tasche offen.", "Kärtchen in passender Größe ausschneiden und beschriften."],
-    tip: "Tippe auf die Tasche, um die Karten im Popup einzeln anzusehen."
+    tip: "Tippe auf die Tasche, um Karten herauszuziehen. Der Pfeil zeigt alle groß an."
   },
   wheel: {
     what: "Die Drehscheibe zeigt durch ein Fenster immer nur einen Abschnitt, den man durch Drehen wechselt.",
@@ -85,7 +85,7 @@ export const templateInfo = {
   fan1: {
     what: "Der Fächer besteht aus mehreren Streifen, die an einem Ende drehbar befestigt sind.",
     steps: ["Gleich lange Streifen mit abgerundeten Enden ausschneiden.", "Am unteren Ende ein Loch stanzen und alle Streifen mit einer Musterbeutelklammer verbinden.", "Jeden Streifen beschriften und auffächern."],
-    tip: "Klammer nicht zu fest anziehen, sonst lassen sich die Streifen schlecht drehen."
+    tip: "Ziehe im offenen Fächer einzelne Streifen um die Klammer."
   },
   foldcross: {
     what: "Das Faltkreuz hat mehrere Klappen (standardmäßig vier), die über der Mitte zusammentreffen und wie ein Briefumschlag schließen.",

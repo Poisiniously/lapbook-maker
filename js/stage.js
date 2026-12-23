@@ -3,7 +3,7 @@ import { state } from "./state.js";
 import { clamp } from "./util.js?v=modules-9";
 import { isOutsideStage } from "./model.js?v=modules-9";
 import { tintColor } from "./shapes.js?v=modules-9";
-import { renderElement, getPanelTexts, syncToggleButton, syncBookletToggle, foldFlapTypes, bookletLeafCount } from "./render.js?v=modules-9";
+import { renderElement, getPanelTexts, syncToggleButton, syncBookletToggle, foldFlapTypes, bookletLeafCount, bladeAngles, pocketCards } from "./render.js?v=modules-9";
 import { compressImageFile } from "./cover.js?v=modules-9";
 import { showToast } from "./ui.js?v=modules-9";
 import { renderRemoteSelections } from "./collab.js?v=modules-9";
@@ -189,7 +189,9 @@ stage.addEventListener("pointerdown", function (event) {
   app.selectElement(item.id);
   const rect = stage.getBoundingClientRect();
   const turn = item.type === "wheel" ? startWheelTurn(item, event) : null;
+  const blade = item.type === "fan1" && item.open ? startBladeTurn(item, event) : null;
   state.drag = {
+    blade: blade,
     turn: turn,
     id: item.id,
     pointerId: event.pointerId,
@@ -214,6 +216,10 @@ stage.addEventListener("pointermove", function (event) {
   if (!item) return;
   if (!state.drag.moved && Math.abs(event.clientX - state.drag.startX) + Math.abs(event.clientY - state.drag.startY) < 5) return;
   state.drag.moved = true;
+  if (state.drag.blade) {
+    moveBlade(state.drag.blade, event);
+    return;
+  }
   if (state.drag.turn) {
     turnWheel(state.drag.turn, event);
     return;
@@ -284,6 +290,45 @@ function snapWheel(id, turn) {
   app.persist();
 }
 
+// An open fan blade swings around the rivet; the closed fan still moves as a whole.
+function startBladeTurn(item, event) {
+  const node = event.target.closest("[data-blade]");
+  const pivot = node && node.parentElement.querySelector(".fan-pivot");
+  if (!pivot) return null;
+  const box = pivot.getBoundingClientRect();
+  const blade = { id: item.id, index: Number(node.dataset.blade), node: node, cx: box.left + box.width / 2, cy: box.top + box.height / 2 };
+  blade.start = pointerAngle(blade, event);
+  blade.from = parseFloat(node.style.getPropertyValue("--fan-angle")) || 0;
+  return blade;
+}
+
+function moveBlade(blade, event) {
+  const delta = ((pointerAngle(blade, event) - blade.start) % 360 + 540) % 360 - 180;
+  const angle = blade.from + delta;
+  const angles = bladeAngles.get(blade.id) || [];
+  angles[blade.index] = angle;
+  bladeAngles.set(blade.id, angles);
+  blade.node.style.transition = "none";
+  blade.node.style.setProperty("--fan-angle", angle + "deg");
+}
+
+// First tap pulls the front card out, the next one puts it at the back of the stack.
+function pullPocketCard(item, node) {
+  const card = node && node.querySelector(".pocket-card");
+  if (!card) return;
+  const layout = card.parentElement;
+  if (!layout.classList.contains("is-pulled")) {
+    layout.classList.add("is-pulled");
+    return;
+  }
+  layout.classList.remove("is-pulled");
+  const cards = getPanelTexts(item, 1);
+  const next = ((pocketCards.get(item.id) || 0) + 1) % cards.length;
+  pocketCards.set(item.id, next);
+  // Swap the text once the card is back inside.
+  setTimeout(function () { card.textContent = cards[next]; }, 350);
+}
+
 // Types whose single panels only depend on the panel's own classes.
 const inPlacePanelTypes = new Set(["flipflap", "foldcross", "flower", "foldheart"]);
 
@@ -332,6 +377,10 @@ function finishDrag(event) {
       toggleItem(item, finished.tapDirection);
       return;
     }
+    return;
+  }
+  if (finished.moved && finished.blade) {
+    finished.blade.node.style.transition = "";
     return;
   }
   if (finished.moved && finished.turn) {
@@ -383,7 +432,9 @@ function turnBooklet(item, node, direction) {
 // Opens or closes an element in place, so the CSS transition can play.
 function toggleItem(item, direction) {
   if (item.type === "pocket") {
-    openPocket(item.id);
+    // The corner button and the keyboard open the large view.
+    if (direction === "toggle") pullPocketCard(item, stageElements.querySelector('[data-id="' + item.id + '"]'));
+    else openPocket(item.id);
     return;
   }
   const node = stageElements.querySelector('[data-id="' + item.id + '"]');

@@ -8,6 +8,10 @@ const SVG_NS = "http://www.w3.org/2000/svg";
 const HEART_FLAP_PATH = "M 6,100 C 0,68 4,24 24,10 C 39,0 48,14 50,30 C 52,14 61,0 76,10 C 96,24 100,68 94,100 Z";
 const HEART_BASE_PATH = "M 6,0 L 94,0 C 86,40 68,74 50,100 C 32,74 14,40 6,0 Z";
 
+// Hand-moved parts, kept for this session only (not saved or synced).
+export const bladeAngles = new Map();
+export const pocketCards = new Map();
+
 export const foldFlapTypes = new Set(["flower", "foldcross", "foldheart", "flipflap"]);
 
 function makeSvg(className, viewBox, preserveAspectRatio) {
@@ -27,7 +31,7 @@ export function syncToggleButton(node, item) {
     button.title = "Drehscheibe weiterdrehen";
   } else if (item.type === "pocket") {
     button.textContent = "↗";
-    button.title = "Tasche öffnen und Karten ansehen";
+    button.title = "Alle Karten ansehen";
   } else {
     button.textContent = item.open ? "↶" : "↗";
     button.title = item.open ? "Zuklappen" : "Aufklappen";
@@ -436,7 +440,7 @@ function renderCatalogElement(item, node) {
       edge.style.setProperty("--layer", String(layer));
       layout.append(edge);
     }
-    const top = makeLabel(labels[0], "pocket-card");
+    const top = makeLabel(labels[(pocketCards.get(item.id) || 0) % count], "pocket-card");
     top.style.backgroundColor = cardBg;
     top.style.color = item.color;
     top.dataset.tap = "toggle";
@@ -473,7 +477,7 @@ function renderCatalogElement(item, node) {
     badge.className = "pocket-count";
     badge.style.color = item.color;
     badge.textContent = count + (count === 1 ? " Karte" : " Karten");
-    layout.append(top, ...tabs, front, badge, makeToggle(item, "Tasche öffnen und Karten ansehen"));
+    layout.append(top, ...tabs, front, badge, makeToggle(item, "Alle Karten ansehen"));
     addConstructionGuide(layout, "guide-fold pocket-fold-left");
     addConstructionGuide(layout, "guide-fold pocket-fold-right");
     addConstructionGuide(layout, "guide-fold pocket-fold-bottom");
@@ -483,7 +487,9 @@ function renderCatalogElement(item, node) {
       const blade = makeFanPart(item, "fan1-blade fan1-blade-" + index, label);
       const baseAngle = count === 1 ? 0 : -totalSpread / 2 + index * totalSpread / (count - 1);
       // Spread angle for the open fan; Blade 1 stays on top when closed.
-      blade.style.setProperty("--fan-angle", baseAngle + "deg");
+      const moved = (bladeAngles.get(item.id) || [])[index];
+      blade.dataset.blade = String(index);
+      blade.style.setProperty("--fan-angle", (moved === undefined ? baseAngle : moved) + "deg");
       blade.style.setProperty("--i", String(index));
       blade.style.zIndex = String(count - index + 2);
       layout.append(blade);
@@ -760,7 +766,7 @@ export function renderElement(item, index, selected) {
       target.title = item.type === "booklet"
         ? (target.dataset.tap === "prev" ? "Klicken zum Zurückblättern" : "Klicken zum Umblättern")
         : item.type === "pocket"
-          ? "Klicken, um die Karten anzusehen"
+          ? "Klicken, um eine Karte herauszuziehen"
           : item.type === "wheel"
             ? "Klicken zum Weiterdrehen"
             : "Klicken zum Auf- und Zuklappen";
