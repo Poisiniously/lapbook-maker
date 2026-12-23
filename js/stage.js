@@ -1,16 +1,17 @@
 // Stage: element rendering on the paper, selection, dragging, zoom and the card popup.
 import { state } from "./state.js";
-import { clamp } from "./util.js?v=modules-12";
-import { isOutsideStage } from "./model.js?v=modules-12";
-import { tintColor } from "./shapes.js?v=modules-12";
-import { renderElement, getPanelTexts, syncToggleButton, syncBookletToggle, foldFlapTypes, bookletLeafCount, bladeAngles, pocketCards } from "./render.js?v=modules-12";
-import { compressImageFile } from "./cover.js?v=modules-12";
-import { showToast } from "./ui.js?v=modules-12";
-import { renderRemoteSelections } from "./collab.js?v=modules-12";
+import { clamp } from "./util.js?v=modules-13";
+import { isOutsideStage } from "./model.js?v=modules-13";
+import { tintColor } from "./shapes.js?v=modules-13";
+import { renderElement, getPanelTexts, syncToggleButton, syncBookletToggle, foldFlapTypes, bookletLeafCount, bladeAngles, pocketCards } from "./render.js?v=modules-13";
+import { compressImageFile } from "./cover.js?v=modules-13";
+import { showToast } from "./ui.js?v=modules-13";
+import { renderRemoteSelections } from "./collab.js?v=modules-13";
 
 let suppressNextClick = false;
 let suppressClickTimer = null;
 const sweepTimers = new WeakMap();
+let petalTop = 10;
 
 // Touch browsers can fire the compatibility click well after pointerup, so the flag is
 // cleared by the next pointerdown or a short fallback timer instead of a 0 ms timeout.
@@ -346,6 +347,8 @@ function togglePanel(panelItem, panelNode, panelIndex) {
     // Keep the node so the panel animates.
     panelToggle.classList.toggle("is-open", isOpen);
     panelToggle.setAttribute("aria-pressed", String(isOpen));
+    // The petal closed last lies on top.
+    if (panelItem.type === "flower") panelToggle.style.zIndex = isOpen ? "" : String(++petalTop);
     if (foldFlapTypes.has(panelItem.type)) {
       panelItem.open = current.size >= panelNode.querySelectorAll(".template-panel").length;
       panelNode.classList.toggle("is-open", panelItem.open);
@@ -481,6 +484,7 @@ function toggleItem(item, direction) {
       node.querySelectorAll(".template-panel").forEach(function (panel) {
         panel.style.setProperty("--i", String(reverse ? total - 1 - Number(panel.dataset.panelIndex) : Number(panel.dataset.panelIndex)));
         const isOpen = item.openPanels.includes(Number(panel.dataset.panelIndex));
+        if (!isOpen) panel.style.zIndex = "";
         panel.classList.toggle("is-open", isOpen);
         panel.setAttribute("aria-pressed", String(isOpen));
       });

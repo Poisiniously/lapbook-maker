@@ -79,7 +79,7 @@ export const templateInfo = {
   flower: {
     what: "Die Blume hat ein Mittelteil und Blütenblätter, die über der Mitte zusammengeklappt werden.",
     steps: ["Mittelteil und Blütenblätter in einem Stück ausschneiden.", "Jedes Blatt entlang der Kante zum Mittelteil falten.", "Das Mittelteil aufkleben, die Blätter bleiben frei und werden nach innen geklappt."],
-    tip: "Mit dem Pfeil unten rechts klappst du alle Blätter nacheinander auf."
+    tip: "Tippe auf einzelne Blätter oder klappe alle mit dem Pfeil unten rechts auf und zu."
   },
   fan1: {
     what: "Der Fächer besteht aus mehreren Streifen, die an einem Ende drehbar befestigt sind.",

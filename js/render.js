@@ -1,14 +1,17 @@
 // Builds the DOM for every element type (folds, cards, shapes, booklets, wheels).
-import { clamp, makeLabel } from "./util.js?v=modules-12";
-import { shadeColor, tintColor, polygonClipPath, makeShape, outlineShapes } from "./shapes.js?v=modules-12";
-import { catalogTypes, multiPartCounts, squareTypes, typeName } from "./data.js?v=modules-12";
-import { maxPartsFor, defaultPartLabel } from "./model.js?v=modules-12";
+import { clamp, makeLabel } from "./util.js?v=modules-13";
+import { shadeColor, tintColor, polygonClipPath, makeShape, outlineShapes } from "./shapes.js?v=modules-13";
+import { catalogTypes, multiPartCounts, squareTypes, typeName } from "./data.js?v=modules-13";
+import { maxPartsFor, defaultPartLabel } from "./model.js?v=modules-13";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
 // Hand-moved parts, kept for this session only (not saved or synced).
 export const bladeAngles = new Map();
 export const pocketCards = new Map();
+
+// Pointed petal; its base covers the middle 60% of the box and sits on a center edge.
+const PETAL_PATH = "M 20,100 C -4,70 4,28 50,0 C 96,28 104,70 80,100 Z";
 
 export const foldFlapTypes = new Set(["flower", "foldcross", "flipflap"]);
 
@@ -147,6 +150,51 @@ function makeFoldFlap(item, index, className, text) {
       fill.append(label);
     }
     side.append(fill);
+    panel.append(side);
+  });
+  return panel;
+}
+
+function makePetal(item, index, text) {
+  const panel = makeTemplatePanel(item, index, "fold-flap flower-petal flower-petal-" + index, "");
+  panel.style.backgroundColor = "transparent";
+  panel.style.setProperty("--i", String(index));
+  ["fold-face", "fold-back"].forEach(function (sideClass) {
+    const back = sideClass === "fold-back";
+    const side = document.createElement("span");
+    side.className = sideClass;
+    const svg = makeSvg("petal-svg", "0 0 100 100", "none");
+    // The underside is the mirror image of the front.
+    const group = document.createElementNS(SVG_NS, "g");
+    if (back) group.setAttribute("transform", "matrix(1 0 0 -1 0 100)");
+    const shape = document.createElementNS(SVG_NS, "path");
+    shape.setAttribute("d", PETAL_PATH);
+    shape.setAttribute("fill", back ? shadeColor(item.bg, 0.12) : item.bg);
+    shape.setAttribute("stroke", "var(--outline, #7a7385)");
+    shape.setAttribute("stroke-width", "1.25");
+    shape.setAttribute("stroke-linejoin", "round");
+    shape.setAttribute("vector-effect", "non-scaling-stroke");
+    group.append(shape);
+    if (back) {
+      const crease = document.createElementNS(SVG_NS, "path");
+      crease.setAttribute("d", "M 22,93 Q 50,89 78,93");
+      crease.setAttribute("fill", "none");
+      crease.setAttribute("stroke", "#00000033");
+      crease.setAttribute("vector-effect", "non-scaling-stroke");
+      group.append(crease);
+    }
+    svg.append(group);
+    side.append(svg);
+    if (!back) {
+      const content = document.createElement("span");
+      content.className = "petal-content";
+      content.style.color = item.color;
+      const label = document.createElement("span");
+      label.className = "fold-text";
+      label.textContent = text;
+      content.append(label);
+      side.append(content);
+    }
     panel.append(side);
   });
   return panel;
@@ -337,19 +385,19 @@ function renderCatalogElement(item, node) {
     const sides = clamp(Number(item.centerSides) || count, 3, 12);
     const step = 360 / sides;
     const apothem = 20.6 * Math.cos(Math.PI / sides); // polygon radius is 49% of the 42% box
-    const effectiveN = Math.max(sides, count);
-    const chord = 2 * apothem * Math.sin(Math.PI / effectiveN);
-    const petalWidth = clamp(chord * 1.15, 14, 34);
-    const petalHeight = 30;
+    // Base = one full center edge (narrower if there are more petals than edges).
+    const edge = 2 * apothem * Math.tan(Math.PI / Math.max(sides, count));
+    const petalWidth = Math.min(edge / 0.6, 52);
+    const petalHeight = clamp(apothem * 1.7, 22, 49 - apothem);
     labels.forEach(function (label, index) {
-      const petal = makeFoldFlap(item, index, "flower-petal flower-petal-" + index, label);
+      const petal = makePetal(item, index, label);
       // Petals point at the middle of an edge, not at a corner.
       const angle = -90 + (index + 0.5) * 360 / count;
       const radians = angle * Math.PI / 180;
       // Distance from the center to the polygon edge in this direction.
       const offset = (((angle + 90) / step) % 1 - 0.5) * step * Math.PI / 180;
       const edgeDistance = apothem / Math.cos(offset);
-      const distance = edgeDistance + petalHeight / 2 - 3; // overlap is hidden under the center
+      const distance = edgeDistance + petalHeight / 2 - 0.3; // tiny overlap hides the seam
       petal.style.width = petalWidth + "%";
       petal.style.height = petalHeight + "%";
       petal.style.left = (50 + distance * Math.cos(radians) - petalWidth / 2) + "%";
