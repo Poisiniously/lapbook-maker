@@ -1,18 +1,19 @@
 // Builds the DOM for every element type (folds, cards, shapes, booklets, wheels).
-import { clamp, makeLabel } from "./util.js?v=modules-10";
-import { shadeColor, tintColor, polygonClipPath, makeShape, outlineShapes } from "./shapes.js?v=modules-10";
-import { catalogTypes, multiPartCounts, squareTypes, typeName } from "./data.js?v=modules-10";
-import { maxPartsFor, defaultPartLabel } from "./model.js?v=modules-10";
+import { clamp, makeLabel } from "./util.js?v=modules-13";
+import { shadeColor, tintColor, polygonClipPath, makeShape, outlineShapes } from "./shapes.js?v=modules-13";
+import { catalogTypes, multiPartCounts, squareTypes, typeName } from "./data.js?v=modules-13";
+import { maxPartsFor, defaultPartLabel } from "./model.js?v=modules-13";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
-const HEART_FLAP_PATH = "M 6,100 C 0,68 4,24 24,10 C 39,0 48,14 50,30 C 52,14 61,0 76,10 C 96,24 100,68 94,100 Z";
-const HEART_BASE_PATH = "M 6,0 L 94,0 C 86,40 68,74 50,100 C 32,74 14,40 6,0 Z";
 
 // Hand-moved parts, kept for this session only (not saved or synced).
 export const bladeAngles = new Map();
 export const pocketCards = new Map();
 
-export const foldFlapTypes = new Set(["flower", "foldcross", "foldheart", "flipflap"]);
+// Pointed petal; its base covers the middle 60% of the box and sits on a center edge.
+const PETAL_PATH = "M 20,100 C -4,70 4,28 50,0 C 96,28 104,70 80,100 Z";
+
+export const foldFlapTypes = new Set(["flower", "foldcross", "flipflap"]);
 
 function makeSvg(className, viewBox, preserveAspectRatio) {
   const svg = document.createElementNS(SVG_NS, "svg");
@@ -121,7 +122,7 @@ function makeFanPart(item, className, text) {
   return part;
 }
 
-// Hinged paper flap (flower, fold cross, fold heart): the front carries the text,
+// Hinged paper flap (flower, fold cross): the front carries the text,
 // the back is the plain underside. Closed, the flap lies folded over the center.
 // Text on a flap that points downwards gets turned by 180° so it stays readable.
 function setUprightText(flap, rotation) {
@@ -154,33 +155,45 @@ function makeFoldFlap(item, index, className, text) {
   return panel;
 }
 
-function makeHeartSvgFlap(item, index, text) {
-  const panel = makeTemplatePanel(item, index, "fold-flap heart-flap heart-flap-" + index, "");
+function makePetal(item, index, text) {
+  const panel = makeTemplatePanel(item, index, "fold-flap flower-petal flower-petal-" + index, "");
   panel.style.backgroundColor = "transparent";
-  panel.style.borderColor = "transparent";
   panel.style.setProperty("--i", String(index));
   ["fold-face", "fold-back"].forEach(function (sideClass) {
+    const back = sideClass === "fold-back";
     const side = document.createElement("span");
-    side.className = sideClass + " heart-svg-side";
-    const svg = makeSvg("heart-svg", "0 0 100 100", "none");
-    const path = document.createElementNS(SVG_NS, "path");
-    path.setAttribute("d", HEART_FLAP_PATH);
-    path.setAttribute("fill", sideClass === "fold-back" ? shadeColor(item.bg, 0.08) : item.bg);
-    path.setAttribute("stroke", "var(--outline, #7a7385)");
-    path.setAttribute("stroke-width", "1.25");
-    path.setAttribute("stroke-linejoin", "round");
-    path.setAttribute("vector-effect", "non-scaling-stroke");
-    svg.append(path);
+    side.className = sideClass;
+    const svg = makeSvg("petal-svg", "0 0 100 100", "none");
+    // The underside is the mirror image of the front.
+    const group = document.createElementNS(SVG_NS, "g");
+    if (back) group.setAttribute("transform", "matrix(1 0 0 -1 0 100)");
+    const shape = document.createElementNS(SVG_NS, "path");
+    shape.setAttribute("d", PETAL_PATH);
+    shape.setAttribute("fill", back ? shadeColor(item.bg, 0.12) : item.bg);
+    shape.setAttribute("stroke", "var(--outline, #7a7385)");
+    shape.setAttribute("stroke-width", "1.25");
+    shape.setAttribute("stroke-linejoin", "round");
+    shape.setAttribute("vector-effect", "non-scaling-stroke");
+    group.append(shape);
+    if (back) {
+      const crease = document.createElementNS(SVG_NS, "path");
+      crease.setAttribute("d", "M 22,93 Q 50,89 78,93");
+      crease.setAttribute("fill", "none");
+      crease.setAttribute("stroke", "#00000033");
+      crease.setAttribute("vector-effect", "non-scaling-stroke");
+      group.append(crease);
+    }
+    svg.append(group);
     side.append(svg);
-    if (sideClass === "fold-face") {
-      const fill = document.createElement("span");
-      fill.className = "heart-flap-content";
-      fill.style.color = item.color;
+    if (!back) {
+      const content = document.createElement("span");
+      content.className = "petal-content";
+      content.style.color = item.color;
       const label = document.createElement("span");
       label.className = "fold-text";
       label.textContent = text;
-      fill.append(label);
-      side.append(fill);
+      content.append(label);
+      side.append(content);
     }
     panel.append(side);
   });
@@ -294,12 +307,12 @@ function renderCatalogElement(item, node) {
     disc.dataset.tap = "toggle";
     disc.style.transform = "rotate(" + spinDeg + "deg)";
     disc.dataset.spinDeg = String(spinDeg);
-    disc.style.background = "conic-gradient(from " + (-anglePerPart / 2) + "deg, " + gradientStops.join(", ") + ")";
+    disc.style.background = "conic-gradient(" + gradientStops.join(", ") + ")";
 
     // SVG radial dividers so sectors stay distinct on light tints and B&W print.
     const dividerSvg = makeSvg("wheel-dividers", "0 0 100 100", "none");
     for (let index = 0; index < count; index += 1) {
-      const rad = (index - 0.5) * anglePerPart * Math.PI / 180;
+      const rad = index * anglePerPart * Math.PI / 180;
       const line = document.createElementNS(SVG_NS, "line");
       line.setAttribute("x1", "50");
       line.setAttribute("y1", "50");
@@ -314,7 +327,7 @@ function renderCatalogElement(item, node) {
     disc.append(dividerSvg);
 
     labels.forEach(function (label, index) {
-      const angle = (-90 + index * anglePerPart) * Math.PI / 180;
+      const angle = (-90 + (index + 0.5) * anglePerPart) * Math.PI / 180;
       const sector = document.createElement("div");
       sector.className = "wheel-sector-label";
       sector.textContent = label;
@@ -337,15 +350,15 @@ function renderCatalogElement(item, node) {
     front.className = "wheel-front";
     front.dataset.tap = "toggle";
     const windowAngle = 360 / count;
+    // Window runs clockwise from 12 o'clock.
     const radius = 49.2;
-    const half = windowAngle * Math.PI / 360;
-    // Window is centered at the top.
-    const dx = radius * Math.sin(half);
-    const y = (50 - radius * Math.cos(half)).toFixed(2);
+    const radEnd = windowAngle * Math.PI / 180;
+    const x = (50 + radius * Math.sin(radEnd)).toFixed(2);
+    const y = (50 - radius * Math.cos(radEnd)).toFixed(2);
     const largeArc = (360 - windowAngle) > 180 ? 1 : 0;
     const frontSvg = makeSvg("wheel-front-svg", "0 0 100 100", "none");
     const frontPath = document.createElementNS(SVG_NS, "path");
-    frontPath.setAttribute("d", "M 50,50 L " + (50 + dx).toFixed(2) + "," + y + " A " + radius + "," + radius + " 0 " + largeArc + ",1 " + (50 - dx).toFixed(2) + "," + y + " Z");
+    frontPath.setAttribute("d", "M 50,50 L " + x + "," + y + " A " + radius + "," + radius + " 0 " + largeArc + ",1 50," + (50 - radius).toFixed(2) + " Z");
     frontPath.setAttribute("fill", item.bg);
     frontPath.setAttribute("stroke", "var(--outline, #7a7385)");
     frontPath.setAttribute("stroke-width", "1.25");
@@ -361,7 +374,7 @@ function renderCatalogElement(item, node) {
     title.className = "wheel-title";
     title.textContent = item.text;
     title.style.color = item.color;
-    const titleAngle = Math.PI;
+    const titleAngle = (180 + windowAngle / 2) * Math.PI / 180;
     title.style.left = (50 + 27 * Math.sin(titleAngle)).toFixed(2) + "%";
     title.style.top = (50 - 27 * Math.cos(titleAngle)).toFixed(2) + "%";
     if (count === 2) title.style.width = "40%";
@@ -372,19 +385,19 @@ function renderCatalogElement(item, node) {
     const sides = clamp(Number(item.centerSides) || count, 3, 12);
     const step = 360 / sides;
     const apothem = 20.6 * Math.cos(Math.PI / sides); // polygon radius is 49% of the 42% box
-    const effectiveN = Math.max(sides, count);
-    const chord = 2 * apothem * Math.sin(Math.PI / effectiveN);
-    const petalWidth = clamp(chord * 1.15, 14, 34);
-    const petalHeight = 30;
+    // Base = one full center edge (narrower if there are more petals than edges).
+    const edge = 2 * apothem * Math.tan(Math.PI / Math.max(sides, count));
+    const petalWidth = Math.min(edge / 0.6, 52);
+    const petalHeight = clamp(apothem * 1.7, 22, 49 - apothem);
     labels.forEach(function (label, index) {
-      const petal = makeFoldFlap(item, index, "flower-petal flower-petal-" + index, label);
+      const petal = makePetal(item, index, label);
       // Petals point at the middle of an edge, not at a corner.
       const angle = -90 + (index + 0.5) * 360 / count;
       const radians = angle * Math.PI / 180;
       // Distance from the center to the polygon edge in this direction.
       const offset = (((angle + 90) / step) % 1 - 0.5) * step * Math.PI / 180;
       const edgeDistance = apothem / Math.cos(offset);
-      const distance = edgeDistance + petalHeight / 2 - 3; // overlap is hidden under the center
+      const distance = edgeDistance + petalHeight / 2 - 0.3; // tiny overlap hides the seam
       petal.style.width = petalWidth + "%";
       petal.style.height = petalHeight + "%";
       petal.style.left = (50 + distance * Math.cos(radians) - petalWidth / 2) + "%";
@@ -610,57 +623,7 @@ function renderCatalogElement(item, node) {
     });
     layout.append(makeToggle(item, "Alle Klappen auf- oder zuklappen"));
     addConstructionGuide(layout, "guide-fold flipflap-crease");
-  } else if (item.type === "foldheart") {
-    // Each heart's tip sits in the center; the hearts radiate outward from it.
-    const heartWidth = clamp(46 - (count - 4) * 3, 36, 48);
-    const heartHeight = clamp(47 - (count - 4) * 2.5, 39, 49);
-    labels.forEach(function (label, index) {
-      // Each heart = a fixed lower V part (50%) plus an upper lobed flap (50%) that folds down over it.
-      // First line = text on the flap, further lines = text under the flap.
-      const lines = label.split("\n");
-      const unit = document.createElement("div");
-      unit.className = "heart-unit";
-      unit.style.width = heartWidth + "%";
-      unit.style.height = heartHeight + "%";
-      unit.style.left = (50 - heartWidth / 2) + "%";
-      unit.style.top = (50 - heartHeight) + "%";
-      unit.style.transform = "rotate(" + (index * 360 / count) + "deg)";
 
-      const base = document.createElement("div");
-      base.className = "heart-base";
-      const baseSvg = makeSvg("heart-svg", "0 0 100 100", "none");
-      const basePath = document.createElementNS(SVG_NS, "path");
-      basePath.setAttribute("d", HEART_BASE_PATH);
-      basePath.setAttribute("fill", tintColor(item.bg, 0.4));
-      basePath.setAttribute("stroke", "var(--outline, #7a7385)");
-      basePath.setAttribute("stroke-width", "1.25");
-      basePath.setAttribute("stroke-linejoin", "round");
-      basePath.setAttribute("vector-effect", "non-scaling-stroke");
-      baseSvg.append(basePath);
-      const baseFill = document.createElement("span");
-      baseFill.className = "heart-base-content";
-      baseFill.style.color = item.color;
-      const baseText = document.createElement("span");
-      baseText.className = "fold-text";
-      baseText.textContent = lines.slice(1).join("\n");
-      baseFill.append(baseText);
-      setUprightText(baseFill, index * 360 / count);
-      base.append(baseSvg, baseFill);
-
-      const heartFlap = makeHeartSvgFlap(item, index, lines[0]);
-      setUprightText(heartFlap, index * 360 / count);
-
-      const hingeGuide = document.createElement("span");
-      hingeGuide.className = "construction-guide guide-fold heart-unit-fold";
-      hingeGuide.setAttribute("aria-hidden", "true");
-
-      unit.append(base, heartFlap, hingeGuide);
-      layout.append(unit);
-    });
-    layout.append(makeToggle(item, "Alle Herzen auf- oder zuklappen"));
-    center.classList.add("heart-center");
-    center.style.backgroundColor = item.bg;
-    layout.append(center);
   }
 
   if (["fan1", "foldstrip"].includes(item.type)) {

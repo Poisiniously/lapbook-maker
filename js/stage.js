@@ -1,16 +1,17 @@
 // Stage: element rendering on the paper, selection, dragging, zoom and the card popup.
 import { state } from "./state.js";
-import { clamp } from "./util.js?v=modules-10";
-import { isOutsideStage } from "./model.js?v=modules-10";
-import { tintColor } from "./shapes.js?v=modules-10";
-import { renderElement, getPanelTexts, syncToggleButton, syncBookletToggle, foldFlapTypes, bookletLeafCount, bladeAngles, pocketCards } from "./render.js?v=modules-10";
-import { compressImageFile } from "./cover.js?v=modules-10";
-import { showToast } from "./ui.js?v=modules-10";
-import { renderRemoteSelections } from "./collab.js?v=modules-10";
+import { clamp } from "./util.js?v=modules-13";
+import { isOutsideStage } from "./model.js?v=modules-13";
+import { tintColor } from "./shapes.js?v=modules-13";
+import { renderElement, getPanelTexts, syncToggleButton, syncBookletToggle, foldFlapTypes, bookletLeafCount, bladeAngles, pocketCards } from "./render.js?v=modules-13";
+import { compressImageFile } from "./cover.js?v=modules-13";
+import { showToast } from "./ui.js?v=modules-13";
+import { renderRemoteSelections } from "./collab.js?v=modules-13";
 
 let suppressNextClick = false;
 let suppressClickTimer = null;
 const sweepTimers = new WeakMap();
+let petalTop = 10;
 
 // Touch browsers can fire the compatibility click well after pointerup, so the flag is
 // cleared by the next pointerdown or a short fallback timer instead of a 0 ms timeout.
@@ -256,7 +257,7 @@ function startWheelTurn(item, event) {
   const step = 360 / Math.max(2, getPanelTexts(item, 4).length);
   turn.start = pointerAngle(turn, event);
   // Angle from the window center, ignoring full turns.
-  const offset = ((turn.start + 90 - item.rotation) % 360 + 540) % 360 - 180;
+  const offset = ((turn.start + 90 - item.rotation - step / 2) % 360 + 540) % 360 - 180;
   const distance = Math.hypot(event.clientX - turn.cx, event.clientY - turn.cy) / (node.offsetWidth / 2);
   if (Math.abs(offset) > step / 2 || distance < 0.26 || distance > 1) return null;
   turn.step = step;
@@ -330,7 +331,7 @@ function pullPocketCard(item, node) {
 }
 
 // Types whose single panels only depend on the panel's own classes.
-const inPlacePanelTypes = new Set(["flipflap", "foldcross", "flower", "foldheart"]);
+const inPlacePanelTypes = new Set(["flipflap", "foldcross", "flower"]);
 
 function togglePanel(panelItem, panelNode, panelIndex) {
   const current = new Set(panelItem.openPanels || []);
@@ -346,6 +347,8 @@ function togglePanel(panelItem, panelNode, panelIndex) {
     // Keep the node so the panel animates.
     panelToggle.classList.toggle("is-open", isOpen);
     panelToggle.setAttribute("aria-pressed", String(isOpen));
+    // The petal closed last lies on top.
+    if (panelItem.type === "flower") panelToggle.style.zIndex = isOpen ? "" : String(++petalTop);
     if (foldFlapTypes.has(panelItem.type)) {
       panelItem.open = current.size >= panelNode.querySelectorAll(".template-panel").length;
       panelNode.classList.toggle("is-open", panelItem.open);
@@ -481,6 +484,7 @@ function toggleItem(item, direction) {
       node.querySelectorAll(".template-panel").forEach(function (panel) {
         panel.style.setProperty("--i", String(reverse ? total - 1 - Number(panel.dataset.panelIndex) : Number(panel.dataset.panelIndex)));
         const isOpen = item.openPanels.includes(Number(panel.dataset.panelIndex));
+        if (!isOpen) panel.style.zIndex = "";
         panel.classList.toggle("is-open", isOpen);
         panel.setAttribute("aria-pressed", String(isOpen));
       });

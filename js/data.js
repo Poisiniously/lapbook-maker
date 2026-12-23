@@ -21,8 +21,7 @@ export const templates = {
   fan1: { type: "fan1", w: 250, h: 200, text: "Fächer", secondary: "Thema 1|Thema 2|Thema 3|Thema 4", bg: "#e8def8", color: "#62517f" },
   foldcross: { type: "foldcross", w: 230, h: 230, text: "Mitte", secondary: "Oben|Rechts|Unten|Links", bg: "#e7dafa", color: "#63517e" },
   hexfold: { type: "hexfold", w: 200, h: 350, text: "Sechseck", secondary: "Innenseite oben|Innenseite unten", bg: "#d8e9df", color: "#4f7560" },
-  flipflap: { type: "flipflap", w: 225, h: 215, text: "Flip-Flap", secondary: "Klappe 1\nText 1|Klappe 2\nText 2|Klappe 3\nText 3|Klappe 4\nText 4|Klappe 5\nText 5", bg: "#e7dafa", color: "#63517e" },
-  foldheart: { type: "foldheart", w: 230, h: 230, text: "Faltherz", secondary: "Herz 1\nText 1|Herz 2\nText 2|Herz 3\nText 3|Herz 4\nText 4", bg: "#f4d7e5", color: "#80516b" }
+  flipflap: { type: "flipflap", w: 225, h: 215, text: "Flip-Flap", secondary: "Klappe 1\nText 1|Klappe 2\nText 2|Klappe 3\nText 3|Klappe 4\nText 4|Klappe 5\nText 5", bg: "#e7dafa", color: "#63517e" }
 };
 
 // Vibrant spawn colors; text stays dark ink so it reads on every one of them.
@@ -37,18 +36,18 @@ export const INK_COLOR = "#2b2540";
 export const FOLDSTRIP_MAX = 10;
 export const MAX_ELEMENTS = 500;
 
-export const squareTypes = new Set(["flower", "wheel", "foldheart", "foldcross", "circle"]);
+export const squareTypes = new Set(["flower", "wheel", "foldcross", "circle"]);
 
 export const catalogTypes = new Set([
   "wheel", "flower", "pocket", "fan1", "foldstrip", "foldcross",
-  "hexfold", "flipflap", "foldheart"
+  "hexfold", "flipflap"
 ]);
 export const multiPartCounts = {
   foldstrip: 4, wheel: 4, flower: 5, pocket: 1,
   fan1: 4, foldcross: 4,
-  hexfold: 2, flipflap: 5, foldheart: 4, booklet: 4
+  hexfold: 2, flipflap: 5, booklet: 4
 };
-export const minPartCounts = { flower: 3, wheel: 2, pocket: 1, fan1: 2, foldstrip: 2, foldcross: 2, hexfold: 2, flipflap: 2, foldheart: 2, booklet: 2 };
+export const minPartCounts = { flower: 3, wheel: 2, pocket: 1, fan1: 2, foldstrip: 2, foldcross: 2, hexfold: 2, flipflap: 2, booklet: 2 };
 
 // Short craft guides shown in the info popup: what it is, how to build it, a tip.
 export const templateInfo = {
@@ -80,7 +79,7 @@ export const templateInfo = {
   flower: {
     what: "Die Blume hat ein Mittelteil und Blütenblätter, die über der Mitte zusammengeklappt werden.",
     steps: ["Mittelteil und Blütenblätter in einem Stück ausschneiden.", "Jedes Blatt entlang der Kante zum Mittelteil falten.", "Das Mittelteil aufkleben, die Blätter bleiben frei und werden nach innen geklappt."],
-    tip: "Mit dem Pfeil unten rechts klappst du alle Blätter nacheinander auf."
+    tip: "Tippe auf einzelne Blätter oder klappe alle mit dem Pfeil unten rechts auf und zu."
   },
   fan1: {
     what: "Der Fächer besteht aus mehreren Streifen, die an einem Ende drehbar befestigt sind.",
@@ -102,11 +101,6 @@ export const templateInfo = {
     steps: ["Ein Rechteck in der Mitte falten und die Rückseite auf das Lapbook kleben.", "Die obere Seite von rechts bis zur Falzlinie in gleich große Streifen einschneiden.", "Vorn auf jede Klappe ein Stichwort schreiben und die Erklärung darunter auf die Innenseite."],
     tip: "Klappe die Streifen einzeln nach links auf, um Frage und Antwort zu trennen."
   },
-  foldheart: {
-    what: "Das Faltherz besteht aus mehreren Herzen, die sternförmig um eine gemeinsame Mitte angeordnet sind. Die obere Herzhälfte jedes Herzens klappt nach innen zu und versteckt darunter weiteren Text.",
-    steps: ["Mittelkreis und mehrere gleich große Herzen sternförmig aneinanderzeichnen und ausschneiden.", "Jedes Herz an der waagerechten Falzlinie zwischen den oberen Rundungen und der Spitze falten.", "Den Mittelkreis auf das Lapbook kleben, die oberen Herzhälften beschriften und einklappen."],
-    tip: "Schreibe pro Herzblatt in die erste Zeile die Überschrift für die Klappe und in weitere Zeilen den Text darunter."
-  },
   note: { what: "Eine Notizkarte für kurze Texte.", steps: ["Karte ausschneiden.", "Beschriften.", "Aufkleben."], tip: "Stichworte statt ganzer Sätze passen besser auf kleine Karten." },
   circle: { what: "Ein Kreis als Schmuck oder Textfeld.", steps: ["Mit einem Zirkel oder einer Schablone aufzeichnen.", "Ausschneiden.", "Aufkleben."], tip: "Ein Glas als Schablone funktioniert gut." },
   triangle: { what: "Ein Dreieck als Schmuck oder Textfeld.", steps: ["Mit dem Geodreieck aufzeichnen.", "Ausschneiden.", "Aufkleben."], tip: "Gleichseitige Dreiecke wirken besonders ordentlich." },
@@ -127,7 +121,7 @@ export function typeName(type) {
     photo: "Bild",
     flower: "Blume", fan1: "Fächer",
     foldcross: "Faltkreuz", hexfold: "Falt-Sechseck",
-    flipflap: "Flip-Flap", foldheart: "Faltherz"
+    flipflap: "Flip-Flap"
   };
   return names[type] || "Element";
 }

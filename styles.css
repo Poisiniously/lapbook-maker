@@ -457,8 +457,6 @@ kbd { padding: 2px 5px; border: 1px solid var(--border); border-radius: 4px; bac
 .flipflap-strip-cut { left: 22%; right: 0; border-width: 0; border-top: 1px dashed var(--outline); z-index: 5; }
 .flipflap-layout .fold-toggle { right: 4px; bottom: 4px; }
 
-.heart-center { left: 39%; top: 39%; width: 22%; height: 22%; z-index: 4; border: var(--outline-thin) solid var(--outline); border-radius: 50%; background: #fff4f8; }
-
 .field-help { color: var(--muted); font-size: 10px; line-height: 1.5; margin: 6px 0 0; }
 @media (max-width: 850px) {
   .tools-panel, .inspector-panel { max-height: 55dvh; overflow-y: auto; }
@@ -633,7 +631,7 @@ kbd { padding: 2px 5px; border: 1px solid var(--border); border-radius: 4px; bac
   pointer-events: none;
   transition: transform .45s ease;
 }
-/* Hinged flaps (flower, fold cross, fold heart): open = flat, closed = folded over the center.
+/* Hinged flaps (flower, fold cross): open = flat, closed = folded over the center.
    --hinge is the hinge line's distance below the flap's middle, so the base rotation keeps its own pivot. */
 .fold-flap {
   padding: 0;
@@ -656,24 +654,20 @@ kbd { padding: 2px 5px; border: 1px solid var(--border); border-radius: 4px; bac
 .fold-back { transform: rotateX(180deg); }
 .fold-fill { position: absolute; inset: 1.5px; display: flex; align-items: center; justify-content: center; padding: 3px; border-radius: inherit; clip-path: var(--fold-clip, none); overflow: hidden; overflow-wrap: anywhere; line-height: 1.15; text-align: center; white-space: pre-wrap; }
 .fold-back .fold-fill { background-image: linear-gradient(#0000001a, #0000000d); }
-.flower-layout, .foldcross-layout, .foldheart-layout { overflow: visible; }
+.flower-layout, .foldcross-layout { overflow: visible; }
 
-.flower-petal { width: 34%; height: 36%; border-radius: 58% 58% 6% 6% / 36% 36% 4% 4%; transform-origin: center center; --hinge: 40%; }
-/* Back side (seen when closed): straight tip outside, rounded edge on the center. */
-.flower-petal .fold-back { border-radius: 6% 6% 58% 58% / 4% 4% 36% 36%; }
+/* The hinge is the petal's base; closed petals lie on top of the center. */
+.flower-petal { --hinge: 50%; border: 0; overflow: visible; pointer-events: none; }
+.flower-petal:not(.is-open) { z-index: 6; }
+.flower-petal .fold-face, .flower-petal .fold-back { background: none; }
+.petal-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.petal-svg path { pointer-events: visiblePainted; }
+.flower-petal:hover .petal-svg { filter: brightness(.96); }
+.petal-content { position: absolute; inset: 30% 20% 8%; display: flex; align-items: center; justify-content: center; overflow: hidden; overflow-wrap: anywhere; white-space: pre-wrap; line-height: 1.15; pointer-events: auto; }
 .flower-layout .fold-toggle { right: 2%; bottom: 2%; }
 
 .cross-flap { border-radius: 2px; }
-.foldcross-layout .fold-toggle, .foldheart-layout .fold-toggle { right: 3px; bottom: 3px; }
-
-.heart-unit { position: absolute; z-index: 1; transform-origin: 50% 100%; }
-.heart-base { position: absolute; left: 0; top: 50%; width: 100%; height: 50%; }
-.heart-flap { left: 0; top: 0; width: 100%; height: 50%; border-radius: 0; --hinge: 50%; }
-.heart-svg-side { background: transparent; }
-.heart-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
-.heart-flap-content { position: absolute; inset: 22% 16% 6%; display: flex; align-items: center; justify-content: center; overflow: hidden; overflow-wrap: anywhere; white-space: pre-wrap; font-size: .62em; line-height: 1.1; text-align: center; }
-.heart-base-content { position: absolute; inset: 6% 20% 24%; display: flex; align-items: flex-start; justify-content: center; overflow: hidden; overflow-wrap: anywhere; white-space: pre-wrap; font-size: .58em; line-height: 1.1; text-align: center; }
-.heart-unit-fold { left: 6%; right: 6%; top: 50%; border-top-width: 1.25px; z-index: 4; }
+.foldcross-layout .fold-toggle { right: 3px; bottom: 3px; }
 
 @media (max-width: 580px) {
   .position-fields { grid-template-columns: 1fr 1fr; }
