@@ -395,6 +395,7 @@ kbd { padding: 2px 5px; border: 1px solid var(--border); border-radius: 4px; bac
 .strip-glue { inset: 0; z-index: 0; }
 .strip-panel-text { position: relative; z-index: 1; max-height: 100%; overflow: hidden; overflow-wrap: anywhere; white-space: pre-wrap; }
 .foldstrip-layout { perspective: 1200px; }
+.foldstrip-layout.has-back-cover:not(.is-open) > .template-caption { display: none; }
 .strip-v > .strip-panel { left: 0; top: 0; width: 100%; height: calc(100% / var(--n, 4)); }
 .strip-h > .strip-panel { left: 0; top: 0; height: 100%; width: calc(100% / var(--n, 4)); }
 .strip-panel .strip-panel { width: 100%; height: 100%; font-size: 1em; }

@@ -1,8 +1,8 @@
 // Builds the DOM for every element type (folds, cards, shapes, booklets, wheels).
-import { clamp, makeLabel } from "./util.js?v=modules-9";
-import { shadeColor, tintColor, polygonClipPath, makeShape, outlineShapes } from "./shapes.js?v=modules-9";
-import { catalogTypes, multiPartCounts, squareTypes, typeName } from "./data.js?v=modules-9";
-import { maxPartsFor, defaultPartLabel } from "./model.js?v=modules-9";
+import { clamp, makeLabel } from "./util.js?v=modules-10";
+import { shadeColor, tintColor, polygonClipPath, makeShape, outlineShapes } from "./shapes.js?v=modules-10";
+import { catalogTypes, multiPartCounts, squareTypes, typeName } from "./data.js?v=modules-10";
+import { maxPartsFor, defaultPartLabel } from "./model.js?v=modules-10";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const HEART_FLAP_PATH = "M 6,100 C 0,68 4,24 24,10 C 39,0 48,14 50,30 C 52,14 61,0 76,10 C 96,24 100,68 94,100 Z";
@@ -193,6 +193,8 @@ function renderFoldstrip(layout, item, labels) {
   const count = labels.length;
   const horizontal = item.dir === "horizontal";
   layout.classList.add(horizontal ? "strip-h" : "strip-v");
+  // With an even page count the closed book shows its back cover, which carries the title.
+  layout.classList.toggle("has-back-cover", count % 2 === 0);
   layout.style.setProperty("--n", String(count));
   // Each page hangs on the previous one, so it swings around the shared crease.
   let parent = layout;
