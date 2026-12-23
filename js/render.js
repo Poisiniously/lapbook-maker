@@ -1,12 +1,16 @@
 // Builds the DOM for every element type (folds, cards, shapes, booklets, wheels).
-import { clamp, makeLabel } from "./util.js?v=modules-9";
-import { shadeColor, tintColor, polygonClipPath, makeShape, outlineShapes } from "./shapes.js?v=modules-9";
-import { catalogTypes, multiPartCounts, squareTypes, typeName } from "./data.js?v=modules-9";
-import { maxPartsFor, defaultPartLabel } from "./model.js?v=modules-9";
+import { clamp, makeLabel } from "./util.js?v=modules-10";
+import { shadeColor, tintColor, polygonClipPath, makeShape, outlineShapes } from "./shapes.js?v=modules-10";
+import { catalogTypes, multiPartCounts, squareTypes, typeName } from "./data.js?v=modules-10";
+import { maxPartsFor, defaultPartLabel } from "./model.js?v=modules-10";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const HEART_FLAP_PATH = "M 6,100 C 0,68 4,24 24,10 C 39,0 48,14 50,30 C 52,14 61,0 76,10 C 96,24 100,68 94,100 Z";
 const HEART_BASE_PATH = "M 6,0 L 94,0 C 86,40 68,74 50,100 C 32,74 14,40 6,0 Z";
+
+// Hand-moved parts, kept for this session only (not saved or synced).
+export const bladeAngles = new Map();
+export const pocketCards = new Map();
 
 export const foldFlapTypes = new Set(["flower", "foldcross", "foldheart", "flipflap"]);
 
@@ -27,7 +31,7 @@ export function syncToggleButton(node, item) {
     button.title = "Drehscheibe weiterdrehen";
   } else if (item.type === "pocket") {
     button.textContent = "↗";
-    button.title = "Tasche öffnen und Karten ansehen";
+    button.title = "Alle Karten ansehen";
   } else {
     button.textContent = item.open ? "↶" : "↗";
     button.title = item.open ? "Zuklappen" : "Aufklappen";
@@ -189,30 +193,34 @@ function renderFoldstrip(layout, item, labels) {
   const count = labels.length;
   const horizontal = item.dir === "horizontal";
   layout.classList.add(horizontal ? "strip-h" : "strip-v");
+  // With an even page count the closed book shows its back cover, which carries the title.
+  layout.classList.toggle("has-back-cover", count % 2 === 0);
   layout.style.setProperty("--n", String(count));
+  // Each page hangs on the previous one, so it swings around the shared crease.
+  let parent = layout;
   labels.forEach(function (label, index) {
     const panel = document.createElement("div");
-    panel.className = "strip-panel" + (index === 0 ? " strip-panel-first" : "");
-    panel.dataset.tap = "toggle";
-    panel.style.setProperty("--i", String(index));
-    panel.style.setProperty("--n", String(count));
-    panel.style.zIndex = String(count - index);
-    panel.style.backgroundColor = index % 2 ? shadeColor(item.bg, 0.06) : item.bg;
-    panel.style.color = item.color;
-    if (index === 0) {
-      addConstructionGuide(panel, "guide-glue strip-glue");
-    }
+    panel.className = "strip-panel" + (index === 0 ? " strip-panel-first" : index % 2 ? " strip-odd" : " strip-even");
+    const front = document.createElement("div");
+    front.className = "strip-face";
+    const back = document.createElement("div");
+    back.className = "strip-face strip-back";
+    [front, back].forEach(function (face) {
+      face.dataset.tap = "toggle";
+      face.style.color = item.color;
+      face.style.backgroundColor = index % 2 ? shadeColor(item.bg, 0.06) : item.bg;
+    });
+    if (index === 0) addConstructionGuide(front, "guide-glue strip-glue");
     const textNode = document.createElement("span");
     textNode.className = "strip-panel-text";
     textNode.textContent = label;
-    panel.append(textNode);
-    layout.append(panel);
-    if (index < count - 1) {
-      const crease = document.createElement("span");
-      crease.className = "construction-guide guide-fold strip-crease";
-      crease.style[horizontal ? "left" : "top"] = ((index + 1) * 100 / count) + "%";
-      layout.append(crease);
-    }
+    front.append(textNode);
+    // The back of the last page is the cover of the closed book.
+    if (index === count - 1) back.textContent = item.text;
+    panel.append(front, back);
+    if (index > 0) addConstructionGuide(panel, "guide-fold strip-crease");
+    parent.append(panel);
+    parent = panel;
   });
   layout.append(makeToggle(item, "Faltbuch auf- oder zusammenfalten"));
   addConstructionGuide(layout, "guide-cut strip-cut");
@@ -286,13 +294,12 @@ function renderCatalogElement(item, node) {
     disc.dataset.tap = "toggle";
     disc.style.transform = "rotate(" + spinDeg + "deg)";
     disc.dataset.spinDeg = String(spinDeg);
-    disc.style.setProperty("--spin", spinDeg + "deg");
-    disc.style.background = "conic-gradient(" + gradientStops.join(", ") + ")";
+    disc.style.background = "conic-gradient(from " + (-anglePerPart / 2) + "deg, " + gradientStops.join(", ") + ")";
 
     // SVG radial dividers so sectors stay distinct on light tints and B&W print.
     const dividerSvg = makeSvg("wheel-dividers", "0 0 100 100", "none");
     for (let index = 0; index < count; index += 1) {
-      const rad = (index * anglePerPart) * Math.PI / 180;
+      const rad = (index - 0.5) * anglePerPart * Math.PI / 180;
       const line = document.createElementNS(SVG_NS, "line");
       line.setAttribute("x1", "50");
       line.setAttribute("y1", "50");
@@ -307,7 +314,7 @@ function renderCatalogElement(item, node) {
     disc.append(dividerSvg);
 
     labels.forEach(function (label, index) {
-      const angle = (-90 + (index + 0.5) * anglePerPart) * Math.PI / 180;
+      const angle = (-90 + index * anglePerPart) * Math.PI / 180;
       const sector = document.createElement("div");
       sector.className = "wheel-sector-label";
       sector.textContent = label;
@@ -315,8 +322,8 @@ function renderCatalogElement(item, node) {
       sector.style.top = (50 + 29 * Math.sin(angle)) + "%";
       sector.style.width = Math.max(11, Math.min(42, 150 / count - 1)) + "%";
       sector.style.fontSize = Math.max(0.52, 0.76 - count * 0.02) + "em";
-      // Counter-rotate against the disc so the visible text always stays upright.
-      sector.style.transform = "translate(-50%, -50%) rotate(calc(var(--spin, 0deg) * -1))";
+      // Glued to the disc: upright only while it sits in the window.
+      sector.style.transform = "translate(-50%, -50%) rotate(" + (index * anglePerPart) + "deg)";
       sector.style.color = item.color;
       disc.append(sector);
     });
@@ -330,14 +337,15 @@ function renderCatalogElement(item, node) {
     front.className = "wheel-front";
     front.dataset.tap = "toggle";
     const windowAngle = 360 / count;
-    const radEnd = windowAngle * Math.PI / 180;
     const radius = 49.2;
-    const x1 = (50 + radius * Math.sin(radEnd)).toFixed(2);
-    const y1 = (50 - radius * Math.cos(radEnd)).toFixed(2);
+    const half = windowAngle * Math.PI / 360;
+    // Window is centered at the top.
+    const dx = radius * Math.sin(half);
+    const y = (50 - radius * Math.cos(half)).toFixed(2);
     const largeArc = (360 - windowAngle) > 180 ? 1 : 0;
     const frontSvg = makeSvg("wheel-front-svg", "0 0 100 100", "none");
     const frontPath = document.createElementNS(SVG_NS, "path");
-    frontPath.setAttribute("d", "M 50,50 L " + x1 + "," + y1 + " A " + radius + "," + radius + " 0 " + largeArc + ",1 50," + (50 - radius).toFixed(2) + " Z");
+    frontPath.setAttribute("d", "M 50,50 L " + (50 + dx).toFixed(2) + "," + y + " A " + radius + "," + radius + " 0 " + largeArc + ",1 " + (50 - dx).toFixed(2) + "," + y + " Z");
     frontPath.setAttribute("fill", item.bg);
     frontPath.setAttribute("stroke", "var(--outline, #7a7385)");
     frontPath.setAttribute("stroke-width", "1.25");
@@ -353,7 +361,7 @@ function renderCatalogElement(item, node) {
     title.className = "wheel-title";
     title.textContent = item.text;
     title.style.color = item.color;
-    const titleAngle = (180 + windowAngle / 2) * Math.PI / 180;
+    const titleAngle = Math.PI;
     title.style.left = (50 + 27 * Math.sin(titleAngle)).toFixed(2) + "%";
     title.style.top = (50 - 27 * Math.cos(titleAngle)).toFixed(2) + "%";
     if (count === 2) title.style.width = "40%";
@@ -434,7 +442,7 @@ function renderCatalogElement(item, node) {
       edge.style.setProperty("--layer", String(layer));
       layout.append(edge);
     }
-    const top = makeLabel(labels[0], "pocket-card");
+    const top = makeLabel(labels[(pocketCards.get(item.id) || 0) % count], "pocket-card");
     top.style.backgroundColor = cardBg;
     top.style.color = item.color;
     top.dataset.tap = "toggle";
@@ -471,7 +479,7 @@ function renderCatalogElement(item, node) {
     badge.className = "pocket-count";
     badge.style.color = item.color;
     badge.textContent = count + (count === 1 ? " Karte" : " Karten");
-    layout.append(top, ...tabs, front, badge, makeToggle(item, "Tasche öffnen und Karten ansehen"));
+    layout.append(top, ...tabs, front, badge, makeToggle(item, "Alle Karten ansehen"));
     addConstructionGuide(layout, "guide-fold pocket-fold-left");
     addConstructionGuide(layout, "guide-fold pocket-fold-right");
     addConstructionGuide(layout, "guide-fold pocket-fold-bottom");
@@ -481,7 +489,9 @@ function renderCatalogElement(item, node) {
       const blade = makeFanPart(item, "fan1-blade fan1-blade-" + index, label);
       const baseAngle = count === 1 ? 0 : -totalSpread / 2 + index * totalSpread / (count - 1);
       // Spread angle for the open fan; Blade 1 stays on top when closed.
-      blade.style.setProperty("--fan-angle", baseAngle + "deg");
+      const moved = (bladeAngles.get(item.id) || [])[index];
+      blade.dataset.blade = String(index);
+      blade.style.setProperty("--fan-angle", (moved === undefined ? baseAngle : moved) + "deg");
       blade.style.setProperty("--i", String(index));
       blade.style.zIndex = String(count - index + 2);
       layout.append(blade);
@@ -758,7 +768,7 @@ export function renderElement(item, index, selected) {
       target.title = item.type === "booklet"
         ? (target.dataset.tap === "prev" ? "Klicken zum Zurückblättern" : "Klicken zum Umblättern")
         : item.type === "pocket"
-          ? "Klicken, um die Karten anzusehen"
+          ? "Klicken, um eine Karte herauszuziehen"
           : item.type === "wheel"
             ? "Klicken zum Weiterdrehen"
             : "Klicken zum Auf- und Zuklappen";

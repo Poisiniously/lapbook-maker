@@ -1,12 +1,12 @@
 // Stage: element rendering on the paper, selection, dragging, zoom and the card popup.
 import { state } from "./state.js";
-import { clamp } from "./util.js?v=modules-9";
-import { isOutsideStage } from "./model.js?v=modules-9";
-import { tintColor } from "./shapes.js?v=modules-9";
-import { renderElement, getPanelTexts, syncToggleButton, syncBookletToggle, foldFlapTypes, bookletLeafCount } from "./render.js?v=modules-9";
-import { compressImageFile } from "./cover.js?v=modules-9";
-import { showToast } from "./ui.js?v=modules-9";
-import { renderRemoteSelections } from "./collab.js?v=modules-9";
+import { clamp } from "./util.js?v=modules-10";
+import { isOutsideStage } from "./model.js?v=modules-10";
+import { tintColor } from "./shapes.js?v=modules-10";
+import { renderElement, getPanelTexts, syncToggleButton, syncBookletToggle, foldFlapTypes, bookletLeafCount, bladeAngles, pocketCards } from "./render.js?v=modules-10";
+import { compressImageFile } from "./cover.js?v=modules-10";
+import { showToast } from "./ui.js?v=modules-10";
+import { renderRemoteSelections } from "./collab.js?v=modules-10";
 
 let suppressNextClick = false;
 let suppressClickTimer = null;
@@ -188,7 +188,11 @@ stage.addEventListener("pointerdown", function (event) {
   if (!item) return;
   app.selectElement(item.id);
   const rect = stage.getBoundingClientRect();
+  const turn = item.type === "wheel" ? startWheelTurn(item, event) : null;
+  const blade = item.type === "fan1" && item.open ? startBladeTurn(item, event) : null;
   state.drag = {
+    blade: blade,
+    turn: turn,
     id: item.id,
     pointerId: event.pointerId,
     offsetX: event.clientX - rect.left - (item.x / 1000) * rect.width,
@@ -212,6 +216,14 @@ stage.addEventListener("pointermove", function (event) {
   if (!item) return;
   if (!state.drag.moved && Math.abs(event.clientX - state.drag.startX) + Math.abs(event.clientY - state.drag.startY) < 5) return;
   state.drag.moved = true;
+  if (state.drag.blade) {
+    moveBlade(state.drag.blade, event);
+    return;
+  }
+  if (state.drag.turn) {
+    turnWheel(state.drag.turn, event);
+    return;
+  }
   const rect = stage.getBoundingClientRect();
   const x = ((event.clientX - rect.left - state.drag.offsetX) / rect.width) * 1000;
   const y = ((event.clientY - rect.top - state.drag.offsetY) / rect.height) * 700;
@@ -229,6 +241,93 @@ stage.addEventListener("pointermove", function (event) {
     node.style.top = (item.y / 7) + "%";
   }
 });
+
+function pointerAngle(turn, event) {
+  return Math.atan2(event.clientY - turn.cy, event.clientX - turn.cx) * 180 / Math.PI;
+}
+
+// Dragging inside the window turns the disc; dragging the cover still moves the wheel.
+function startWheelTurn(item, event) {
+  const node = stageElements.querySelector('[data-id="' + item.id + '"]');
+  const disc = node && node.querySelector(".wheel-disc");
+  if (!disc) return null;
+  const box = node.getBoundingClientRect();
+  const turn = { cx: box.left + box.width / 2, cy: box.top + box.height / 2 };
+  const step = 360 / Math.max(2, getPanelTexts(item, 4).length);
+  turn.start = pointerAngle(turn, event);
+  // Angle from the window center, ignoring full turns.
+  const offset = ((turn.start + 90 - item.rotation) % 360 + 540) % 360 - 180;
+  const distance = Math.hypot(event.clientX - turn.cx, event.clientY - turn.cy) / (node.offsetWidth / 2);
+  if (Math.abs(offset) > step / 2 || distance < 0.26 || distance > 1) return null;
+  turn.step = step;
+  turn.from = Number(disc.dataset.spinDeg) || 0;
+  turn.deg = turn.from;
+  return turn;
+}
+
+function setDiscAngle(id, deg, dragging) {
+  const disc = stageElements.querySelector('[data-id="' + id + '"] .wheel-disc');
+  if (!disc) return;
+  disc.style.transition = dragging ? "none" : "";
+  disc.style.transform = "rotate(" + deg + "deg)";
+  disc.dataset.spinDeg = String(deg);
+}
+
+function turnWheel(turn, event) {
+  const delta = ((pointerAngle(turn, event) - turn.start) % 360 + 540) % 360 - 180;
+  // Accumulate so the disc can pass the half turn without jumping.
+  turn.deg += ((turn.from + delta - turn.deg) % 360 + 540) % 360 - 180;
+  setDiscAngle(state.drag.id, turn.deg, true);
+}
+
+function snapWheel(id, turn) {
+  const item = state.project.elements.find(function (entry) { return entry.id === id; });
+  if (!item) return;
+  const count = Math.round(360 / turn.step);
+  const index = Math.round(-turn.deg / turn.step);
+  item.spin = ((index % count) + count) % count;
+  setDiscAngle(id, -index * turn.step, false);
+  app.persist();
+}
+
+// An open fan blade swings around the rivet; the closed fan still moves as a whole.
+function startBladeTurn(item, event) {
+  const node = event.target.closest("[data-blade]");
+  const pivot = node && node.parentElement.querySelector(".fan-pivot");
+  if (!pivot) return null;
+  const box = pivot.getBoundingClientRect();
+  const blade = { id: item.id, index: Number(node.dataset.blade), node: node, cx: box.left + box.width / 2, cy: box.top + box.height / 2 };
+  blade.start = pointerAngle(blade, event);
+  blade.from = parseFloat(node.style.getPropertyValue("--fan-angle")) || 0;
+  return blade;
+}
+
+function moveBlade(blade, event) {
+  const delta = ((pointerAngle(blade, event) - blade.start) % 360 + 540) % 360 - 180;
+  const angle = blade.from + delta;
+  const angles = bladeAngles.get(blade.id) || [];
+  angles[blade.index] = angle;
+  bladeAngles.set(blade.id, angles);
+  blade.node.style.transition = "none";
+  blade.node.style.setProperty("--fan-angle", angle + "deg");
+}
+
+// First tap pulls the front card out, the next one puts it at the back of the stack.
+function pullPocketCard(item, node) {
+  const card = node && node.querySelector(".pocket-card");
+  if (!card) return;
+  const layout = card.parentElement;
+  if (!layout.classList.contains("is-pulled")) {
+    layout.classList.add("is-pulled");
+    return;
+  }
+  layout.classList.remove("is-pulled");
+  const cards = getPanelTexts(item, 1);
+  const next = ((pocketCards.get(item.id) || 0) + 1) % cards.length;
+  pocketCards.set(item.id, next);
+  // Swap the text once the card is back inside.
+  setTimeout(function () { card.textContent = cards[next]; }, 350);
+}
 
 // Types whose single panels only depend on the panel's own classes.
 const inPlacePanelTypes = new Set(["flipflap", "foldcross", "flower", "foldheart"]);
@@ -280,6 +379,14 @@ function finishDrag(event) {
     }
     return;
   }
+  if (finished.moved && finished.blade) {
+    finished.blade.node.style.transition = "";
+    return;
+  }
+  if (finished.moved && finished.turn) {
+    snapWheel(finished.id, finished.turn);
+    return;
+  }
   if (finished.moved) {
     const moved = state.project.elements.find(function (entry) { return entry.id === finished.id; });
     if (moved && event && event.type === "pointerup" && isOutsideStage(moved)) {
@@ -325,7 +432,9 @@ function turnBooklet(item, node, direction) {
 // Opens or closes an element in place, so the CSS transition can play.
 function toggleItem(item, direction) {
   if (item.type === "pocket") {
-    openPocket(item.id);
+    // The corner button and the keyboard open the large view.
+    if (direction === "toggle") pullPocketCard(item, stageElements.querySelector('[data-id="' + item.id + '"]'));
+    else openPocket(item.id);
     return;
   }
   const node = stageElements.querySelector('[data-id="' + item.id + '"]');
@@ -339,7 +448,6 @@ function toggleItem(item, direction) {
       const nextDeg = (Number.isFinite(currentDeg) ? currentDeg : 0) - step;
       disc.dataset.spinDeg = String(nextDeg);
       disc.style.transform = "rotate(" + nextDeg + "deg)";
-      disc.style.setProperty("--spin", nextDeg + "deg");
     } else {
       renderStage();
     }
@@ -368,7 +476,10 @@ function toggleItem(item, direction) {
         clearTimeout(sweepTimers.get(layout));
         sweepTimers.set(layout, setTimeout(function () { layout.classList.remove("is-sweeping"); }, total * 70 + 550));
       }
+      // Flower and cross flaps overlap: the one closed last has to open first.
+      const reverse = item.open && (item.type === "flower" || item.type === "foldcross");
       node.querySelectorAll(".template-panel").forEach(function (panel) {
+        panel.style.setProperty("--i", String(reverse ? total - 1 - Number(panel.dataset.panelIndex) : Number(panel.dataset.panelIndex)));
         const isOpen = item.openPanels.includes(Number(panel.dataset.panelIndex));
         panel.classList.toggle("is-open", isOpen);
         panel.setAttribute("aria-pressed", String(isOpen));
