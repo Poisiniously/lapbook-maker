@@ -664,10 +664,10 @@ kbd { padding: 2px 5px; border: 1px solid var(--border); border-radius: 4px; bac
 .petal-svg path { pointer-events: visiblePainted; }
 .flower-petal:hover .petal-svg { filter: brightness(.96); }
 .petal-content { position: absolute; inset: 16% 12% 6%; display: flex; align-items: center; justify-content: center; overflow: hidden; overflow-wrap: anywhere; white-space: pre-wrap; line-height: 1.15; pointer-events: auto; }
-/* Tuck only while the first and last petal are both closed, and only after they have folded. */
-.petal-tuck { clip-path: var(--whole, none); transition: clip-path 0s .25s; }
-.flower-petal-0:not(.is-open) ~ .flower-petal-last:not(.is-open) .petal-tuck { clip-path: var(--tuck, none); transition-delay: .5s; }
-.is-sweeping .flower-petal-0:not(.is-open) ~ .flower-petal-last:not(.is-open) .petal-tuck { transition-delay: calc(var(--i, 0) * 70ms + .5s); }
+/* Shown only while every petal is closed, once they have folded. */
+.flower-pinwheel { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 7; overflow: visible; pointer-events: none; opacity: 0; }
+.flower-layout:not(:has(.flower-petal.is-open)) .flower-pinwheel { opacity: 1; transition: opacity .15s .45s; }
+.flower-layout.is-sweeping:not(:has(.flower-petal.is-open)) .flower-pinwheel { transition-delay: .85s; }
 .flower-layout .fold-toggle { right: 2%; bottom: 2%; }
 
 .cross-flap { border-radius: 2px; }
