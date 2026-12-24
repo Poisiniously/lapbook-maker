@@ -670,6 +670,28 @@ kbd { padding: 2px 5px; border: 1px solid var(--border); border-radius: 4px; bac
 .flower-layout.is-sweeping:not(:has(.flower-petal.is-open)) .flower-pinwheel { transition-delay: .85s; }
 .flower-layout .fold-toggle { right: 2%; bottom: 2%; }
 
+/* Folding heart: every page covers the whole square and turns around a diagonal through its middle. */
+.heart-front { position: absolute; inset: 0; pointer-events: none; backface-visibility: hidden; transform: translateZ(.1px); }
+.heart-chain, .heart-page, .heart-cover { position: absolute; inset: 0; pointer-events: none; }
+.heart-chain, .heart-page { transform-style: preserve-3d; }
+.heart-page { transform: translateZ(0) rotate3d(1, -1, 0, 0deg); transition: transform .4s ease; }
+.heart-page-2 { transform: translateZ(0) rotate3d(1, 1, 0, 0deg); }
+/* Closed, the tiny z offsets keep the layers stacked like real paper. */
+.catalog-layout:not(.is-open) .heart-page-1 { transform: translateZ(6px) rotate3d(1, -1, 0, 180deg); }
+.catalog-layout:not(.is-open) .heart-page-2 { transform: translateZ(3px) rotate3d(1, 1, 0, 180deg); }
+.catalog-layout:not(.is-open) .heart-page-3 { transform: translateZ(1px) rotate3d(1, -1, 0, 180deg); }
+/* Closing folds 3, 2, 1; opening runs the other way. */
+.catalog-layout:not(.is-open) .heart-page-2 { transition-delay: .3s; }
+.catalog-layout:not(.is-open) .heart-page-1 { transition-delay: .6s; }
+.catalog-layout.is-open .heart-page-2 { transition-delay: .3s; }
+.catalog-layout.is-open .heart-page-3 { transition-delay: .6s; }
+.heart-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.heart-svg path[data-tap] { pointer-events: visiblePainted; cursor: pointer; }
+.heart-text { position: absolute; width: 34%; max-height: 22%; overflow: hidden; overflow-wrap: anywhere; white-space: pre-wrap; text-align: center; line-height: 1.15; font-size: .72em; pointer-events: auto; cursor: pointer; }
+.heart-cover { opacity: 0; visibility: hidden; }
+.catalog-layout:not(.is-open) .heart-cover { opacity: 1; visibility: visible; transition: opacity .15s 1s, visibility 0s 1s; }
+.catalog-layout:not(.is-open) .heart-chain { visibility: hidden; transition: visibility 0s 1.15s; }
+
 .cross-flap { border-radius: 2px; }
 .foldcross-layout .fold-toggle { right: 3px; bottom: 3px; }
 

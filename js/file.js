@@ -1,12 +1,12 @@
 // Export and import of .lapbook.json files.
 import { state } from "./state.js";
-import { templates, MAX_ELEMENTS } from "./data.js?v=modules-16";
-import { renderStage } from "./stage.js?v=modules-16";
-import { renderInspector } from "./inspector.js?v=modules-16";
-import { showToast, confirmAction } from "./ui.js?v=modules-16";
-import { defaults, migrateType, normalizeElement, normalizeCover } from "./model.js?v=modules-16";
-import { persist } from "./storage.js?v=modules-16";
-import { sanitizeExportFilename } from "./util.js?v=modules-16";
+import { templates, MAX_ELEMENTS } from "./data.js?v=modules-18";
+import { renderStage } from "./stage.js?v=modules-18";
+import { renderInspector } from "./inspector.js?v=modules-18";
+import { showToast, confirmAction } from "./ui.js?v=modules-18";
+import { defaults, migrateType, normalizeElement, normalizeCover } from "./model.js?v=modules-18";
+import { persist } from "./storage.js?v=modules-18";
+import { sanitizeExportFilename } from "./util.js?v=modules-18";
 
 function download(filename, content, type) {
   const blob = new Blob([content], { type: type });
@@ -53,7 +53,7 @@ export function initFileButtons() {
         if (parsed.elements.length > MAX_ELEMENTS) throw new Error("Die Datei enthält mehr als " + MAX_ELEMENTS + " Elemente.");
         const next = { title: String(parsed.title != null ? parsed.title : "Importiertes Lapbook").slice(0, 60), paper: parsed.paper, guides: parsed.guides !== false, cover: parsed.cover, elements: parsed.elements, selectedId: null };
         // Drop removed element types instead of rejecting the whole file.
-        next.elements = next.elements.filter(function (item) { return !(item && ["tab", "foldheart"].includes(item.type)); });
+        next.elements = next.elements.filter(function (item) { return !(item && item.type === "tab"); });
         const valid = next.elements.every(function (item) { return item && typeof item === "object" && Object.hasOwn(templates, migrateType(item.type)); });
         if (!valid) throw new Error("Die Datei enthält unbekannte Elemente.");
 

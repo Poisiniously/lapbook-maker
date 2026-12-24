@@ -1,8 +1,8 @@
 // Properties panel: field markup, part editors and the bindings that write changes back.
-import { clamp } from "./util.js?v=modules-16";
-import { getPanelTexts, syncParts, bookletLeafCount, foldFlapTypes } from "./render.js?v=modules-16";
-import { multiPartCounts, minPartCounts, pointRanges, templates, templateInfo, squareTypes } from "./data.js?v=modules-16";
-import { defaultPartLabel } from "./model.js?v=modules-16";
+import { clamp } from "./util.js?v=modules-18";
+import { getPanelTexts, syncParts, bookletLeafCount, foldFlapTypes } from "./render.js?v=modules-18";
+import { multiPartCounts, minPartCounts, pointRanges, templates, templateInfo, squareTypes } from "./data.js?v=modules-18";
+import { defaultPartLabel } from "./model.js?v=modules-18";
 
 const app = {};
 const inspector = document.getElementById("inspector-content");
@@ -18,7 +18,7 @@ function renderPartFields(item) {
   const partNames = {
     foldstrip: "Seite", wheel: "Segment", flower: "Blütenblatt",
     pocket: "Karte", fan1: "Fächerblatt",
-    foldcross: "Klappe",
+    foldcross: "Klappe", foldheart: "Herz",
     flipflap: "Klappe", booklet: "Seite"
   };
   const partName = partNames[item.type] || "Teil";
@@ -115,7 +115,7 @@ export function renderInspector() {
     flap: "Vorderseite (Klappe)", booklet: "Titel (Deckel)", banner: "Überschrift",
     foldstrip: "Titel", wheel: "Titel", flower: "Text in der Mitte",
     pocket: "Beschriftung der Tasche", fan1: "Titel",
-    foldcross: "Text in der Mitte",
+    foldcross: "Text in der Mitte", foldheart: "Titel (geschlossenes Herz)",
     hexfold: "Text auf der Oberseite",
     flipflap: "Titel (Rücken)",
     photo: "Bildunterschrift (optional)"

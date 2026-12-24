@@ -1,8 +1,8 @@
 // Builds the DOM for every element type (folds, cards, shapes, booklets, wheels).
-import { clamp, makeLabel } from "./util.js?v=modules-16";
-import { shadeColor, tintColor, polygonClipPath, makeShape, outlineShapes } from "./shapes.js?v=modules-16";
-import { catalogTypes, multiPartCounts, squareTypes, typeName } from "./data.js?v=modules-16";
-import { maxPartsFor, defaultPartLabel } from "./model.js?v=modules-16";
+import { clamp, makeLabel } from "./util.js?v=modules-18";
+import { shadeColor, tintColor, polygonClipPath, makeShape, outlineShapes } from "./shapes.js?v=modules-18";
+import { catalogTypes, multiPartCounts, squareTypes, typeName } from "./data.js?v=modules-18";
+import { maxPartsFor, defaultPartLabel } from "./model.js?v=modules-18";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
@@ -276,6 +276,85 @@ function makePetal(item, index, text, path) {
     panel.append(side);
   });
   return panel;
+}
+
+// Folding heart: four hearts in one piece, tips in the middle. Heart 0 is glued down,
+// each further heart hangs on the one before and turns around their shared diagonal.
+const HEART_FILL = "M 50,50 L 26,26 C 19,19 20,3 34,3 C 43,3 49,8 50,14 C 51,8 57,3 66,3 C 80,3 81,19 74,26 Z";
+const HEART_EDGE = "M 26,26 C 19,19 20,3 34,3 C 43,3 49,8 50,14 C 51,8 57,3 66,3 C 80,3 81,19 74,26";
+const HEART_SPOTS = [
+  { x: 50, y: 22, turn: 0 }, { x: 78, y: 50, turn: 90 },
+  { x: 50, y: 78, turn: 0 }, { x: 22, y: 50, turn: -90 }
+];
+
+function heartSvg(color, turn, edgesOnly) {
+  const svg = makeSvg("heart-svg", "0 0 100 100", "none");
+  const group = document.createElementNS(SVG_NS, "g");
+  group.setAttribute("transform", "rotate(" + turn + " 50 50)");
+  function path(d, fill, stroke, dash) {
+    const shape = document.createElementNS(SVG_NS, "path");
+    shape.setAttribute("d", d);
+    shape.setAttribute("fill", fill);
+    if (stroke) {
+      shape.setAttribute("stroke", stroke);
+      shape.setAttribute("stroke-width", "1.25");
+      shape.setAttribute("stroke-linejoin", "round");
+      shape.setAttribute("vector-effect", "non-scaling-stroke");
+      if (dash) shape.setAttribute("stroke-dasharray", "4 3");
+    }
+    group.append(shape);
+  }
+  if (edgesOnly) {
+    path(HEART_FILL, color, "var(--outline, #7a7385)");
+  } else {
+    path(HEART_FILL, color);
+    path(HEART_EDGE, "none", "var(--outline, #7a7385)");
+    path("M 26,26 L 50,50 L 74,26", "none", "#655d7099", true);
+  }
+  svg.append(group);
+  return svg;
+}
+
+function heartText(item, spot, text) {
+  const label = document.createElement("span");
+  label.className = "heart-text";
+  label.textContent = text;
+  label.dataset.tap = "toggle";
+  label.style.color = item.color;
+  label.style.left = spot.x + "%";
+  label.style.top = spot.y + "%";
+  label.style.transform = "translate(-50%, -50%) rotate(" + spot.turn + "deg)";
+  return label;
+}
+
+function renderFoldHeart(layout, item, labels) {
+  const chain = document.createElement("div");
+  chain.className = "heart-chain";
+  let parent = chain;
+  HEART_SPOTS.forEach(function (spot, index) {
+    const page = document.createElement("div");
+    page.className = "heart-page heart-page-" + index;
+    const svg = heartSvg(item.bg, index * 90);
+    svg.querySelectorAll("path")[0].dataset.tap = "toggle";
+    // Written on the front only: the wrapper hides the text once the heart is turned over.
+    const front = document.createElement("div");
+    front.className = "heart-front";
+    front.append(heartText(item, spot, labels[index]));
+    page.append(svg, front);
+    // The first heart stays put, so it is not the parent of the others.
+    (index < 2 ? chain : parent).append(page);
+    parent = page;
+  });
+
+  // Closed, the four layers lie exactly on top of each other and look like one heart.
+  const cover = document.createElement("div");
+  cover.className = "heart-cover";
+  const coverSvg = heartSvg(item.bg, 0, true);
+  coverSvg.querySelector("path").dataset.tap = "toggle";
+  cover.append(coverSvg);
+  cover.append(heartText(item, HEART_SPOTS[0], item.text));
+
+  layout.append(chain, cover, makeToggle(item, "Faltherz auf- oder zusammenfalten"));
 }
 
 // Zigzag fold (Faltbuch): closed, the pages lie stacked at the start edge;
@@ -594,6 +673,8 @@ function renderCatalogElement(item, node) {
     pivot.style.backgroundColor = shadeColor(item.bg, 0.14);
     pivot.dataset.tap = "toggle";
     layout.append(pivot, makeToggle(item, "Fächer auffächern"));
+  } else if (item.type === "foldheart") {
+    renderFoldHeart(layout, item, labels);
   } else if (item.type === "foldstrip") {
     renderFoldstrip(layout, item, labels);
   } else if (item.type === "foldcross") {
