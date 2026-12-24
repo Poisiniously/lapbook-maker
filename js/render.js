@@ -1,8 +1,8 @@
 // Builds the DOM for every element type (folds, cards, shapes, booklets, wheels).
-import { clamp, makeLabel } from "./util.js?v=modules-21";
-import { shadeColor, tintColor, polygonClipPath, makeShape, outlineShapes } from "./shapes.js?v=modules-21";
-import { catalogTypes, multiPartCounts, squareTypes, typeName } from "./data.js?v=modules-21";
-import { maxPartsFor, defaultPartLabel } from "./model.js?v=modules-21";
+import { clamp, makeLabel } from "./util.js?v=modules-22";
+import { shadeColor, tintColor, polygonClipPath, makeShape, outlineShapes } from "./shapes.js?v=modules-22";
+import { catalogTypes, multiPartCounts, squareTypes, typeName } from "./data.js?v=modules-22";
+import { maxPartsFor, defaultPartLabel } from "./model.js?v=modules-22";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
@@ -683,8 +683,8 @@ function renderCatalogElement(item, node) {
       flap.classList.replace("flower-petal", "envelope-flap");
       const angle = -90 + index * 90;
       const radians = angle * Math.PI / 180;
-      flap.style.left = (50 + 37.5 * Math.cos(radians) - 25) + "%";
-      flap.style.top = (50 + 37.5 * Math.sin(radians) - 12.5) + "%";
+      flap.style.left = (50 + 37.3 * Math.cos(radians) - 25) + "%";
+      flap.style.top = (50 + 37.3 * Math.sin(radians) - 12.5) + "%";
       flap.style.setProperty("--base-rotation", (angle + 90) + "deg");
       setUprightText(flap, angle + 90);
       layout.append(flap);
@@ -698,7 +698,13 @@ function renderCatalogElement(item, node) {
     title.className = "envelope-title";
     title.textContent = item.text;
     title.style.color = item.color;
-    layout.append(middle, title, makeToggle(item, "Umschlag auf- oder zuklappen"));
+    // Fold lines in their own layer on top, so no flap can cover them.
+    const folds = makeSvg("envelope-folds", "0 0 100 100", "none");
+    const square = document.createElementNS(SVG_NS, "path");
+    square.setAttribute("d", "M 25,25 H 75 V 75 H 25 Z");
+    square.setAttribute("vector-effect", "non-scaling-stroke");
+    folds.append(square);
+    layout.append(middle, folds, title, makeToggle(item, "Umschlag auf- oder zuklappen"));
   } else if (item.type === "foldheart") {
     renderFoldHeart(layout, item, labels);
   } else if (item.type === "foldstrip") {

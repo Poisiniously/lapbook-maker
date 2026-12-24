@@ -1,12 +1,12 @@
 // Stage: element rendering on the paper, selection, dragging, zoom and the card popup.
 import { state } from "./state.js";
-import { clamp } from "./util.js?v=modules-21";
-import { isOutsideStage } from "./model.js?v=modules-21";
-import { tintColor } from "./shapes.js?v=modules-21";
-import { renderElement, getPanelTexts, syncToggleButton, syncBookletToggle, foldFlapTypes, bookletLeafCount, bladeAngles, pocketCards, PHOTO_PRINT } from "./render.js?v=modules-21";
-import { compressImageFile } from "./cover.js?v=modules-21";
-import { showToast } from "./ui.js?v=modules-21";
-import { renderRemoteSelections } from "./collab.js?v=modules-21";
+import { clamp } from "./util.js?v=modules-22";
+import { isOutsideStage } from "./model.js?v=modules-22";
+import { tintColor } from "./shapes.js?v=modules-22";
+import { renderElement, getPanelTexts, syncToggleButton, syncBookletToggle, foldFlapTypes, bookletLeafCount, bladeAngles, pocketCards, PHOTO_PRINT } from "./render.js?v=modules-22";
+import { compressImageFile } from "./cover.js?v=modules-22";
+import { showToast } from "./ui.js?v=modules-22";
+import { renderRemoteSelections } from "./collab.js?v=modules-22";
 
 let suppressNextClick = false;
 let suppressClickTimer = null;
