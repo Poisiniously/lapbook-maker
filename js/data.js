@@ -21,7 +21,8 @@ export const templates = {
   fan1: { type: "fan1", w: 250, h: 200, text: "Fächer", secondary: "Thema 1|Thema 2|Thema 3|Thema 4", bg: "#e8def8", color: "#62517f" },
   foldcross: { type: "foldcross", w: 230, h: 230, text: "Mitte", secondary: "Oben|Rechts|Unten|Links", bg: "#e7dafa", color: "#63517e" },
   hexfold: { type: "hexfold", w: 200, h: 350, text: "Sechseck", secondary: "Innenseite oben|Innenseite unten", bg: "#d8e9df", color: "#4f7560" },
-  flipflap: { type: "flipflap", w: 225, h: 215, text: "Flip-Flap", secondary: "Klappe 1\nText 1|Klappe 2\nText 2|Klappe 3\nText 3|Klappe 4\nText 4|Klappe 5\nText 5", bg: "#e7dafa", color: "#63517e" }
+  flipflap: { type: "flipflap", w: 225, h: 215, text: "Flip-Flap", secondary: "Klappe 1\nText 1|Klappe 2\nText 2|Klappe 3\nText 3|Klappe 4\nText 4|Klappe 5\nText 5", bg: "#e7dafa", color: "#63517e" },
+  foldheart: { type: "foldheart", w: 260, h: 260, text: "Faltherz", secondary: "Herz 1|Herz 2|Herz 3|Herz 4", bg: "#f4d7e5", color: "#80516b" }
 };
 
 // Vibrant spawn colors; text stays dark ink so it reads on every one of them.
@@ -36,21 +37,26 @@ export const INK_COLOR = "#2b2540";
 export const FOLDSTRIP_MAX = 10;
 export const MAX_ELEMENTS = 500;
 
-export const squareTypes = new Set(["flower", "wheel", "foldcross", "circle"]);
+export const squareTypes = new Set(["flower", "wheel", "foldheart", "foldcross", "circle"]);
 
 export const catalogTypes = new Set([
   "wheel", "flower", "pocket", "fan1", "foldstrip", "foldcross",
-  "hexfold", "flipflap"
+  "hexfold", "flipflap", "foldheart"
 ]);
 export const multiPartCounts = {
   foldstrip: 4, wheel: 4, flower: 5, pocket: 1,
   fan1: 4, foldcross: 4,
-  hexfold: 2, flipflap: 5, booklet: 4
+  hexfold: 2, flipflap: 5, foldheart: 4, booklet: 4
 };
-export const minPartCounts = { flower: 3, wheel: 2, pocket: 1, fan1: 2, foldstrip: 2, foldcross: 2, hexfold: 2, flipflap: 2, booklet: 2 };
+export const minPartCounts = { flower: 3, wheel: 2, pocket: 1, fan1: 2, foldstrip: 2, foldcross: 2, hexfold: 2, flipflap: 2, foldheart: 4, booklet: 2 };
 
 // Short craft guides shown in the info popup: what it is, how to build it, a tip.
 export const templateInfo = {
+  foldheart: {
+    what: "Vier Herzen treffen sich mit den Spitzen in der Mitte und lassen sich zu einem einzigen Herz zusammenfalten.",
+    steps: ["Vier gleich große Herzen mit den Spitzen aneinander zeichnen und als ein Stück ausschneiden.", "Die Linien zwischen den Herzen falzen und die Herzen nacheinander übereinanderklappen.", "Die Rückseite des untersten Herzens auf das Lapbook kleben."],
+    tip: "Schreibe auf jedes Herz einen eigenen Fakt. Der Titel erscheint auf dem geschlossenen Herz."
+  },
   flap: {
     what: "Eine Klappe versteckt Text oder Bilder unter einem Deckblatt, das sich nach oben aufklappen lässt.",
     steps: ["Rechteck ausschneiden, an der oberen Kante einen Klebestreifen von ca. 1 cm lassen.", "Den Streifen falten und nur diesen Streifen aufkleben, nicht die ganze Klappe.", "Unter der Klappe den Text oder das Bild aufschreiben oder aufkleben."],
@@ -121,7 +127,7 @@ export function typeName(type) {
     photo: "Bild",
     flower: "Blume", fan1: "Fächer",
     foldcross: "Faltkreuz", hexfold: "Falt-Sechseck",
-    flipflap: "Flip-Flap"
+    flipflap: "Flip-Flap", foldheart: "Faltherz"
   };
   return names[type] || "Element";
 }

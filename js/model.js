@@ -1,7 +1,7 @@
 // Project data model: defaults, element normalization, type migration and ids.
-import { pointRanges, templates, FOLDSTRIP_MAX, multiPartCounts, minPartCounts, squareTypes } from "./data.js?v=modules-16";
-import { clamp } from "./util.js?v=modules-16";
-import { bookletLeafCount, foldFlapTypes } from "./render.js?v=modules-16";
+import { pointRanges, templates, FOLDSTRIP_MAX, multiPartCounts, minPartCounts, squareTypes } from "./data.js?v=modules-17";
+import { clamp } from "./util.js?v=modules-17";
+import { bookletLeafCount, foldFlapTypes } from "./render.js?v=modules-17";
 
 export const MAX_PARTS = 12;
 
@@ -73,6 +73,7 @@ export function maxPartsFor(type) {
   if (type === "fan1") return 8;
   if (type === "foldcross") return 4;
   if (type === "hexfold") return 4;
+  if (type === "foldheart") return 4;
   return MAX_PARTS;
 }
 
@@ -86,6 +87,7 @@ export function defaultPartLabel(type, index) {
   if (type === "flower") return "Blatt " + n;
   if (type === "wheel" || type === "fan1") return "Thema " + n;
   if (type === "foldcross") return "Klappe " + n;
+  if (type === "foldheart") return "Herz " + n;
   return "Teil " + n;
 }
 
