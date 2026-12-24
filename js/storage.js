@@ -1,10 +1,10 @@
 // Saving and loading the project in localStorage, plus the warning when another tab changed it.
-import { templates } from "./data.js?v=modules-20";
-import { defaults, cloneData, migrateType, normalizeElement, normalizeCover, uid } from "./model.js?v=modules-20";
-import { projectSnapshot, trackHistory, updateHistoryButtons } from "./history.js?v=modules-20";
-import { showToast } from "./ui.js?v=modules-20";
-import { isQuotaExceededError, storageErrorLabel } from "./util.js?v=modules-20";
-import { isCollabActive, notifyCollabProjectChanged } from "./collab.js?v=modules-20";
+import { templates } from "./data.js?v=modules-21";
+import { defaults, cloneData, migrateType, normalizeElement, normalizeCover, uid } from "./model.js?v=modules-21";
+import { projectSnapshot, trackHistory, updateHistoryButtons } from "./history.js?v=modules-21";
+import { showToast } from "./ui.js?v=modules-21";
+import { isQuotaExceededError, storageErrorLabel } from "./util.js?v=modules-21";
+import { isCollabActive, notifyCollabProjectChanged } from "./collab.js?v=modules-21";
 
 const STORAGE_KEY = "lapbook-maker-project-v1";
 const saveState = document.getElementById("save-state");

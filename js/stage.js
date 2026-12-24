@@ -1,12 +1,12 @@
 // Stage: element rendering on the paper, selection, dragging, zoom and the card popup.
 import { state } from "./state.js";
-import { clamp } from "./util.js?v=modules-20";
-import { isOutsideStage } from "./model.js?v=modules-20";
-import { tintColor } from "./shapes.js?v=modules-20";
-import { renderElement, getPanelTexts, syncToggleButton, syncBookletToggle, foldFlapTypes, bookletLeafCount, bladeAngles, pocketCards } from "./render.js?v=modules-20";
-import { compressImageFile } from "./cover.js?v=modules-20";
-import { showToast } from "./ui.js?v=modules-20";
-import { renderRemoteSelections } from "./collab.js?v=modules-20";
+import { clamp } from "./util.js?v=modules-21";
+import { isOutsideStage } from "./model.js?v=modules-21";
+import { tintColor } from "./shapes.js?v=modules-21";
+import { renderElement, getPanelTexts, syncToggleButton, syncBookletToggle, foldFlapTypes, bookletLeafCount, bladeAngles, pocketCards, PHOTO_PRINT } from "./render.js?v=modules-21";
+import { compressImageFile } from "./cover.js?v=modules-21";
+import { showToast } from "./ui.js?v=modules-21";
+import { renderRemoteSelections } from "./collab.js?v=modules-21";
 
 let suppressNextClick = false;
 let suppressClickTimer = null;
@@ -546,13 +546,28 @@ stage.addEventListener("click", function (event) {
   }
 });
 
+// Resize the print so the frame has the picture's proportions and nothing gets cut off.
+function fitPhotoFrame(item, ratio) {
+  const { border, strip } = PHOTO_PRINT;
+  const extra = 2 * border + strip;
+  const height = (item.w - 2 * border) / ratio + extra;
+  item.h = Math.round(clamp(height, 60, 500));
+  // Very tall or very wide pictures hit the height limit, so the width follows.
+  if (item.h !== Math.round(height)) item.w = Math.round(clamp((item.h - extra) * ratio + 2 * border, 45, 600));
+}
+
 function assignPhotoImage(item, file) {
   compressImageFile(file, function (dataUrl) {
-    item.image = dataUrl;
-    renderStage();
-    app.selectElement(item.id, true);
-    app.persist(true);
-    showToast("Bild hochgeladen");
+    const probe = new Image();
+    probe.onload = function () {
+      item.image = dataUrl;
+      fitPhotoFrame(item, probe.naturalWidth / probe.naturalHeight);
+      renderStage();
+      app.selectElement(item.id, true);
+      app.persist(true);
+      showToast("Bild hochgeladen");
+    };
+    probe.src = dataUrl;
   });
 }
 

@@ -1,8 +1,8 @@
 // Builds the DOM for every element type (folds, cards, shapes, booklets, wheels).
-import { clamp, makeLabel } from "./util.js?v=modules-20";
-import { shadeColor, tintColor, polygonClipPath, makeShape, outlineShapes } from "./shapes.js?v=modules-20";
-import { catalogTypes, multiPartCounts, squareTypes, typeName } from "./data.js?v=modules-20";
-import { maxPartsFor, defaultPartLabel } from "./model.js?v=modules-20";
+import { clamp, makeLabel } from "./util.js?v=modules-21";
+import { shadeColor, tintColor, polygonClipPath, makeShape, outlineShapes } from "./shapes.js?v=modules-21";
+import { catalogTypes, multiPartCounts, squareTypes, typeName } from "./data.js?v=modules-21";
+import { maxPartsFor, defaultPartLabel } from "./model.js?v=modules-21";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
@@ -90,6 +90,9 @@ function makePinwheel(outlines, color) {
   });
   return svg;
 }
+
+// Photo print layout in stage units.
+export const PHOTO_PRINT = { border: 10, strip: 24 };
 
 export const foldFlapTypes = new Set(["flower", "foldcross", "flipflap", "envelope"]);
 
@@ -876,6 +879,12 @@ export function renderElement(item, index, selected) {
   } else if (item.type === "photo") {
     const frame = document.createElement("div");
     frame.className = "photo-frame";
+    // White print border; the wider bottom strip holds the caption.
+    const { border, strip } = PHOTO_PRINT;
+    frame.style.left = (border / item.w * 100) + "%";
+    frame.style.top = (border / item.h * 100) + "%";
+    frame.style.width = ((item.w - 2 * border) / item.w * 100) + "%";
+    frame.style.height = ((item.h - 2 * border - strip) / item.h * 100) + "%";
     if (item.image) {
       const img = document.createElement("img");
       img.className = "photo-img";
@@ -899,6 +908,7 @@ export function renderElement(item, index, selected) {
     if (item.text) {
       const caption = makeLabel(item.text, "photo-caption");
       caption.style.color = item.color;
+      caption.style.height = ((strip + border) / item.h * 100) + "%";
       node.append(caption);
     }
   } else if (outlineShapes.has(item.type)) {
