@@ -1,8 +1,8 @@
 // Builds the DOM for every element type (folds, cards, shapes, booklets, wheels).
-import { clamp, makeLabel } from "./util.js?v=modules-19";
-import { shadeColor, tintColor, polygonClipPath, makeShape, outlineShapes } from "./shapes.js?v=modules-19";
-import { catalogTypes, multiPartCounts, squareTypes, typeName } from "./data.js?v=modules-19";
-import { maxPartsFor, defaultPartLabel } from "./model.js?v=modules-19";
+import { clamp, makeLabel } from "./util.js?v=modules-20";
+import { shadeColor, tintColor, polygonClipPath, makeShape, outlineShapes } from "./shapes.js?v=modules-20";
+import { catalogTypes, multiPartCounts, squareTypes, typeName } from "./data.js?v=modules-20";
+import { maxPartsFor, defaultPartLabel } from "./model.js?v=modules-20";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
@@ -695,7 +695,6 @@ function renderCatalogElement(item, node) {
     title.className = "envelope-title";
     title.textContent = item.text;
     title.style.color = item.color;
-    title.style.backgroundColor = tintColor(item.bg, 0.6);
     layout.append(middle, title, makeToggle(item, "Umschlag auf- oder zuklappen"));
   } else if (item.type === "foldheart") {
     renderFoldHeart(layout, item, labels);
