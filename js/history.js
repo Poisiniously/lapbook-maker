@@ -1,8 +1,8 @@
 // Undo and redo: snapshots of the project, grouped so quick changes form one step.
 import { state } from "./state.js";
-import { historySignature } from "./model.js?v=modules-18";
-import { renderStage } from "./stage.js?v=modules-18";
-import { renderInspector } from "./inspector.js?v=modules-18";
+import { historySignature } from "./model.js?v=modules-19";
+import { renderStage } from "./stage.js?v=modules-19";
+import { renderInspector } from "./inspector.js?v=modules-19";
 
 const app = {};
 const projectTitleInput = document.getElementById("project-title");

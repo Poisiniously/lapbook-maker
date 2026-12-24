@@ -1,12 +1,12 @@
 // Stage: element rendering on the paper, selection, dragging, zoom and the card popup.
 import { state } from "./state.js";
-import { clamp } from "./util.js?v=modules-18";
-import { isOutsideStage } from "./model.js?v=modules-18";
-import { tintColor } from "./shapes.js?v=modules-18";
-import { renderElement, getPanelTexts, syncToggleButton, syncBookletToggle, foldFlapTypes, bookletLeafCount, bladeAngles, pocketCards } from "./render.js?v=modules-18";
-import { compressImageFile } from "./cover.js?v=modules-18";
-import { showToast } from "./ui.js?v=modules-18";
-import { renderRemoteSelections } from "./collab.js?v=modules-18";
+import { clamp } from "./util.js?v=modules-19";
+import { isOutsideStage } from "./model.js?v=modules-19";
+import { tintColor } from "./shapes.js?v=modules-19";
+import { renderElement, getPanelTexts, syncToggleButton, syncBookletToggle, foldFlapTypes, bookletLeafCount, bladeAngles, pocketCards } from "./render.js?v=modules-19";
+import { compressImageFile } from "./cover.js?v=modules-19";
+import { showToast } from "./ui.js?v=modules-19";
+import { renderRemoteSelections } from "./collab.js?v=modules-19";
 
 let suppressNextClick = false;
 let suppressClickTimer = null;
@@ -331,7 +331,7 @@ function pullPocketCard(item, node) {
 }
 
 // Types whose single panels only depend on the panel's own classes.
-const inPlacePanelTypes = new Set(["flipflap", "foldcross", "flower"]);
+const inPlacePanelTypes = new Set(["flipflap", "foldcross", "flower", "envelope"]);
 
 function togglePanel(panelItem, panelNode, panelIndex) {
   const current = new Set(panelItem.openPanels || []);

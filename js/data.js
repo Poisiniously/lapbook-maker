@@ -22,7 +22,8 @@ export const templates = {
   foldcross: { type: "foldcross", w: 230, h: 230, text: "Mitte", secondary: "Oben|Rechts|Unten|Links", bg: "#e7dafa", color: "#63517e" },
   hexfold: { type: "hexfold", w: 200, h: 350, text: "Sechseck", secondary: "Innenseite oben|Innenseite unten", bg: "#d8e9df", color: "#4f7560" },
   flipflap: { type: "flipflap", w: 225, h: 215, text: "Flip-Flap", secondary: "Klappe 1\nText 1|Klappe 2\nText 2|Klappe 3\nText 3|Klappe 4\nText 4|Klappe 5\nText 5", bg: "#e7dafa", color: "#63517e" },
-  foldheart: { type: "foldheart", w: 260, h: 260, text: "Faltherz", secondary: "Herz 1|Herz 2|Herz 3|Herz 4", bg: "#f4d7e5", color: "#80516b" }
+  foldheart: { type: "foldheart", w: 260, h: 260, text: "Faltherz", secondary: "Herz 1|Herz 2|Herz 3|Herz 4", bg: "#f4d7e5", color: "#80516b" },
+  envelope: { type: "envelope", w: 240, h: 240, text: "Umschlagbuch", secondary: "Oben|Rechts|Unten|Links|Mitte", bg: "#d9e7f7", color: "#3f5a7d" }
 };
 
 // Vibrant spawn colors; text stays dark ink so it reads on every one of them.
@@ -37,21 +38,26 @@ export const INK_COLOR = "#2b2540";
 export const FOLDSTRIP_MAX = 10;
 export const MAX_ELEMENTS = 500;
 
-export const squareTypes = new Set(["flower", "wheel", "foldheart", "foldcross", "circle"]);
+export const squareTypes = new Set(["flower", "wheel", "foldheart", "envelope", "foldcross", "circle"]);
 
 export const catalogTypes = new Set([
   "wheel", "flower", "pocket", "fan1", "foldstrip", "foldcross",
-  "hexfold", "flipflap", "foldheart"
+  "hexfold", "flipflap", "foldheart", "envelope"
 ]);
 export const multiPartCounts = {
   foldstrip: 4, wheel: 4, flower: 5, pocket: 1,
   fan1: 4, foldcross: 4,
-  hexfold: 2, flipflap: 5, foldheart: 4, booklet: 4
+  hexfold: 2, flipflap: 5, foldheart: 4, envelope: 5, booklet: 4
 };
-export const minPartCounts = { flower: 3, wheel: 2, pocket: 1, fan1: 2, foldstrip: 2, foldcross: 2, hexfold: 2, flipflap: 2, foldheart: 4, booklet: 2 };
+export const minPartCounts = { flower: 3, wheel: 2, pocket: 1, fan1: 2, foldstrip: 2, foldcross: 2, hexfold: 2, flipflap: 2, foldheart: 4, envelope: 5, booklet: 2 };
 
 // Short craft guides shown in the info popup: what it is, how to build it, a tip.
 export const templateInfo = {
+  envelope: {
+    what: "Ein Umschlagbuch ist ein Quadrat mit vier Dreiecksklappen, die sich wie ein Briefumschlag über der Mitte schließen.",
+    steps: ["Ein Quadrat mit vier Dreiecken an den Seiten als ein Stück ausschneiden.", "Die Dreiecke an den gestrichelten Linien zur Mitte falten.", "Die Rückseite des mittleren Quadrats auf das Lapbook kleben."],
+    tip: "Schreibe die Frage oder Überschrift auf jede Klappe und die Zusammenfassung in die Mitte."
+  },
   foldheart: {
     what: "Vier Herzen treffen sich mit den Spitzen in der Mitte und lassen sich zu einem einzigen Herz zusammenfalten.",
     steps: ["Vier gleich große Herzen mit den Spitzen aneinander zeichnen und als ein Stück ausschneiden.", "Die Linien zwischen den Herzen falzen und die Herzen nacheinander übereinanderklappen.", "Die Rückseite des untersten Herzens auf das Lapbook kleben."],
@@ -127,7 +133,7 @@ export function typeName(type) {
     photo: "Bild",
     flower: "Blume", fan1: "Fächer",
     foldcross: "Faltkreuz", hexfold: "Falt-Sechseck",
-    flipflap: "Flip-Flap", foldheart: "Faltherz"
+    flipflap: "Flip-Flap", foldheart: "Faltherz", envelope: "Umschlagbuch"
   };
   return names[type] || "Element";
 }

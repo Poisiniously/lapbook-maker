@@ -1,7 +1,7 @@
 // Project data model: defaults, element normalization, type migration and ids.
-import { pointRanges, templates, FOLDSTRIP_MAX, multiPartCounts, minPartCounts, squareTypes } from "./data.js?v=modules-18";
-import { clamp } from "./util.js?v=modules-18";
-import { bookletLeafCount, foldFlapTypes } from "./render.js?v=modules-18";
+import { pointRanges, templates, FOLDSTRIP_MAX, multiPartCounts, minPartCounts, squareTypes } from "./data.js?v=modules-19";
+import { clamp } from "./util.js?v=modules-19";
+import { bookletLeafCount, foldFlapTypes } from "./render.js?v=modules-19";
 
 export const MAX_PARTS = 12;
 
@@ -74,6 +74,7 @@ export function maxPartsFor(type) {
   if (type === "foldcross") return 4;
   if (type === "hexfold") return 4;
   if (type === "foldheart") return 4;
+  if (type === "envelope") return 5;
   return MAX_PARTS;
 }
 
@@ -88,6 +89,7 @@ export function defaultPartLabel(type, index) {
   if (type === "wheel" || type === "fan1") return "Thema " + n;
   if (type === "foldcross") return "Klappe " + n;
   if (type === "foldheart") return "Herz " + n;
+  if (type === "envelope") return index === 4 ? "Mitte" : "Klappe " + n;
   return "Teil " + n;
 }
 
@@ -160,7 +162,7 @@ export function normalizeElement(source, regenerateId) {
   // Flap types count as open only when every flap is open; the stage renders from this value.
   let open = Boolean(item.open);
   if (item.type === "booklet") open = page > 0;
-  else if (foldFlapTypes.has(item.type) && parts) open = openPanels.length >= parts.length;
+  else if (foldFlapTypes.has(item.type) && parts) open = openPanels.length >= (item.type === "envelope" ? 4 : parts.length); // the 5th field is the middle
 
   return {
     id: regenerateId ? uid() : (typeof item.id === "string" && item.id ? item.id : uid()),

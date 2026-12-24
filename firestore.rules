@@ -56,7 +56,7 @@ service cloud.firestore {
     function isValidElementType(t) {
       return t is string && t in [
         'flap', 'flap2', 'flap4', 'pocket', 'booklet', 'foldstrip',
-        'flipflap', 'fan1', 'wheel', 'flower', 'foldheart', 'foldcross',
+        'flipflap', 'fan1', 'wheel', 'flower', 'foldheart', 'foldcross', 'envelope',
         'hexfold', 'heart', 'circle', 'note', 'roundrect', 'star',
         'hexagon', 'photo', 'banner', 'triangle'
       ];

@@ -1,8 +1,8 @@
 // Properties panel: field markup, part editors and the bindings that write changes back.
-import { clamp } from "./util.js?v=modules-18";
-import { getPanelTexts, syncParts, bookletLeafCount, foldFlapTypes } from "./render.js?v=modules-18";
-import { multiPartCounts, minPartCounts, pointRanges, templates, templateInfo, squareTypes } from "./data.js?v=modules-18";
-import { defaultPartLabel } from "./model.js?v=modules-18";
+import { clamp } from "./util.js?v=modules-19";
+import { getPanelTexts, syncParts, bookletLeafCount, foldFlapTypes } from "./render.js?v=modules-19";
+import { multiPartCounts, minPartCounts, pointRanges, templates, templateInfo, squareTypes } from "./data.js?v=modules-19";
+import { defaultPartLabel } from "./model.js?v=modules-19";
 
 const app = {};
 const inspector = document.getElementById("inspector-content");
@@ -18,7 +18,7 @@ function renderPartFields(item) {
   const partNames = {
     foldstrip: "Seite", wheel: "Segment", flower: "Blütenblatt",
     pocket: "Karte", fan1: "Fächerblatt",
-    foldcross: "Klappe", foldheart: "Herz",
+    foldcross: "Klappe", foldheart: "Herz", envelope: "Klappe",
     flipflap: "Klappe", booklet: "Seite"
   };
   const partName = partNames[item.type] || "Teil";
@@ -28,7 +28,7 @@ function renderPartFields(item) {
       ? (index === 0 ? "Innenseite oben" : (parts.length === 2 ? "Innenseite unten" : "Innenseite unten " + index))
       : item.type === "booklet"
         ? (index === 0 ? "Innenseite Deckel" : "Seite " + index)
-        : (partName + " " + (index + 1));
+        : item.type === "envelope" && index === 4 ? "Mitte" : (partName + " " + (index + 1));
     html += '<div class="part-field-row"><label class="field"><span class="field-label">' + label + '</span><textarea data-part-index="' + index + '" aria-label="' + label + '" maxlength="500" rows="2">' + app.escapeHtml(part) + '</textarea></label>';
     html += '<button type="button" class="part-remove" data-part-remove="' + index + '" aria-label="' + label + ' entfernen" title="Teil entfernen"' + (parts.length <= (minPartCounts[item.type] || 1) ? ' disabled' : '') + '>−</button></div>';
   });
@@ -115,7 +115,7 @@ export function renderInspector() {
     flap: "Vorderseite (Klappe)", booklet: "Titel (Deckel)", banner: "Überschrift",
     foldstrip: "Titel", wheel: "Titel", flower: "Text in der Mitte",
     pocket: "Beschriftung der Tasche", fan1: "Titel",
-    foldcross: "Text in der Mitte", foldheart: "Titel (geschlossenes Herz)",
+    foldcross: "Text in der Mitte", foldheart: "Titel (geschlossenes Herz)", envelope: "Titel (geschlossen)",
     hexfold: "Text auf der Oberseite",
     flipflap: "Titel (Rücken)",
     photo: "Bildunterschrift (optional)"
