@@ -1,8 +1,8 @@
 // Builds the DOM for every element type (folds, cards, shapes, booklets, wheels).
-import { clamp, makeLabel } from "./util.js?v=modules-14";
-import { shadeColor, tintColor, polygonClipPath, makeShape, outlineShapes } from "./shapes.js?v=modules-14";
-import { catalogTypes, multiPartCounts, squareTypes, typeName } from "./data.js?v=modules-14";
-import { maxPartsFor, defaultPartLabel } from "./model.js?v=modules-14";
+import { clamp, makeLabel } from "./util.js?v=modules-15";
+import { shadeColor, tintColor, polygonClipPath, makeShape, outlineShapes } from "./shapes.js?v=modules-15";
+import { catalogTypes, multiPartCounts, squareTypes, typeName } from "./data.js?v=modules-15";
+import { maxPartsFor, defaultPartLabel } from "./model.js?v=modules-15";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
@@ -420,12 +420,12 @@ function renderCatalogElement(item, node) {
     // Petals sit on the edges of the center polygon; the template is square so % values match.
     const sides = clamp(Number(item.centerSides) || count, 3, 12);
     const step = 360 / sides;
-    // Center to side, in %. Petals are just as long, so closed they reach the middle.
-    const apothem = 24;
+    // Center to side, in %. Petals are a bit longer, so closed they reach past the middle.
+    const apothem = 23;
     const radius = apothem / Math.cos(Math.PI / sides);
     // Base = one full center edge (narrower if there are more petals than edges).
     const petalWidth = 2 * apothem * Math.tan(Math.PI / Math.max(sides, count));
-    const petalHeight = apothem;
+    const petalHeight = apothem * 1.12;
     const petals = [];
     const shape = petalShape(sides);
     labels.forEach(function (label, index) {
