@@ -1,8 +1,8 @@
 // Builds the DOM for every element type (folds, cards, shapes, booklets, wheels).
-import { clamp, makeLabel } from "./util.js?v=modules-15";
-import { shadeColor, tintColor, polygonClipPath, makeShape, outlineShapes } from "./shapes.js?v=modules-15";
-import { catalogTypes, multiPartCounts, squareTypes, typeName } from "./data.js?v=modules-15";
-import { maxPartsFor, defaultPartLabel } from "./model.js?v=modules-15";
+import { clamp, makeLabel } from "./util.js?v=modules-16";
+import { shadeColor, tintColor, polygonClipPath, makeShape, outlineShapes } from "./shapes.js?v=modules-16";
+import { catalogTypes, multiPartCounts, squareTypes, typeName } from "./data.js?v=modules-16";
+import { maxPartsFor, defaultPartLabel } from "./model.js?v=modules-16";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
@@ -23,30 +23,72 @@ function petalShape(sides) {
   return { curves: curves, path: path };
 }
 
-// The last petal tucks under the first one: cut the first petal's closed outline
-// out of the last petal's underside. Returns CSS clip polygons (cut and uncut).
-function tuckClips(curves, first, last, width, height) {
-  const hole = [];
+// Outline of a closed petal (folded over the center) as points in % of the flower.
+function closedOutline(curves, petal, width, height) {
+  const turn = petal.angle * Math.PI / 180;
+  const points = [];
   curves.forEach(function (curve) {
-    for (let step = 0; step <= 12; step += 1) {
-      const t = step / 12;
+    for (let step = 0; step <= 40; step += 1) {
+      const t = step / 40;
       const mix = [(1 - t) ** 3, 3 * t * (1 - t) ** 2, 3 * t * t * (1 - t), t ** 3];
       const u = mix.reduce(function (sum, m, i) { return sum + m * curve[i][0]; }, 0);
       const v = mix.reduce(function (sum, m, i) { return sum + m * curve[i][1]; }, 0);
-      // Closed position of the first petal, seen from the last petal's frame.
       const x = (u / 100 - 0.5) * width;
-      const y = -first.edge + (1 - v / 100) * height;
-      const turn = (first.angle - last.angle) * Math.PI / 180;
-      const lx = x * Math.cos(turn) - y * Math.sin(turn);
-      const ly = x * Math.sin(turn) + y * Math.cos(turn);
-      hole.push(((lx / width + 0.5) * 100).toFixed(2) + "% " + ((ly + last.edge) / height * 100).toFixed(2) + "%");
+      const y = -petal.edge + (1 - v / 100) * height;
+      points.push([50 + x * Math.cos(turn) - y * Math.sin(turn), 50 + x * Math.sin(turn) + y * Math.cos(turn)]);
     }
   });
-  const outer = ["-30% -30%", "130% -30%", "130% 130%", "-30% 130%", "-30% -30%"];
-  function polygon(points) {
-    return "polygon(evenodd, " + outer.concat(points, points[0], "-30% -30%").join(", ") + ")";
+  return points;
+}
+
+// Cuts "line" where it first meets a visible part of another one. All lines end up
+// the same length, so "visible" means the meeting point is not further along the other line.
+function trimAtCrossing(line, others) {
+  for (let i = 5; i < line.length; i += 1) {
+    const [ax, ay] = line[i - 1];
+    const dx = line[i][0] - ax;
+    const dy = line[i][1] - ay;
+    let first = 2;
+    others.forEach(function (other) {
+      for (let j = 1; j <= i; j += 1) {
+        const [cx, cy] = other[j - 1];
+        const ex = other[j][0] - cx;
+        const ey = other[j][1] - cy;
+        const cross = dx * ey - dy * ex;
+        if (!cross) continue;
+        const t = ((cx - ax) * ey - (cy - ay) * ex) / cross;
+        const u = ((cx - ax) * dy - (cy - ay) * dx) / cross;
+        if (t >= 0 && t <= 1 && u >= 0 && u <= 1 && (j < i || u <= t + 0.01)) first = Math.min(first, t);
+      }
+    });
+    if (first <= 1) return line.slice(0, i).concat([[ax + first * dx, ay + first * dy]]);
   }
-  return { cut: polygon(hole), whole: polygon(hole.map(function () { return "-30% -30%"; })) };
+  return line;
+}
+
+// The closed flower: every petal lies under the next one (a pinwheel). Overlapping
+// 3D panels cannot show such a cycle, so it is drawn as its own layer.
+function makePinwheel(outlines, color) {
+  const svg = makeSvg("flower-pinwheel", "0 0 100 100", "none");
+  function draw(tag, points, fill, stroke) {
+    const shape = document.createElementNS(SVG_NS, tag);
+    shape.setAttribute("points", points.map(function (p) { return p[0].toFixed(2) + "," + p[1].toFixed(2); }).join(" "));
+    shape.setAttribute("fill", fill);
+    if (stroke) {
+      shape.setAttribute("stroke", stroke);
+      shape.setAttribute("stroke-width", "1.25");
+      shape.setAttribute("stroke-linecap", "round");
+      shape.setAttribute("stroke-linejoin", "round");
+      shape.setAttribute("vector-effect", "non-scaling-stroke");
+    }
+    svg.append(shape);
+  }
+  outlines.forEach(function (outline) { draw("polygon", outline, color); });
+  outlines.forEach(function (outline, index) {
+    const others = outlines.filter(function (other, j) { return j !== index; });
+    draw("polyline", trimAtCrossing(outline, others), "none", "var(--outline, #7a7385)");
+  });
+  return svg;
 }
 
 export const foldFlapTypes = new Set(["flower", "foldcross", "flipflap"]);
@@ -199,7 +241,7 @@ function makePetal(item, index, text, path) {
     const back = sideClass === "fold-back";
     const side = document.createElement("span");
     side.className = sideClass;
-    const svg = makeSvg(back ? "petal-svg petal-tuck" : "petal-svg", "0 0 100 100", "none");
+    const svg = makeSvg("petal-svg", "0 0 100 100", "none");
     // The underside is the mirror image of the front.
     const group = document.createElementNS(SVG_NS, "g");
     if (back) group.setAttribute("transform", "matrix(1 0 0 -1 0 100)");
@@ -446,11 +488,8 @@ function renderCatalogElement(item, node) {
       petals.push({ node: petal, angle: angle + 90, edge: edgeDistance });
       layout.append(petal);
     });
-    const lastPetal = petals[petals.length - 1];
-    const tuck = tuckClips(shape.curves, petals[0], lastPetal, petalWidth, petalHeight);
-    lastPetal.node.classList.add("flower-petal-last");
-    lastPetal.node.style.setProperty("--tuck", tuck.cut);
-    lastPetal.node.style.setProperty("--whole", tuck.whole);
+    const outlines = petals.map(function (petal) { return closedOutline(shape.curves, petal, petalWidth, petalHeight); });
+    layout.append(makePinwheel(outlines, shadeColor(item.bg, 0.12)));
     layout.append(makeToggle(item, "Alle Blütenblätter auf- oder zuklappen"));
 
     center.classList.add("flower-center");
