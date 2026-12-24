@@ -368,7 +368,7 @@ kbd { padding: 2px 5px; border: 1px solid var(--border); border-radius: 4px; bac
 .template-panel.is-open { box-shadow: 0 4px 10px #281e322e; filter: saturate(1.08); }
 .template-center { position: absolute; z-index: 5; display: grid; place-items: center; padding: 5px; font-weight: 750; font-size: .72em; text-align: center; overflow: hidden; overflow-wrap: anywhere; white-space: pre-wrap; pointer-events: none; }
 
-.flower-center { left: 29%; top: 29%; width: 42%; height: 42%; z-index: 4; display: grid; place-items: center; padding: 10%; font-size: .66em; }
+.flower-center { z-index: 4; display: grid; place-items: center; padding: 10%; font-size: .66em; }
 .flower-center-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; z-index: 0; }
 .flower-center-glue { inset: 4%; z-index: 0; }
 .flower-center-text { position: relative; z-index: 1; max-height: 100%; overflow: hidden; overflow-wrap: anywhere; white-space: pre-wrap; }
@@ -663,7 +663,11 @@ kbd { padding: 2px 5px; border: 1px solid var(--border); border-radius: 4px; bac
 .petal-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .petal-svg path { pointer-events: visiblePainted; }
 .flower-petal:hover .petal-svg { filter: brightness(.96); }
-.petal-content { position: absolute; inset: 30% 20% 8%; display: flex; align-items: center; justify-content: center; overflow: hidden; overflow-wrap: anywhere; white-space: pre-wrap; line-height: 1.15; pointer-events: auto; }
+.petal-content { position: absolute; inset: 16% 12% 6%; display: flex; align-items: center; justify-content: center; overflow: hidden; overflow-wrap: anywhere; white-space: pre-wrap; line-height: 1.15; pointer-events: auto; }
+/* Tuck only while the first and last petal are both closed, and only after they have folded. */
+.petal-tuck { clip-path: var(--whole, none); transition: clip-path 0s .25s; }
+.flower-petal-0:not(.is-open) ~ .flower-petal-last:not(.is-open) .petal-tuck { clip-path: var(--tuck, none); transition-delay: .5s; }
+.is-sweeping .flower-petal-0:not(.is-open) ~ .flower-petal-last:not(.is-open) .petal-tuck { transition-delay: calc(var(--i, 0) * 70ms + .5s); }
 .flower-layout .fold-toggle { right: 2%; bottom: 2%; }
 
 .cross-flap { border-radius: 2px; }

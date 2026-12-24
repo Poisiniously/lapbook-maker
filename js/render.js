@@ -1,8 +1,8 @@
 // Builds the DOM for every element type (folds, cards, shapes, booklets, wheels).
-import { clamp, makeLabel } from "./util.js?v=modules-13";
-import { shadeColor, tintColor, polygonClipPath, makeShape, outlineShapes } from "./shapes.js?v=modules-13";
-import { catalogTypes, multiPartCounts, squareTypes, typeName } from "./data.js?v=modules-13";
-import { maxPartsFor, defaultPartLabel } from "./model.js?v=modules-13";
+import { clamp, makeLabel } from "./util.js?v=modules-14";
+import { shadeColor, tintColor, polygonClipPath, makeShape, outlineShapes } from "./shapes.js?v=modules-14";
+import { catalogTypes, multiPartCounts, squareTypes, typeName } from "./data.js?v=modules-14";
+import { maxPartsFor, defaultPartLabel } from "./model.js?v=modules-14";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
@@ -10,8 +10,44 @@ const SVG_NS = "http://www.w3.org/2000/svg";
 export const bladeAngles = new Map();
 export const pocketCards = new Map();
 
-// Pointed petal; its base covers the middle 60% of the box and sits on a center edge.
-const PETAL_PATH = "M 20,100 C -4,70 4,28 50,0 C 96,28 104,70 80,100 Z";
+// Round petal in a 100x100 box; the base spans the full width and sits on a center edge.
+// Two cubic Beziers, left open so no line is drawn along the fold.
+// On triangles and squares the sides lean inward, so the petal bulges less to stay inside when closed.
+function petalShape(sides) {
+  const x = sides >= 5 ? -12 : sides === 4 ? 0 : 12;
+  const curves = [
+    [[0, 100], [x, 45], [x < 0 ? 10 : x + 8, 0], [50, 0]],
+    [[50, 0], [x < 0 ? 90 : 92 - x, 0], [100 - x, 45], [100, 100]]
+  ];
+  const path = "M " + curves[0][0] + curves.map(function (c) { return " C " + c.slice(1).join(" "); }).join("");
+  return { curves: curves, path: path };
+}
+
+// The last petal tucks under the first one: cut the first petal's closed outline
+// out of the last petal's underside. Returns CSS clip polygons (cut and uncut).
+function tuckClips(curves, first, last, width, height) {
+  const hole = [];
+  curves.forEach(function (curve) {
+    for (let step = 0; step <= 12; step += 1) {
+      const t = step / 12;
+      const mix = [(1 - t) ** 3, 3 * t * (1 - t) ** 2, 3 * t * t * (1 - t), t ** 3];
+      const u = mix.reduce(function (sum, m, i) { return sum + m * curve[i][0]; }, 0);
+      const v = mix.reduce(function (sum, m, i) { return sum + m * curve[i][1]; }, 0);
+      // Closed position of the first petal, seen from the last petal's frame.
+      const x = (u / 100 - 0.5) * width;
+      const y = -first.edge + (1 - v / 100) * height;
+      const turn = (first.angle - last.angle) * Math.PI / 180;
+      const lx = x * Math.cos(turn) - y * Math.sin(turn);
+      const ly = x * Math.sin(turn) + y * Math.cos(turn);
+      hole.push(((lx / width + 0.5) * 100).toFixed(2) + "% " + ((ly + last.edge) / height * 100).toFixed(2) + "%");
+    }
+  });
+  const outer = ["-30% -30%", "130% -30%", "130% 130%", "-30% 130%", "-30% -30%"];
+  function polygon(points) {
+    return "polygon(evenodd, " + outer.concat(points, points[0], "-30% -30%").join(", ") + ")";
+  }
+  return { cut: polygon(hole), whole: polygon(hole.map(function () { return "-30% -30%"; })) };
+}
 
 export const foldFlapTypes = new Set(["flower", "foldcross", "flipflap"]);
 
@@ -155,7 +191,7 @@ function makeFoldFlap(item, index, className, text) {
   return panel;
 }
 
-function makePetal(item, index, text) {
+function makePetal(item, index, text, path) {
   const panel = makeTemplatePanel(item, index, "fold-flap flower-petal flower-petal-" + index, "");
   panel.style.backgroundColor = "transparent";
   panel.style.setProperty("--i", String(index));
@@ -163,12 +199,12 @@ function makePetal(item, index, text) {
     const back = sideClass === "fold-back";
     const side = document.createElement("span");
     side.className = sideClass;
-    const svg = makeSvg("petal-svg", "0 0 100 100", "none");
+    const svg = makeSvg(back ? "petal-svg petal-tuck" : "petal-svg", "0 0 100 100", "none");
     // The underside is the mirror image of the front.
     const group = document.createElementNS(SVG_NS, "g");
     if (back) group.setAttribute("transform", "matrix(1 0 0 -1 0 100)");
     const shape = document.createElementNS(SVG_NS, "path");
-    shape.setAttribute("d", PETAL_PATH);
+    shape.setAttribute("d", path);
     shape.setAttribute("fill", back ? shadeColor(item.bg, 0.12) : item.bg);
     shape.setAttribute("stroke", "var(--outline, #7a7385)");
     shape.setAttribute("stroke-width", "1.25");
@@ -177,7 +213,7 @@ function makePetal(item, index, text) {
     group.append(shape);
     if (back) {
       const crease = document.createElementNS(SVG_NS, "path");
-      crease.setAttribute("d", "M 22,93 Q 50,89 78,93");
+      crease.setAttribute("d", "M 6,93 Q 50,89 94,93");
       crease.setAttribute("fill", "none");
       crease.setAttribute("stroke", "#00000033");
       crease.setAttribute("vector-effect", "non-scaling-stroke");
@@ -384,13 +420,16 @@ function renderCatalogElement(item, node) {
     // Petals sit on the edges of the center polygon; the template is square so % values match.
     const sides = clamp(Number(item.centerSides) || count, 3, 12);
     const step = 360 / sides;
-    const apothem = 20.6 * Math.cos(Math.PI / sides); // polygon radius is 49% of the 42% box
+    // Center to side, in %. Petals are just as long, so closed they reach the middle.
+    const apothem = 24;
+    const radius = apothem / Math.cos(Math.PI / sides);
     // Base = one full center edge (narrower if there are more petals than edges).
-    const edge = 2 * apothem * Math.tan(Math.PI / Math.max(sides, count));
-    const petalWidth = Math.min(edge / 0.6, 52);
-    const petalHeight = clamp(apothem * 1.7, 22, 49 - apothem);
+    const petalWidth = 2 * apothem * Math.tan(Math.PI / Math.max(sides, count));
+    const petalHeight = apothem;
+    const petals = [];
+    const shape = petalShape(sides);
     labels.forEach(function (label, index) {
-      const petal = makePetal(item, index, label);
+      const petal = makePetal(item, index, label, shape.path);
       // Petals point at the middle of an edge, not at a corner.
       const angle = -90 + (index + 0.5) * 360 / count;
       const radians = angle * Math.PI / 180;
@@ -404,36 +443,38 @@ function renderCatalogElement(item, node) {
       petal.style.top = (50 + distance * Math.sin(radians) - petalHeight / 2) + "%";
       petal.style.setProperty("--base-rotation", (angle + 90) + "deg");
       setUprightText(petal, angle + 90);
+      petals.push({ node: petal, angle: angle + 90, edge: edgeDistance });
       layout.append(petal);
     });
+    const lastPetal = petals[petals.length - 1];
+    const tuck = tuckClips(shape.curves, petals[0], lastPetal, petalWidth, petalHeight);
+    lastPetal.node.classList.add("flower-petal-last");
+    lastPetal.node.style.setProperty("--tuck", tuck.cut);
+    lastPetal.node.style.setProperty("--whole", tuck.whole);
     layout.append(makeToggle(item, "Alle Blütenblätter auf- oder zuklappen"));
 
     center.classList.add("flower-center");
     center.textContent = "";
+    const size = radius / 0.49;
+    center.style.width = center.style.height = size + "%";
+    center.style.left = center.style.top = (50 - size / 2) + "%";
     const centerPoints = [];
-    const innerPoints = [];
     for (let index = 0; index < sides; index += 1) {
       const angle = (-90 + index * 360 / sides) * Math.PI / 180;
       centerPoints.push((50 + 49 * Math.cos(angle)).toFixed(2) + "," + (50 + 49 * Math.sin(angle)).toFixed(2));
-      innerPoints.push((50 + 43 * Math.cos(angle)).toFixed(2) + "," + (50 + 43 * Math.sin(angle)).toFixed(2));
     }
     const centerSvg = makeSvg("flower-center-svg", "0 0 100 100", "none");
     const centerPoly = document.createElementNS(SVG_NS, "polygon");
     centerPoly.setAttribute("points", centerPoints.join(" "));
     centerPoly.setAttribute("fill", item.bg);
-    centerPoly.setAttribute("stroke", "var(--outline, #7a7385)");
+    // With one petal per side it is one piece of paper: dashed creases, no cut line.
+    const onePiece = sides === count;
+    centerPoly.setAttribute("stroke", onePiece ? "#655d7099" : "var(--outline, #7a7385)");
+    if (onePiece) centerPoly.setAttribute("stroke-dasharray", "4 3");
     centerPoly.setAttribute("stroke-width", "1.25");
     centerPoly.setAttribute("stroke-linejoin", "round");
     centerPoly.setAttribute("vector-effect", "non-scaling-stroke");
-    const foldPoly = document.createElementNS(SVG_NS, "polygon");
-    foldPoly.setAttribute("class", "construction-guide flower-center-fold");
-    foldPoly.setAttribute("points", innerPoints.join(" "));
-    foldPoly.setAttribute("fill", "none");
-    foldPoly.setAttribute("stroke", "#655d70");
-    foldPoly.setAttribute("stroke-width", "1.2");
-    foldPoly.setAttribute("stroke-dasharray", "4 3");
-    foldPoly.setAttribute("vector-effect", "non-scaling-stroke");
-    centerSvg.append(centerPoly, foldPoly);
+    centerSvg.append(centerPoly);
 
     const glueZone = document.createElement("span");
     glueZone.className = "construction-guide guide-glue flower-center-glue";
