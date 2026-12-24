@@ -1,8 +1,8 @@
 // Builds the DOM for every element type (folds, cards, shapes, booklets, wheels).
-import { clamp, makeLabel } from "./util.js?v=modules-17";
-import { shadeColor, tintColor, polygonClipPath, makeShape, outlineShapes } from "./shapes.js?v=modules-17";
-import { catalogTypes, multiPartCounts, squareTypes, typeName } from "./data.js?v=modules-17";
-import { maxPartsFor, defaultPartLabel } from "./model.js?v=modules-17";
+import { clamp, makeLabel } from "./util.js?v=modules-18";
+import { shadeColor, tintColor, polygonClipPath, makeShape, outlineShapes } from "./shapes.js?v=modules-18";
+import { catalogTypes, multiPartCounts, squareTypes, typeName } from "./data.js?v=modules-18";
+import { maxPartsFor, defaultPartLabel } from "./model.js?v=modules-18";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
@@ -346,14 +346,12 @@ function renderFoldHeart(layout, item, labels) {
     parent = page;
   });
 
-  // Closed, the four layers form one heart; their edges peek out underneath.
+  // Closed, the four layers lie exactly on top of each other and look like one heart.
   const cover = document.createElement("div");
   cover.className = "heart-cover";
-  [2, 1, 0].forEach(function (layer) {
-    const svg = heartSvg(layer ? shadeColor(item.bg, 0.05 * layer) : item.bg, layer * 3, true);
-    if (!layer) svg.querySelector("path").dataset.tap = "toggle";
-    cover.append(svg);
-  });
+  const coverSvg = heartSvg(item.bg, 0, true);
+  coverSvg.querySelector("path").dataset.tap = "toggle";
+  cover.append(coverSvg);
   cover.append(heartText(item, HEART_SPOTS[0], item.text));
 
   layout.append(chain, cover, makeToggle(item, "Faltherz auf- oder zusammenfalten"));
