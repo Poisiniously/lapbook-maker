@@ -1,9 +1,9 @@
 // Properties panel: field markup, part editors and the bindings that write changes back.
-import { clamp } from "./util.js?v=modules-29";
-import { getPanelTexts, syncParts, bookletLeafCount, foldFlapTypes, fitPhotoFrame } from "./render.js?v=modules-29";
-import { multiPartCounts, minPartCounts, pointRanges, templates, templateInfo, squareTypes } from "./data.js?v=modules-29";
-import { defaultPartLabel } from "./model.js?v=modules-29";
-import { openCropDialog } from "./crop.js?v=modules-29";
+import { clamp } from "./util.js?v=modules-30";
+import { getPanelTexts, syncParts, bookletLeafCount, foldFlapTypes, fitPhotoFrame } from "./render.js?v=modules-30";
+import { multiPartCounts, minPartCounts, pointRanges, templates, templateInfo, squareTypes } from "./data.js?v=modules-30";
+import { defaultPartLabel } from "./model.js?v=modules-30";
+import { openCropDialog } from "./crop.js?v=modules-30";
 
 const app = {};
 const inspector = document.getElementById("inspector-content");
@@ -117,13 +117,13 @@ export function renderInspector() {
     flap: "Vorderseite (Klappe)", booklet: "Titel (Deckel)", banner: "Überschrift",
     foldstrip: "Titel", wheel: "Titel", flower: "Text in der Mitte",
     pocket: "Beschriftung der Tasche", fan1: "Titel",
-    foldcross: "Text in der Mitte", foldheart: "Titel (geschlossenes Herz)", envelope: "Titel (geschlossen)", stepbook: "Titel (Deckblatt)",
+    foldcross: "Text in der Mitte", foldheart: "Titel (geschlossenes Herz)", envelope: "Titel (geschlossen)", stepbook: "Titel (Deckblatt)", matchbook: "Titel (Deckel)",
     hexfold: "Text auf der Oberseite",
     flipflap: "Titel (Rücken)",
     photo: "Bildunterschrift (optional)"
   };
   const secondaryLabels = {
-    flap: "Text auf der Innenseite"
+    flap: "Text auf der Innenseite", matchbook: "Text auf der Innenseite"
   };
 
   let html = '<section class="inspector-group"><div class="group-heading"><h3>Inhalt</h3><span class="element-kind">' + app.typeName(item.type) + '</span>' + (templateInfo[item.type] ? '<button type="button" class="info-button" data-info-type="' + item.type + '" aria-label="Info und Bastelanleitung" title="Info und Bastelanleitung">ⓘ</button>' : '') + '</div>';

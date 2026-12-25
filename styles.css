@@ -1286,3 +1286,13 @@ kbd { padding: 2px 5px; border: 1px solid var(--border); border-radius: 4px; bac
   .topbar { grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 8px; }
   .topbar .project-name input { width: 100%; padding-left: 4px; padding-right: 4px; text-overflow: ellipsis; }
 }
+/* Matchbook */
+.match-inside, .match-face, .match-strip { border: 1px solid var(--outline, #7a7385); border-radius: 2px; cursor: pointer; pointer-events: auto; }
+.match-inside, .match-face { display: flex; align-items: center; justify-content: center; text-align: center; overflow: hidden; white-space: pre-wrap; overflow-wrap: anywhere; }
+.match-inside { position: absolute; inset: 0; padding: 8px 8px 22%; background: #fffaf0; font-size: .72em; line-height: 1.25; }
+.match-cover { position: absolute; z-index: 2; left: 0; top: 0; width: 100%; height: 90%; transform-origin: 50% 0; transform-style: preserve-3d; transform: perspective(900px) rotateX(0deg); transition: transform .55s ease, z-index 0s .4s; pointer-events: none; }
+.match-face { position: absolute; inset: 0; padding: 8px 8px 12%; backface-visibility: hidden; font-size: .82em; font-weight: 750; }
+.match-back { transform: rotateX(180deg); }
+.match-strip { position: absolute; z-index: 3; left: 0; bottom: 0; width: 100%; height: 20%; box-shadow: 0 -2px 4px #24193822; }
+.match-strip::before { content: ""; position: absolute; top: 45%; left: 40%; width: 20%; height: 3px; border-radius: 2px; background: #6d6875; }
+.is-open > .match-cover { z-index: 4; transform: perspective(900px) rotateX(180deg); transition: transform .55s ease; }

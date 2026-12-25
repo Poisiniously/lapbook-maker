@@ -1,8 +1,8 @@
 // Builds the DOM for every element type (folds, cards, shapes, booklets, wheels).
-import { clamp, makeLabel } from "./util.js?v=modules-29";
-import { shadeColor, tintColor, polygonClipPath, makeShape, outlineShapes } from "./shapes.js?v=modules-29";
-import { catalogTypes, multiPartCounts, squareTypes, typeName } from "./data.js?v=modules-29";
-import { maxPartsFor, defaultPartLabel } from "./model.js?v=modules-29";
+import { clamp, makeLabel } from "./util.js?v=modules-30";
+import { shadeColor, tintColor, polygonClipPath, makeShape, outlineShapes } from "./shapes.js?v=modules-30";
+import { catalogTypes, multiPartCounts, squareTypes, typeName } from "./data.js?v=modules-30";
+import { maxPartsFor, defaultPartLabel } from "./model.js?v=modules-30";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
@@ -433,6 +433,34 @@ function syncStepToggle(button, item) {
   button.setAttribute("aria-label", button.title);
 }
 
+// Matchbook: a cover hinged at the top, tucked under the folded-up bottom strip.
+function renderMatchbook(layout, item) {
+  const inside = document.createElement("div");
+  inside.className = "match-inside";
+  inside.dataset.tap = "toggle";
+  inside.textContent = item.secondary;
+
+  const cover = document.createElement("div");
+  cover.className = "match-cover";
+  const front = document.createElement("div");
+  front.className = "match-face";
+  front.textContent = item.text;
+  front.style.backgroundColor = item.bg;
+  const back = document.createElement("div");
+  back.className = "match-face match-back";
+  back.style.backgroundColor = shadeColor(item.bg, 0.08);
+  [front, back].forEach(function (face) { face.dataset.tap = "toggle"; });
+  cover.append(front, back);
+
+  const strip = document.createElement("div");
+  strip.className = "match-strip";
+  strip.dataset.tap = "toggle";
+  strip.style.backgroundColor = shadeColor(item.bg, 0.16);
+
+  [inside, front].forEach(function (part) { part.style.color = item.color; });
+  layout.append(inside, cover, strip, makeToggle(item, "Deckel auf- oder zuklappen"));
+}
+
 // Zigzag fold (Faltbuch): closed, the pages lie stacked at the start edge;
 // open, they unfold one after another along the creases (down or to the right).
 function renderFoldstrip(layout, item, labels, node) {
@@ -785,6 +813,8 @@ function renderCatalogElement(item, node) {
     renderFoldHeart(layout, item, labels);
   } else if (item.type === "stepbook") {
     renderStepbook(layout, item, labels);
+  } else if (item.type === "matchbook") {
+    renderMatchbook(layout, item);
   } else if (item.type === "foldstrip") {
     renderFoldstrip(layout, item, labels, node);
   } else if (item.type === "foldcross") {

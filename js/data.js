@@ -24,7 +24,8 @@ export const templates = {
   flipflap: { type: "flipflap", w: 225, h: 215, text: "Flip-Flap", secondary: "Klappe 1\nText 1|Klappe 2\nText 2|Klappe 3\nText 3|Klappe 4\nText 4|Klappe 5\nText 5", bg: "#e7dafa", color: "#63517e" },
   foldheart: { type: "foldheart", w: 260, h: 260, text: "Faltherz", secondary: "Herz 1|Herz 2|Herz 3|Herz 4", bg: "#f4d7e5", color: "#80516b" },
   envelope: { type: "envelope", w: 240, h: 240, text: "Umschlagbuch", secondary: "Oben|Rechts|Unten|Links|Mitte", bg: "#d9e7f7", color: "#3f5a7d" },
-  stepbook: { type: "stepbook", w: 200, h: 260, text: "Stufenbuch", secondary: "Thema 1\nText 1|Thema 2\nText 2|Thema 3\nText 3|Thema 4\nText 4", bg: "#d5e9df", color: "#2f5c48" }
+  stepbook: { type: "stepbook", w: 200, h: 260, text: "Stufenbuch", secondary: "Thema 1\nText 1|Thema 2\nText 2|Thema 3\nText 3|Thema 4\nText 4", bg: "#d5e9df", color: "#2f5c48" },
+  matchbook: { type: "matchbook", w: 170, h: 200, text: "Streichholzheft", secondary: "Dein Text im Inneren.", bg: "#f6d9c4", color: "#7a4526" }
 };
 
 // Vibrant spawn colors; text stays dark ink so it reads on every one of them.
@@ -43,7 +44,7 @@ export const squareTypes = new Set(["flower", "wheel", "foldheart", "envelope", 
 
 export const catalogTypes = new Set([
   "wheel", "flower", "pocket", "fan1", "foldstrip", "foldcross",
-  "hexfold", "flipflap", "foldheart", "envelope", "stepbook"
+  "hexfold", "flipflap", "foldheart", "envelope", "stepbook", "matchbook"
 ]);
 export const multiPartCounts = {
   foldstrip: 4, wheel: 4, flower: 5, pocket: 1,
@@ -54,6 +55,11 @@ export const minPartCounts = { flower: 3, wheel: 2, pocket: 1, fan1: 2, foldstri
 
 // Short craft guides shown in the info popup: what it is, how to build it, a tip.
 export const templateInfo = {
+  matchbook: {
+    what: "Ein Streichholzheft ist ein kleines Heft, dessen Deckel unter einen umgeklappten Streifen am unteren Rand gesteckt wird.",
+    steps: ["Einen länglichen Streifen ausschneiden.", "Unten ein kurzes Stück hochfalten und an den Seiten festheften.", "Den oberen Teil herunterklappen, unter den Streifen stecken und die Rückseite aufkleben."],
+    tip: "Vorne steht die Frage oder der Titel, innen die Antwort."
+  },
   stepbook: {
     what: "Ein Stufenbuch besteht aus Blättern, die oben zusammengeheftet und unterschiedlich lang sind. So bleibt von jedem die Überschrift sichtbar.",
     steps: ["Mehrere Streifen gleicher Breite und wachsender Länge ausschneiden.", "Oben bündig übereinanderlegen und zusammenheften.", "Unten die Überschriften schreiben und das längste Blatt aufkleben."],
@@ -139,7 +145,8 @@ export function typeName(type) {
     photo: "Bild",
     flower: "Blume", fan1: "Fächer",
     foldcross: "Faltkreuz", hexfold: "Falt-Sechseck",
-    flipflap: "Flip-Flap", foldheart: "Faltherz", envelope: "Umschlagbuch", stepbook: "Stufenbuch"
+    flipflap: "Flip-Flap", foldheart: "Faltherz", envelope: "Umschlagbuch", stepbook: "Stufenbuch",
+    matchbook: "Streichholzheft"
   };
   return names[type] || "Element";
 }

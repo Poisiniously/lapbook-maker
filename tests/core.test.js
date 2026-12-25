@@ -164,9 +164,9 @@ test("normalizeElement is idempotent across all template types", () => {
   }
 });
 
-test("all 22 templates have complete templateInfo, typeName, and valid squareTypes defaults", () => {
+test("all 23 templates have complete templateInfo, typeName, and valid squareTypes defaults", () => {
   const types = Object.keys(templates);
-  assert.equal(types.length, 22);
+  assert.equal(types.length, 23);
   for (const type of types) {
     assert.notEqual(typeName(type), "Element", `Expected explicit German typeName for ${type}`);
     const info = templateInfo[type];
