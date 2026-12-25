@@ -1,8 +1,8 @@
 // Builds the DOM for every element type (folds, cards, shapes, booklets, wheels).
-import { clamp, makeLabel } from "./util.js?v=modules-22";
-import { shadeColor, tintColor, polygonClipPath, makeShape, outlineShapes } from "./shapes.js?v=modules-22";
-import { catalogTypes, multiPartCounts, squareTypes, typeName } from "./data.js?v=modules-22";
-import { maxPartsFor, defaultPartLabel } from "./model.js?v=modules-22";
+import { clamp, makeLabel } from "./util.js?v=modules-23";
+import { shadeColor, tintColor, polygonClipPath, makeShape, outlineShapes } from "./shapes.js?v=modules-23";
+import { catalogTypes, multiPartCounts, squareTypes, typeName } from "./data.js?v=modules-23";
+import { maxPartsFor, defaultPartLabel } from "./model.js?v=modules-23";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
@@ -93,6 +93,16 @@ function makePinwheel(outlines, color) {
 
 // Photo print layout in stage units.
 export const PHOTO_PRINT = { border: 10, strip: 24 };
+
+// Resize the print so the frame has the picture's proportions and nothing gets cut off.
+export function fitPhotoFrame(item, ratio) {
+  const { border, strip } = PHOTO_PRINT;
+  const extra = 2 * border + strip;
+  const height = (item.w - 2 * border) / ratio + extra;
+  item.h = Math.round(clamp(height, 60, 500));
+  // Very tall or very wide pictures hit the height limit, so the width follows.
+  if (item.h !== Math.round(height)) item.w = Math.round(clamp((item.h - extra) * ratio + 2 * border, 45, 600));
+}
 
 export const foldFlapTypes = new Set(["flower", "foldcross", "flipflap", "envelope"]);
 
@@ -897,7 +907,7 @@ export function renderElement(item, index, selected) {
       img.src = item.image;
       img.alt = item.text || "Hochgeladenes Bild";
       img.draggable = false;
-      img.style.objectFit = item.imageFit === "contain" ? "contain" : "cover";
+      img.style.objectFit = "contain";
       frame.append(img);
     } else {
       const placeholder = document.createElement("div");

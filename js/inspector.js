@@ -1,8 +1,9 @@
 // Properties panel: field markup, part editors and the bindings that write changes back.
-import { clamp } from "./util.js?v=modules-22";
-import { getPanelTexts, syncParts, bookletLeafCount, foldFlapTypes } from "./render.js?v=modules-22";
-import { multiPartCounts, minPartCounts, pointRanges, templates, templateInfo, squareTypes } from "./data.js?v=modules-22";
-import { defaultPartLabel } from "./model.js?v=modules-22";
+import { clamp } from "./util.js?v=modules-23";
+import { getPanelTexts, syncParts, bookletLeafCount, foldFlapTypes, fitPhotoFrame, PHOTO_PRINT } from "./render.js?v=modules-23";
+import { multiPartCounts, minPartCounts, pointRanges, templates, templateInfo, squareTypes } from "./data.js?v=modules-23";
+import { defaultPartLabel } from "./model.js?v=modules-23";
+import { openCropDialog } from "./crop.js?v=modules-23";
 
 const app = {};
 const inspector = document.getElementById("inspector-content");
@@ -128,10 +129,7 @@ export function renderInspector() {
 
   if (item.type === "photo") {
     html += '<button type="button" class="button cover-upload-btn" id="photo-pick-image">' + (item.image ? 'Bild ersetzen …' : 'Bild hochladen …') + '</button>';
-    html += '<div class="cover-tool-row" role="group" aria-label="Bildanpassung">';
-    html += '<button type="button" class="button cover-tool-btn' + (item.imageFit !== "contain" ? ' is-active' : '') + '" data-photo-fit="cover" aria-pressed="' + String(item.imageFit !== "contain") + '">Ausfüllen</button>';
-    html += '<button type="button" class="button cover-tool-btn' + (item.imageFit === "contain" ? ' is-active' : '') + '" data-photo-fit="contain" aria-pressed="' + String(item.imageFit === "contain") + '">Einpassen</button>';
-    html += '</div>';
+    html += '<button type="button" class="button cover-upload-btn" id="photo-crop-image"' + (!item.image ? ' disabled' : '') + '>Zuschneiden</button>';
     html += '<button type="button" class="button button-danger cover-clear-btn" id="photo-remove-image"' + (!item.image ? ' disabled' : '') + '>Bild entfernen</button>';
   }
 
@@ -165,7 +163,7 @@ export function renderInspector() {
   }
   html += '</section>';
   html += '<section class="inspector-group"><div class="group-heading"><h3>Größe & Position</h3></div>';
-  if (["banner", "note", "roundrect", "flap", "pocket", "photo"].includes(item.type)) {
+  if (["banner", "note", "roundrect", "flap", "pocket"].includes(item.type)) {
     html += '<div class="inline-fields">' + fieldMarkup("Breite", "element-width", item.w, { kind: "range", min: 45, max: 600, step: 5 }) + fieldMarkup("Höhe", "element-height", item.h, { kind: "range", min: 40, max: 500, step: 5 }) + '</div>';
   } else {
     const spec = sizeSpecFor(item);
@@ -226,8 +224,22 @@ inspector.addEventListener("click", function (event) {
   app.persist(true);
 });
 
+// A photo's size is its width; the height follows the picture.
+function photoRatio(item) {
+  const img = document.querySelector('.element[data-id="' + item.id + '"] .photo-img');
+  if (img && img.naturalWidth) return img.naturalWidth / img.naturalHeight;
+  const { border, strip } = PHOTO_PRINT;
+  return (item.w - 2 * border) / Math.max(1, item.h - 2 * border - strip);
+}
+
 function sizeSpecFor(item) {
   const base = templates[item.type];
+  if (item.type === "photo") {
+    const { border, strip } = PHOTO_PRINT;
+    const widest = Math.min(600, (500 - 2 * border - strip) * photoRatio(item) + 2 * border);
+    const maxPct = Math.max(30, Math.floor(widest / base.w * 20) * 5);
+    return { baseW: base.w, minPct: 30, maxPct: maxPct, currentPct: clamp(Math.round(item.w / base.w * 100), 30, maxPct) };
+  }
   const horizontalStrip = item.type === "foldstrip" && item.dir === "horizontal";
   const baseW = horizontalStrip ? base.h : base.w;
   const baseH = horizontalStrip ? base.w : base.h;
@@ -254,7 +266,16 @@ function updateItem(property, value, forceStep) {
     const numericValue = Number(value);
     if (!Number.isFinite(numericValue)) return;
     let displayValue = null;
-    if (property === "size") {
+    if (property === "size" && item.type === "photo") {
+      const spec = sizeSpecFor(item);
+      const pct = clamp(numericValue, spec.minPct, spec.maxPct);
+      const ratio = photoRatio(item);
+      item.w = Math.round(spec.baseW * pct / 100);
+      fitPhotoFrame(item, ratio);
+      item.x = clamp(item.x, -item.w + 1, 999);
+      item.y = clamp(item.y, -item.h + 1, 699);
+      displayValue = Math.round(pct) + "%";
+    } else if (property === "size") {
       const spec = sizeSpecFor(item);
       const pct = clamp(numericValue, spec.minPct, spec.maxPct);
       const nextW = clamp(Math.round(spec.baseW * pct / 100), 45, spec.maxW);
@@ -303,16 +324,19 @@ function bindInspector(item) {
       if (input) input.click();
     });
   }
-  inspector.querySelectorAll("[data-photo-fit]").forEach(function (button) {
-    button.addEventListener("click", function () {
-      const nextFit = button.dataset.photoFit === "contain" ? "contain" : "cover";
-      if (item.imageFit === nextFit) return;
-      item.imageFit = nextFit;
-      app.renderElementById(item.id);
-      renderInspector();
-      app.persist(true);
+  const photoCropBtn = document.getElementById("photo-crop-image");
+  if (photoCropBtn) {
+    photoCropBtn.addEventListener("click", function () {
+      if (!item.image) return;
+      openCropDialog(item.image, function (dataUrl, ratio) {
+        item.image = dataUrl;
+        fitPhotoFrame(item, ratio);
+        app.renderElementById(item.id);
+        renderInspector();
+        app.persist(true);
+      });
     });
-  });
+  }
   const photoRemoveBtn = document.getElementById("photo-remove-image");
   if (photoRemoveBtn) {
     photoRemoveBtn.addEventListener("click", function () {
