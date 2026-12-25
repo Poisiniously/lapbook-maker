@@ -1,10 +1,10 @@
 // Saving and loading the project in localStorage, plus the warning when another tab changed it.
-import { templates } from "./data.js?v=modules-28";
-import { defaults, cloneData, migrateType, normalizeElement, normalizeCover, uid } from "./model.js?v=modules-28";
-import { projectSnapshot, trackHistory, updateHistoryButtons } from "./history.js?v=modules-28";
-import { showToast } from "./ui.js?v=modules-28";
-import { isQuotaExceededError, storageErrorLabel } from "./util.js?v=modules-28";
-import { isCollabActive, notifyCollabProjectChanged } from "./collab.js?v=modules-28";
+import { templates } from "./data.js?v=modules-29";
+import { defaults, cloneData, migrateType, normalizeElement, normalizeCover, uid } from "./model.js?v=modules-29";
+import { projectSnapshot, trackHistory, updateHistoryButtons } from "./history.js?v=modules-29";
+import { showToast } from "./ui.js?v=modules-29";
+import { isQuotaExceededError, storageErrorLabel } from "./util.js?v=modules-29";
+import { isCollabActive, notifyCollabProjectChanged } from "./collab.js?v=modules-29";
 
 const STORAGE_KEY = "lapbook-maker-project-v1";
 const saveState = document.getElementById("save-state");
@@ -84,7 +84,7 @@ export function persist(forceStep) {
     localStorage.setItem(STORAGE_KEY, snapshot);
     lastStored = snapshot;
     saveState.classList.remove("is-warning");
-    saveState.innerHTML = '<span class="save-dot"></span> Lokal gespeichert';
+    saveState.innerHTML = ""; // only problems are shown
   } catch (error) {
     saveState.classList.add("is-warning");
     const label = storageErrorLabel(error);
