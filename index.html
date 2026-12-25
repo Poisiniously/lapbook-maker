@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#f7f4ff">
   <meta name="description" content="Gestalte digitale Lapbooks mit Klappen, Faltbüchern, Taschen, Drehscheiben und vielen Papierformen.">
   <title>Lapbook Maker</title>
-  <link rel="stylesheet" href="styles.css?v=folds-62">
+  <link rel="stylesheet" href="styles.css?v=folds-63">
   <script>
     // Disable pinch and double-tap zoom; the editor handles its own gestures.
     (function () {
@@ -49,6 +49,7 @@
       <input id="project-title" type="text" value="Mein Lapbook" maxlength="60" spellcheck="false">
       <span class="save-state" id="save-state"></span>
     </div>
+    <button class="button button-icon-only" id="theme-toggle" type="button" title="Farbschema umschalten" aria-label="Farbschema umschalten" aria-pressed="false">☾</button>
     <div class="top-actions">
       <div class="collab-avatars" id="collab-avatars" aria-label="Aktive Teilnehmende" hidden></div>
       <button class="button button-icon-only collab-btn" id="collab-button" type="button" title="Zusammen an einem Lapbook arbeiten" aria-label="Zusammen arbeiten" aria-haspopup="dialog" aria-expanded="false">
@@ -64,7 +65,6 @@
       <button class="button button-icon-only button-danger" id="new-project" type="button" title="Lapbook zurücksetzen" aria-label="Lapbook zurücksetzen"><svg width="17" height="17" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4h11M6 4V2.5h4V4M4 4l.7 9.5h6.6L12 4M6.6 6.5v4.5M9.4 6.5v4.5"/></svg></button>
       <button class="button button-icon-only" id="import-project" type="button" title="Lapbook importieren" aria-label="Lapbook importieren"><svg width="17" height="17" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v8M4.8 6.8 8 10l3.2-3.2"/><path d="M2.5 10.5v2.5h11v-2.5"/></svg></button>
       <button class="button button-icon-only" id="export-project" type="button" title="Lapbook als Datei exportieren" aria-label="Lapbook als Datei exportieren"><svg width="17" height="17" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 10V2M4.8 5.2 8 2l3.2 3.2"/><path d="M2.5 10.5v2.5h11v-2.5"/></svg></button>
-      <button class="button button-icon-only" id="theme-toggle" type="button" title="Farbschema umschalten" aria-label="Farbschema umschalten" aria-pressed="false">☾</button>
       <input id="import-file" type="file" accept="application/json,.json" hidden>
     </div>
   </header>
