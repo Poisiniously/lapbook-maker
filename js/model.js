@@ -1,7 +1,7 @@
 // Project data model: defaults, element normalization, type migration and ids.
-import { pointRanges, templates, FOLDSTRIP_MAX, multiPartCounts, minPartCounts, squareTypes } from "./data.js?v=modules-30";
-import { clamp } from "./util.js?v=modules-30";
-import { bookletLeafCount, foldFlapTypes } from "./render.js?v=modules-30";
+import { pointRanges, templates, FOLDSTRIP_MAX, multiPartCounts, minPartCounts, squareTypes } from "./data.js?v=modules-31";
+import { clamp } from "./util.js?v=modules-31";
+import { bookletLeafCount, foldFlapTypes } from "./render.js?v=modules-31";
 
 export const MAX_PARTS = 12;
 
@@ -76,6 +76,7 @@ export function maxPartsFor(type) {
   if (type === "foldheart") return 4;
   if (type === "envelope") return 5;
   if (type === "stepbook") return 7;
+  if (type === "pullstrip") return 5;
   return MAX_PARTS;
 }
 
@@ -91,6 +92,7 @@ export function defaultPartLabel(type, index) {
   if (type === "foldcross") return "Klappe " + n;
   if (type === "foldheart") return "Herz " + n;
   if (type === "stepbook") return "Thema " + n + "\nText " + n;
+  if (type === "pullstrip") return "Fakt " + n;
   if (type === "envelope") return index === 4 ? "Mitte" : "Klappe " + n;
   return "Teil " + n;
 }
@@ -127,9 +129,9 @@ export function normalizeElement(source, regenerateId) {
   }
   const spine = item.spine === "top" ? "top" : "left";
   const leafTotal = item.type === "booklet" && parts ? bookletLeafCount(parts.length) : 0;
-  // For a step book, "page" is the number of sheets flipped up (the cover counts).
-  const pageTotal = item.type === "stepbook" && parts ? parts.length : leafTotal;
-  const isPaged = item.type === "booklet" || item.type === "stepbook";
+  // Step book: "page" counts flipped sheets (cover first). Pull strip: facts pulled out.
+  const pageTotal = (item.type === "stepbook" || item.type === "pullstrip") && parts ? parts.length : leafTotal;
+  const isPaged = ["booklet", "stepbook", "pullstrip"].includes(item.type);
   const page = isPaged ? clamp(Math.round(Number(item.page)) || (item.open ? 1 : 0), 0, pageTotal) : 0;
 
   let centerSides;

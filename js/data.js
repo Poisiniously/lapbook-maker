@@ -25,7 +25,8 @@ export const templates = {
   foldheart: { type: "foldheart", w: 260, h: 260, text: "Faltherz", secondary: "Herz 1|Herz 2|Herz 3|Herz 4", bg: "#f4d7e5", color: "#80516b" },
   envelope: { type: "envelope", w: 240, h: 240, text: "Umschlagbuch", secondary: "Oben|Rechts|Unten|Links|Mitte", bg: "#d9e7f7", color: "#3f5a7d" },
   stepbook: { type: "stepbook", w: 200, h: 260, text: "Stufenbuch", secondary: "Thema 1\nText 1|Thema 2\nText 2|Thema 3\nText 3|Thema 4\nText 4", bg: "#d5e9df", color: "#2f5c48" },
-  matchbook: { type: "matchbook", w: 170, h: 200, text: "Streichholzheft", secondary: "Dein Text im Inneren.", bg: "#f6d9c4", color: "#7a4526" }
+  matchbook: { type: "matchbook", w: 170, h: 200, text: "Streichholzheft", secondary: "Dein Text im Inneren.", bg: "#f6d9c4", color: "#7a4526" },
+  pullstrip: { type: "pullstrip", w: 170, h: 240, text: "Ziehstreifen", secondary: "Fakt 1|Fakt 2|Fakt 3|Fakt 4", bg: "#d9e7f7", color: "#3f5a7d" }
 };
 
 // Vibrant spawn colors; text stays dark ink so it reads on every one of them.
@@ -44,14 +45,14 @@ export const squareTypes = new Set(["flower", "wheel", "foldheart", "envelope", 
 
 export const catalogTypes = new Set([
   "wheel", "flower", "pocket", "fan1", "foldstrip", "foldcross",
-  "hexfold", "flipflap", "foldheart", "envelope", "stepbook", "matchbook"
+  "hexfold", "flipflap", "foldheart", "envelope", "stepbook", "matchbook", "pullstrip"
 ]);
 export const multiPartCounts = {
   foldstrip: 4, wheel: 4, flower: 5, pocket: 1,
   fan1: 4, foldcross: 4,
-  hexfold: 2, flipflap: 5, foldheart: 4, envelope: 5, stepbook: 4, booklet: 4
+  hexfold: 2, flipflap: 5, foldheart: 4, envelope: 5, stepbook: 4, pullstrip: 4, booklet: 4
 };
-export const minPartCounts = { flower: 3, wheel: 2, pocket: 1, fan1: 2, foldstrip: 2, foldcross: 2, hexfold: 2, flipflap: 2, foldheart: 4, envelope: 5, stepbook: 3, booklet: 2 };
+export const minPartCounts = { flower: 3, wheel: 2, pocket: 1, fan1: 2, foldstrip: 2, foldcross: 2, hexfold: 2, flipflap: 2, foldheart: 4, envelope: 5, stepbook: 3, pullstrip: 2, booklet: 2 };
 
 // Short craft guides shown in the info popup: what it is, how to build it, a tip.
 export const templateInfo = {
@@ -59,6 +60,11 @@ export const templateInfo = {
     what: "Ein Streichholzheft ist ein kleines Heft, dessen Deckel unter einen umgeklappten Streifen am unteren Rand gesteckt wird.",
     steps: ["Einen länglichen Streifen ausschneiden.", "Unten ein kurzes Stück hochfalten und an den Seiten festheften.", "Den oberen Teil herunterklappen, unter den Streifen stecken und die Rückseite aufkleben."],
     tip: "Vorne steht die Frage oder der Titel, innen die Antwort."
+  },
+  pullstrip: {
+    what: "Ein Ziehstreifen steckt in einer Hülle. Beim Herausziehen erscheint ein Fakt nach dem anderen.",
+    steps: ["Eine Hülle falten und an den Seiten zukleben, oben offen lassen.", "Einen schmaleren Streifen zuschneiden und untereinander beschriften.", "Den Streifen hineinstecken und die Rückseite der Hülle aufkleben."],
+    tip: "Ordne die Fakten so, dass sie beim Ziehen eine Reihenfolge ergeben, z. B. einen Ablauf."
   },
   stepbook: {
     what: "Ein Stufenbuch besteht aus Blättern, die oben zusammengeheftet und unterschiedlich lang sind. So bleibt von jedem die Überschrift sichtbar.",
@@ -146,7 +152,8 @@ export function typeName(type) {
     flower: "Blume", fan1: "Fächer",
     foldcross: "Faltkreuz", hexfold: "Falt-Sechseck",
     flipflap: "Flip-Flap", foldheart: "Faltherz", envelope: "Umschlagbuch", stepbook: "Stufenbuch",
-    matchbook: "Streichholzheft"
+    matchbook: "Streichholzheft",
+    pullstrip: "Ziehstreifen"
   };
   return names[type] || "Element";
 }

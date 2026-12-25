@@ -1,9 +1,9 @@
 // Properties panel: field markup, part editors and the bindings that write changes back.
-import { clamp } from "./util.js?v=modules-30";
-import { getPanelTexts, syncParts, bookletLeafCount, foldFlapTypes, fitPhotoFrame } from "./render.js?v=modules-30";
-import { multiPartCounts, minPartCounts, pointRanges, templates, templateInfo, squareTypes } from "./data.js?v=modules-30";
-import { defaultPartLabel } from "./model.js?v=modules-30";
-import { openCropDialog } from "./crop.js?v=modules-30";
+import { clamp } from "./util.js?v=modules-31";
+import { getPanelTexts, syncParts, bookletLeafCount, foldFlapTypes, fitPhotoFrame } from "./render.js?v=modules-31";
+import { multiPartCounts, minPartCounts, pointRanges, templates, templateInfo, squareTypes } from "./data.js?v=modules-31";
+import { defaultPartLabel } from "./model.js?v=modules-31";
+import { openCropDialog } from "./crop.js?v=modules-31";
 
 const app = {};
 const inspector = document.getElementById("inspector-content");
@@ -19,7 +19,7 @@ function renderPartFields(item) {
   const partNames = {
     foldstrip: "Seite", wheel: "Segment", flower: "Blütenblatt",
     pocket: "Karte", fan1: "Fächerblatt",
-    foldcross: "Klappe", foldheart: "Herz", envelope: "Klappe", stepbook: "Stufe",
+    foldcross: "Klappe", foldheart: "Herz", envelope: "Klappe", stepbook: "Stufe", pullstrip: "Fakt",
     flipflap: "Klappe", booklet: "Seite"
   };
   const partName = partNames[item.type] || "Teil";
@@ -117,7 +117,7 @@ export function renderInspector() {
     flap: "Vorderseite (Klappe)", booklet: "Titel (Deckel)", banner: "Überschrift",
     foldstrip: "Titel", wheel: "Titel", flower: "Text in der Mitte",
     pocket: "Beschriftung der Tasche", fan1: "Titel",
-    foldcross: "Text in der Mitte", foldheart: "Titel (geschlossenes Herz)", envelope: "Titel (geschlossen)", stepbook: "Titel (Deckblatt)", matchbook: "Titel (Deckel)",
+    foldcross: "Text in der Mitte", foldheart: "Titel (geschlossenes Herz)", envelope: "Titel (geschlossen)", stepbook: "Titel (Deckblatt)", matchbook: "Titel (Deckel)", pullstrip: "Titel (Hülle)",
     hexfold: "Text auf der Oberseite",
     flipflap: "Titel (Rücken)",
     photo: "Bildunterschrift (optional)"
@@ -207,7 +207,7 @@ inspector.addEventListener("click", function (event) {
     if (foldFlapTypes.has(item.type)) {
       item.open = (item.openPanels || []).length >= item.parts.length;
     }
-    if (item.type === "booklet" || item.type === "stepbook") {
+    if (["booklet", "stepbook", "pullstrip"].includes(item.type)) {
       const maxPage = item.type === "booklet" ? bookletLeafCount(item.parts.length) : item.parts.length;
       item.page = clamp(item.page || 0, 0, maxPage);
       item.open = item.page > 0;

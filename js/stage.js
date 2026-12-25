@@ -1,12 +1,12 @@
 // Stage: element rendering on the paper, selection, dragging, zoom and the card popup.
 import { state } from "./state.js";
-import { clamp } from "./util.js?v=modules-30";
-import { isOutsideStage } from "./model.js?v=modules-30";
-import { tintColor } from "./shapes.js?v=modules-30";
-import { renderElement, getPanelTexts, syncToggleButton, syncBookletToggle, foldFlapTypes, bookletLeafCount, bladeAngles, pocketCards, fitPhotoFrame, syncStepbook } from "./render.js?v=modules-30";
-import { compressImageFile } from "./cover.js?v=modules-30";
-import { showToast } from "./ui.js?v=modules-30";
-import { renderRemoteSelections } from "./collab.js?v=modules-30";
+import { clamp } from "./util.js?v=modules-31";
+import { isOutsideStage } from "./model.js?v=modules-31";
+import { tintColor } from "./shapes.js?v=modules-31";
+import { renderElement, getPanelTexts, syncToggleButton, syncBookletToggle, foldFlapTypes, bookletLeafCount, bladeAngles, pocketCards, fitPhotoFrame, syncStepbook, syncPullstrip } from "./render.js?v=modules-31";
+import { compressImageFile } from "./cover.js?v=modules-31";
+import { showToast } from "./ui.js?v=modules-31";
+import { renderRemoteSelections } from "./collab.js?v=modules-31";
 
 let suppressNextClick = false;
 let suppressClickTimer = null;
@@ -191,7 +191,9 @@ stage.addEventListener("pointerdown", function (event) {
   const rect = stage.getBoundingClientRect();
   const turn = item.type === "wheel" ? startWheelTurn(item, event) : null;
   const blade = item.type === "fan1" && item.open ? startBladeTurn(item, event) : null;
+  const pull = item.type === "pullstrip" ? startStripPull(item, event) : null;
   state.drag = {
+    pull: pull,
     blade: blade,
     turn: turn,
     id: item.id,
@@ -217,6 +219,10 @@ stage.addEventListener("pointermove", function (event) {
   if (!item) return;
   if (!state.drag.moved && Math.abs(event.clientX - state.drag.startX) + Math.abs(event.clientY - state.drag.startY) < 5) return;
   state.drag.moved = true;
+  if (state.drag.pull) {
+    moveStrip(state.drag.pull, event);
+    return;
+  }
   if (state.drag.blade) {
     moveBlade(state.drag.blade, event);
     return;
@@ -313,6 +319,48 @@ function moveBlade(blade, event) {
   blade.node.style.setProperty("--fan-angle", angle + "deg");
 }
 
+// Dragging the strip pulls it along the sleeve; dragging the sleeve moves the element.
+function startStripPull(item, event) {
+  const strip = event.target.closest(".pull-strip");
+  if (!strip) return null;
+  const count = strip.querySelectorAll(".pull-row").length;
+  const angle = item.rotation * Math.PI / 180;
+  const scale = stage.getBoundingClientRect().width / stage.offsetWidth;
+  return {
+    strip: strip,
+    count: count,
+    row: strip.offsetHeight * scale * 0.88 / count,
+    // "Up" in the element's own (rotated) coordinates.
+    upX: Math.sin(angle),
+    upY: -Math.cos(angle),
+    x: event.clientX,
+    y: event.clientY,
+    from: item.page || 0,
+    value: item.page || 0
+  };
+}
+
+function moveStrip(pull, event) {
+  const distance = (event.clientX - pull.x) * pull.upX + (event.clientY - pull.y) * pull.upY;
+  pull.value = clamp(pull.from + distance / pull.row, 0, pull.count);
+  pull.strip.style.transition = "none";
+  pull.strip.style.transform = "translateY(" + -(pull.value * 88 / pull.count) + "%)";
+}
+
+// Lets go on the nearest whole fact.
+function snapStrip(id, pull) {
+  const item = state.project.elements.find(function (entry) { return entry.id === id; });
+  if (!item) return;
+  item.page = Math.round(pull.value);
+  item.open = item.page > 0;
+  pull.strip.style.transition = "";
+  const node = pull.strip.closest(".element");
+  node.classList.toggle("is-open", item.open);
+  syncPullstrip(pull.strip.parentElement, item);
+  syncToggleButton(node, item);
+  app.persist();
+}
+
 // First tap pulls the front card out, the next one puts it at the back of the stack.
 function pullPocketCard(item, node) {
   const card = node && node.querySelector(".pocket-card");
@@ -380,6 +428,10 @@ function finishDrag(event) {
       toggleItem(item, finished.tapDirection);
       return;
     }
+    return;
+  }
+  if (finished.moved && finished.pull) {
+    snapStrip(finished.id, finished.pull);
     return;
   }
   if (finished.moved && finished.blade) {
@@ -479,6 +531,21 @@ function toggleItem(item, direction) {
   }
   if (item.type === "stepbook") {
     flipStepbook(item, node, direction);
+    return;
+  }
+  if (item.type === "pullstrip") {
+    const count = getPanelTexts(item, 4).length;
+    item.page = (item.page || 0) >= count ? 0 : (item.page || 0) + 1;
+    item.open = item.page > 0;
+    const layout = node && node.querySelector(".catalog-layout");
+    if (!layout) {
+      renderStage();
+    } else {
+      node.classList.toggle("is-open", item.open);
+      syncPullstrip(layout, item);
+      syncToggleButton(node, item);
+    }
+    app.persist();
     return;
   }
   if (item.type === "booklet") {

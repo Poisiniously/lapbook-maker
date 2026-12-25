@@ -1,8 +1,8 @@
 // Builds the DOM for every element type (folds, cards, shapes, booklets, wheels).
-import { clamp, makeLabel } from "./util.js?v=modules-30";
-import { shadeColor, tintColor, polygonClipPath, makeShape, outlineShapes } from "./shapes.js?v=modules-30";
-import { catalogTypes, multiPartCounts, squareTypes, typeName } from "./data.js?v=modules-30";
-import { maxPartsFor, defaultPartLabel } from "./model.js?v=modules-30";
+import { clamp, makeLabel } from "./util.js?v=modules-31";
+import { shadeColor, tintColor, polygonClipPath, makeShape, outlineShapes } from "./shapes.js?v=modules-31";
+import { catalogTypes, multiPartCounts, squareTypes, typeName } from "./data.js?v=modules-31";
+import { maxPartsFor, defaultPartLabel } from "./model.js?v=modules-31";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
@@ -113,7 +113,7 @@ function makeSvg(className, viewBox, preserveAspectRatio) {
 export function syncToggleButton(node, item) {
   const button = node && node.querySelector(".fold-toggle");
   if (!button) return;
-  if (item.type === "stepbook") {
+  if (item.type === "stepbook" || item.type === "pullstrip") {
     syncStepToggle(button, item);
     return;
   }
@@ -429,7 +429,8 @@ function renderStepbook(layout, item, labels) {
 function syncStepToggle(button, item) {
   const done = (item.page || 0) >= getPanelTexts(item, 4).length;
   button.textContent = done ? "↶" : "↗";
-  button.title = done ? "Zuklappen" : "Umblättern";
+  const pull = item.type === "pullstrip";
+  button.title = done ? (pull ? "Zurückschieben" : "Zuklappen") : (pull ? "Weiter ziehen" : "Umblättern");
   button.setAttribute("aria-label", button.title);
 }
 
@@ -459,6 +460,41 @@ function renderMatchbook(layout, item) {
 
   [inside, front].forEach(function (part) { part.style.color = item.color; });
   layout.append(inside, cover, strip, makeToggle(item, "Deckel auf- oder zuklappen"));
+}
+
+// Pull strip: facts slide out of the sleeve one row at a time; "item.page" rows are out.
+export function syncPullstrip(layout, item) {
+  const strip = layout.querySelector(".pull-strip");
+  const count = strip.querySelectorAll(".pull-row").length;
+  strip.style.transform = "translateY(" + -((item.page || 0) * 88 / count) + "%)";
+}
+
+function renderPullstrip(layout, item, labels) {
+  const strip = document.createElement("div");
+  strip.className = "pull-strip";
+  strip.dataset.tap = "toggle";
+  strip.style.color = item.color;
+  const tab = document.createElement("div");
+  tab.className = "pull-tab";
+  tab.textContent = "▲";
+  tab.style.backgroundColor = shadeColor(item.bg, 0.14);
+  strip.append(tab);
+  labels.forEach(function (label) {
+    const row = document.createElement("div");
+    row.className = "pull-row";
+    row.textContent = label;
+    strip.append(row);
+  });
+  const sleeve = document.createElement("div");
+  sleeve.className = "pull-sleeve";
+  sleeve.dataset.tap = "toggle";
+  sleeve.textContent = item.text;
+  sleeve.style.color = item.color;
+  sleeve.style.backgroundColor = item.bg;
+  const toggle = makeToggle(item, "Streifen ziehen");
+  syncStepToggle(toggle, item);
+  layout.append(strip, sleeve, toggle);
+  syncPullstrip(layout, item);
 }
 
 // Zigzag fold (Faltbuch): closed, the pages lie stacked at the start edge;
@@ -813,6 +849,8 @@ function renderCatalogElement(item, node) {
     renderFoldHeart(layout, item, labels);
   } else if (item.type === "stepbook") {
     renderStepbook(layout, item, labels);
+  } else if (item.type === "pullstrip") {
+    renderPullstrip(layout, item, labels);
   } else if (item.type === "matchbook") {
     renderMatchbook(layout, item);
   } else if (item.type === "foldstrip") {
