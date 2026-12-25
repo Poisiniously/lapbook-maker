@@ -1,12 +1,12 @@
 // Stage: element rendering on the paper, selection, dragging, zoom and the card popup.
 import { state } from "./state.js";
-import { clamp } from "./util.js?v=modules-23";
-import { isOutsideStage } from "./model.js?v=modules-23";
-import { tintColor } from "./shapes.js?v=modules-23";
-import { renderElement, getPanelTexts, syncToggleButton, syncBookletToggle, foldFlapTypes, bookletLeafCount, bladeAngles, pocketCards, fitPhotoFrame } from "./render.js?v=modules-23";
-import { compressImageFile } from "./cover.js?v=modules-23";
-import { showToast } from "./ui.js?v=modules-23";
-import { renderRemoteSelections } from "./collab.js?v=modules-23";
+import { clamp } from "./util.js?v=modules-24";
+import { isOutsideStage } from "./model.js?v=modules-24";
+import { tintColor } from "./shapes.js?v=modules-24";
+import { renderElement, getPanelTexts, syncToggleButton, syncBookletToggle, foldFlapTypes, bookletLeafCount, bladeAngles, pocketCards, fitPhotoFrame, syncStepbook } from "./render.js?v=modules-24";
+import { compressImageFile } from "./cover.js?v=modules-24";
+import { showToast } from "./ui.js?v=modules-24";
+import { renderRemoteSelections } from "./collab.js?v=modules-24";
 
 let suppressNextClick = false;
 let suppressClickTimer = null;
@@ -433,6 +433,26 @@ function turnBooklet(item, node, direction) {
 }
 
 // Opens or closes an element in place, so the CSS transition can play.
+// Tapping a heading flips the sheets above it; tapping a flipped sheet brings it back down.
+function flipStepbook(item, node, direction) {
+  const current = item.page || 0;
+  const match = /^(step|back)-(\d+)$/.exec(direction || "");
+  let next = current ? 0 : 1;
+  if (match) next = match[1] === "back" ? Number(match[2]) : (current === Number(match[2]) ? 0 : Number(match[2]));
+  item.page = next;
+  item.open = next > 0;
+  const layout = node && node.querySelector(".catalog-layout");
+  if (!layout) {
+    renderStage();
+  } else {
+    node.classList.toggle("is-open", item.open);
+    layout.classList.toggle("is-open", item.open);
+    syncStepbook(layout, item);
+    syncToggleButton(node, item);
+  }
+  app.persist();
+}
+
 function toggleItem(item, direction) {
   if (item.type === "pocket") {
     // The corner button and the keyboard open the large view.
@@ -455,6 +475,10 @@ function toggleItem(item, direction) {
       renderStage();
     }
     app.persist();
+    return;
+  }
+  if (item.type === "stepbook") {
+    flipStepbook(item, node, direction);
     return;
   }
   if (item.type === "booklet") {

@@ -1244,3 +1244,13 @@ kbd { padding: 2px 5px; border: 1px solid var(--border); border-radius: 4px; bac
 .crop-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 14px; }
 #photo-remove-image { margin-bottom: 12px; }
 #photo-crop-image { margin-bottom: 8px; }
+
+/* Step book: sheets hinge at the stapled top edge. */
+.step-sheet { position: absolute; left: 0; top: 0; width: 100%; transform-origin: 50% 0; transform-style: preserve-3d; transform: perspective(900px) rotateX(0deg); transition: transform .5s ease, z-index 0s .25s; pointer-events: none; }
+.step-sheet.is-flipped { transform: perspective(900px) rotateX(180deg); }
+.step-face { position: absolute; inset: 0; border: 1px solid var(--outline, #7a7385); border-radius: 2px; backface-visibility: hidden; pointer-events: auto; cursor: pointer; overflow: hidden; }
+.step-back { transform: rotateX(180deg); }
+.step-cover { display: flex; align-items: center; justify-content: center; padding: 14px 6px 4px; text-align: center; font-size: .78em; font-weight: 750; overflow-wrap: anywhere; white-space: pre-wrap; }
+.step-tab { position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: center; justify-content: center; padding: 0 4px; font-size: .68em; font-weight: 700; white-space: nowrap; overflow: hidden; }
+.step-body { position: absolute; left: 6px; right: 6px; top: 14px; display: flex; align-items: center; justify-content: center; text-align: center; font-size: .72em; line-height: 1.25; overflow: hidden; overflow-wrap: anywhere; white-space: pre-wrap; }
+.step-staple { position: absolute; left: 35%; width: 30%; top: 5px; height: 3px; border-radius: 2px; background: #6d6875; z-index: 40; transform: translateZ(2px); pointer-events: none; }

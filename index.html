@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#f7f4ff">
   <meta name="description" content="Gestalte digitale Lapbooks mit Klappen, Faltbüchern, Taschen, Drehscheiben und vielen Papierformen.">
   <title>Lapbook Maker</title>
-  <link rel="stylesheet" href="styles.css?v=folds-57">
+  <link rel="stylesheet" href="styles.css?v=folds-58">
   <script>
     // Disable pinch and double-tap zoom; the editor handles its own gestures.
     (function () {
@@ -18,7 +18,7 @@
       }, { passive: false });
     })();
   </script>
-  <script type="module" src="app.js?v=modules-23"></script>
+  <script type="module" src="app.js?v=modules-24"></script>
 </head>
 <body>
   <script>
@@ -123,6 +123,18 @@
       <section class="tool-section">
         <h2>Aufklappen &amp; Blättern</h2>
         <div class="tool-grid">
+          <button class="tool-card" type="button" data-add="stepbook">
+            <span class="tool-art" aria-hidden="true">
+              <svg class="tool-svg" width="44" height="36" viewBox="0 0 44 36">
+                <path d="M10 3 H34 V33 H10 Z" fill="#d5e9df" stroke="#2f5c48" stroke-width="1.2"/>
+                <path d="M10 3 H34 V26 H10 Z" fill="#e8f4ee" stroke="#2f5c48" stroke-width="1.2"/>
+                <path d="M10 3 H34 V19 H10 Z" fill="#d5e9df" stroke="#2f5c48" stroke-width="1.2"/>
+                <path d="M10 3 H34 V12 H10 Z" fill="#e8f4ee" stroke="#2f5c48" stroke-width="1.2"/>
+                <path d="M18 6 H26" stroke="#2f5c48" stroke-width="2"/>
+              </svg>
+            </span>
+            <span>Stufenbuch</span>
+          </button>
           <button class="tool-card" type="button" data-add="foldstrip">
             <span class="tool-art" aria-hidden="true">
               <svg class="tool-svg" width="44" height="36" viewBox="0 0 44 36">

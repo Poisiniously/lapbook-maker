@@ -1,9 +1,9 @@
 // Properties panel: field markup, part editors and the bindings that write changes back.
-import { clamp } from "./util.js?v=modules-23";
-import { getPanelTexts, syncParts, bookletLeafCount, foldFlapTypes, fitPhotoFrame, PHOTO_PRINT } from "./render.js?v=modules-23";
-import { multiPartCounts, minPartCounts, pointRanges, templates, templateInfo, squareTypes } from "./data.js?v=modules-23";
-import { defaultPartLabel } from "./model.js?v=modules-23";
-import { openCropDialog } from "./crop.js?v=modules-23";
+import { clamp } from "./util.js?v=modules-24";
+import { getPanelTexts, syncParts, bookletLeafCount, foldFlapTypes, fitPhotoFrame, PHOTO_PRINT } from "./render.js?v=modules-24";
+import { multiPartCounts, minPartCounts, pointRanges, templates, templateInfo, squareTypes } from "./data.js?v=modules-24";
+import { defaultPartLabel } from "./model.js?v=modules-24";
+import { openCropDialog } from "./crop.js?v=modules-24";
 
 const app = {};
 const inspector = document.getElementById("inspector-content");
@@ -19,7 +19,7 @@ function renderPartFields(item) {
   const partNames = {
     foldstrip: "Seite", wheel: "Segment", flower: "Blütenblatt",
     pocket: "Karte", fan1: "Fächerblatt",
-    foldcross: "Klappe", foldheart: "Herz", envelope: "Klappe",
+    foldcross: "Klappe", foldheart: "Herz", envelope: "Klappe", stepbook: "Stufe",
     flipflap: "Klappe", booklet: "Seite"
   };
   const partName = partNames[item.type] || "Teil";
@@ -36,6 +36,7 @@ function renderPartFields(item) {
   html += '<button type="button" class="part-add" data-part-add' + (parts.length >= maxParts ? ' disabled' : '') + '>＋ Teil hinzufügen</button>';
   html += '<p class="field-help">Jeder Teil hat ein eigenes Textfeld. Du kannst bis zu ' + maxParts + ' Teile verwenden.</p>';
   if (item.type === "booklet") html += '<p class="field-help">Das erste Feld ist die Innenseite des Deckels (links beim Öffnen), Seite 1 liegt rechts daneben usw.</p>';
+  if (item.type === "stepbook") html += '<p class="field-help">Erste Zeile = Überschrift auf der Stufe. Weitere Zeilen = Text auf dem Blatt.</p>';
   if (item.type === "flipflap") html += '<p class="field-help">Erste Zeile = Vorderseite der Klappe. Weitere Zeilen = Text, der unter der Klappe steht.</p>';
   if (item.type === "hexfold") html += '<p class="field-help">Das erste Feld steht auf der oberen Innenseite, weitere Felder erscheinen nebeneinander unten.</p>';
   html += '</div>';
@@ -116,7 +117,7 @@ export function renderInspector() {
     flap: "Vorderseite (Klappe)", booklet: "Titel (Deckel)", banner: "Überschrift",
     foldstrip: "Titel", wheel: "Titel", flower: "Text in der Mitte",
     pocket: "Beschriftung der Tasche", fan1: "Titel",
-    foldcross: "Text in der Mitte", foldheart: "Titel (geschlossenes Herz)", envelope: "Titel (geschlossen)",
+    foldcross: "Text in der Mitte", foldheart: "Titel (geschlossenes Herz)", envelope: "Titel (geschlossen)", stepbook: "Titel (Deckblatt)",
     hexfold: "Text auf der Oberseite",
     flipflap: "Titel (Rücken)",
     photo: "Bildunterschrift (optional)"
@@ -206,8 +207,8 @@ inspector.addEventListener("click", function (event) {
     if (foldFlapTypes.has(item.type)) {
       item.open = (item.openPanels || []).length >= item.parts.length;
     }
-    if (item.type === "booklet") {
-      const maxPage = bookletLeafCount(item.parts.length);
+    if (item.type === "booklet" || item.type === "stepbook") {
+      const maxPage = item.type === "booklet" ? bookletLeafCount(item.parts.length) : item.parts.length;
       item.page = clamp(item.page || 0, 0, maxPage);
       item.open = item.page > 0;
     }

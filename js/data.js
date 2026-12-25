@@ -23,7 +23,8 @@ export const templates = {
   hexfold: { type: "hexfold", w: 200, h: 350, text: "Sechseck", secondary: "Innenseite oben|Innenseite unten", bg: "#d8e9df", color: "#4f7560" },
   flipflap: { type: "flipflap", w: 225, h: 215, text: "Flip-Flap", secondary: "Klappe 1\nText 1|Klappe 2\nText 2|Klappe 3\nText 3|Klappe 4\nText 4|Klappe 5\nText 5", bg: "#e7dafa", color: "#63517e" },
   foldheart: { type: "foldheart", w: 260, h: 260, text: "Faltherz", secondary: "Herz 1|Herz 2|Herz 3|Herz 4", bg: "#f4d7e5", color: "#80516b" },
-  envelope: { type: "envelope", w: 240, h: 240, text: "Umschlagbuch", secondary: "Oben|Rechts|Unten|Links|Mitte", bg: "#d9e7f7", color: "#3f5a7d" }
+  envelope: { type: "envelope", w: 240, h: 240, text: "Umschlagbuch", secondary: "Oben|Rechts|Unten|Links|Mitte", bg: "#d9e7f7", color: "#3f5a7d" },
+  stepbook: { type: "stepbook", w: 200, h: 260, text: "Stufenbuch", secondary: "Thema 1\nText 1|Thema 2\nText 2|Thema 3\nText 3|Thema 4\nText 4", bg: "#d5e9df", color: "#2f5c48" }
 };
 
 // Vibrant spawn colors; text stays dark ink so it reads on every one of them.
@@ -42,17 +43,22 @@ export const squareTypes = new Set(["flower", "wheel", "foldheart", "envelope", 
 
 export const catalogTypes = new Set([
   "wheel", "flower", "pocket", "fan1", "foldstrip", "foldcross",
-  "hexfold", "flipflap", "foldheart", "envelope"
+  "hexfold", "flipflap", "foldheart", "envelope", "stepbook"
 ]);
 export const multiPartCounts = {
   foldstrip: 4, wheel: 4, flower: 5, pocket: 1,
   fan1: 4, foldcross: 4,
-  hexfold: 2, flipflap: 5, foldheart: 4, envelope: 5, booklet: 4
+  hexfold: 2, flipflap: 5, foldheart: 4, envelope: 5, stepbook: 4, booklet: 4
 };
-export const minPartCounts = { flower: 3, wheel: 2, pocket: 1, fan1: 2, foldstrip: 2, foldcross: 2, hexfold: 2, flipflap: 2, foldheart: 4, envelope: 5, booklet: 2 };
+export const minPartCounts = { flower: 3, wheel: 2, pocket: 1, fan1: 2, foldstrip: 2, foldcross: 2, hexfold: 2, flipflap: 2, foldheart: 4, envelope: 5, stepbook: 3, booklet: 2 };
 
 // Short craft guides shown in the info popup: what it is, how to build it, a tip.
 export const templateInfo = {
+  stepbook: {
+    what: "Ein Stufenbuch besteht aus Blättern, die oben zusammengeheftet und unterschiedlich lang sind. So bleibt von jedem die Überschrift sichtbar.",
+    steps: ["Mehrere Streifen gleicher Breite und wachsender Länge ausschneiden.", "Oben bündig übereinanderlegen und zusammenheften.", "Unten die Überschriften schreiben und das längste Blatt aufkleben."],
+    tip: "Drei bis fünf Stufen lassen sich am besten blättern."
+  },
   envelope: {
     what: "Ein Umschlagbuch ist ein Quadrat mit vier Dreiecksklappen, die sich wie ein Briefumschlag über der Mitte schließen.",
     steps: ["Ein Quadrat mit vier Dreiecken an den Seiten als ein Stück ausschneiden.", "Die Dreiecke an den gestrichelten Linien zur Mitte falten.", "Die Rückseite des mittleren Quadrats auf das Lapbook kleben."],
@@ -133,7 +139,7 @@ export function typeName(type) {
     photo: "Bild",
     flower: "Blume", fan1: "Fächer",
     foldcross: "Faltkreuz", hexfold: "Falt-Sechseck",
-    flipflap: "Flip-Flap", foldheart: "Faltherz", envelope: "Umschlagbuch"
+    flipflap: "Flip-Flap", foldheart: "Faltherz", envelope: "Umschlagbuch", stepbook: "Stufenbuch"
   };
   return names[type] || "Element";
 }

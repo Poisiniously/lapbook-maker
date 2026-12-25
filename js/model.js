@@ -1,7 +1,7 @@
 // Project data model: defaults, element normalization, type migration and ids.
-import { pointRanges, templates, FOLDSTRIP_MAX, multiPartCounts, minPartCounts, squareTypes } from "./data.js?v=modules-23";
-import { clamp } from "./util.js?v=modules-23";
-import { bookletLeafCount, foldFlapTypes } from "./render.js?v=modules-23";
+import { pointRanges, templates, FOLDSTRIP_MAX, multiPartCounts, minPartCounts, squareTypes } from "./data.js?v=modules-24";
+import { clamp } from "./util.js?v=modules-24";
+import { bookletLeafCount, foldFlapTypes } from "./render.js?v=modules-24";
 
 export const MAX_PARTS = 12;
 
@@ -75,6 +75,7 @@ export function maxPartsFor(type) {
   if (type === "hexfold") return 4;
   if (type === "foldheart") return 4;
   if (type === "envelope") return 5;
+  if (type === "stepbook") return 7;
   return MAX_PARTS;
 }
 
@@ -89,6 +90,7 @@ export function defaultPartLabel(type, index) {
   if (type === "wheel" || type === "fan1") return "Thema " + n;
   if (type === "foldcross") return "Klappe " + n;
   if (type === "foldheart") return "Herz " + n;
+  if (type === "stepbook") return "Thema " + n + "\nText " + n;
   if (type === "envelope") return index === 4 ? "Mitte" : "Klappe " + n;
   return "Teil " + n;
 }
@@ -125,7 +127,10 @@ export function normalizeElement(source, regenerateId) {
   }
   const spine = item.spine === "top" ? "top" : "left";
   const leafTotal = item.type === "booklet" && parts ? bookletLeafCount(parts.length) : 0;
-  const page = item.type === "booklet" ? clamp(Math.round(Number(item.page)) || (item.open ? 1 : 0), 0, leafTotal) : 0;
+  // For a step book, "page" is the number of sheets flipped up (the cover counts).
+  const pageTotal = item.type === "stepbook" && parts ? parts.length : leafTotal;
+  const isPaged = item.type === "booklet" || item.type === "stepbook";
+  const page = isPaged ? clamp(Math.round(Number(item.page)) || (item.open ? 1 : 0), 0, pageTotal) : 0;
 
   let centerSides;
   let centerSidesAuto;
@@ -161,7 +166,7 @@ export function normalizeElement(source, regenerateId) {
     : [];
   // Flap types count as open only when every flap is open; the stage renders from this value.
   let open = Boolean(item.open);
-  if (item.type === "booklet") open = page > 0;
+  if (isPaged) open = page > 0;
   else if (foldFlapTypes.has(item.type) && parts) open = openPanels.length >= (item.type === "envelope" ? 4 : parts.length); // the 5th field is the middle
 
   return {
@@ -183,7 +188,7 @@ export function normalizeElement(source, regenerateId) {
     open: open,
     spine: item.type === "booklet" ? spine : undefined,
     dir: dir,
-    page: item.type === "booklet" ? page : undefined,
+    page: isPaged ? page : undefined,
     spin: spin,
     image: item.type === "photo" ? sanitizeImageDataUrl(item.image) : undefined,
     imageFit: item.type === "photo" ? (item.imageFit === "contain" ? "contain" : "cover") : undefined,

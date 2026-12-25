@@ -1,13 +1,13 @@
 // Element actions: add, duplicate, delete and change the stacking order.
 import { state } from "./state.js";
-import { clamp } from "./util.js?v=modules-23";
-import { templates, vibrantColors, INK_COLOR, typeName, MAX_ELEMENTS } from "./data.js?v=modules-23";
-import { replayClass, renderStage } from "./stage.js?v=modules-23";
-import { renderInspector } from "./inspector.js?v=modules-23";
-import { showToast } from "./ui.js?v=modules-23";
-import { uid, cloneData, normalizeElement } from "./model.js?v=modules-23";
-import { persist } from "./storage.js?v=modules-23";
-import { notifyCollabSelection } from "./collab.js?v=modules-23";
+import { clamp } from "./util.js?v=modules-24";
+import { templates, vibrantColors, INK_COLOR, typeName, MAX_ELEMENTS } from "./data.js?v=modules-24";
+import { replayClass, renderStage } from "./stage.js?v=modules-24";
+import { renderInspector } from "./inspector.js?v=modules-24";
+import { showToast } from "./ui.js?v=modules-24";
+import { uid, cloneData, normalizeElement } from "./model.js?v=modules-24";
+import { persist } from "./storage.js?v=modules-24";
+import { notifyCollabSelection } from "./collab.js?v=modules-24";
 
 const stageElements = document.getElementById("stage-elements");
 const selectionLabel = document.getElementById("selection-label");
@@ -161,7 +161,7 @@ export function pasteClipboard() {
     y: clamp(state.clipboard.y + offset, 0, 700 - state.clipboard.h),
     open: false,
     openPanels: [],
-    page: state.clipboard.type === "booklet" ? 0 : state.clipboard.page
+    page: ["booklet", "stepbook"].includes(state.clipboard.type) ? 0 : state.clipboard.page
   });
   state.pasteCount += 1;
   const selectedIndex = state.project.elements.findIndex(function (entry) { return entry.id === state.project.selectedId; });
@@ -189,7 +189,7 @@ export function duplicateSelected() {
     y: clamp(item.y + 25, 0, 700 - item.h),
     open: false,
     openPanels: [],
-    page: item.type === "booklet" ? 0 : item.page,
+    page: ["booklet", "stepbook"].includes(item.type) ? 0 : item.page,
     parts: Array.isArray(item.parts) ? item.parts.slice() : item.parts
   });
   const index = state.project.elements.indexOf(item);

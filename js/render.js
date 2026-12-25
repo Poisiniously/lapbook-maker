@@ -1,8 +1,8 @@
 // Builds the DOM for every element type (folds, cards, shapes, booklets, wheels).
-import { clamp, makeLabel } from "./util.js?v=modules-23";
-import { shadeColor, tintColor, polygonClipPath, makeShape, outlineShapes } from "./shapes.js?v=modules-23";
-import { catalogTypes, multiPartCounts, squareTypes, typeName } from "./data.js?v=modules-23";
-import { maxPartsFor, defaultPartLabel } from "./model.js?v=modules-23";
+import { clamp, makeLabel } from "./util.js?v=modules-24";
+import { shadeColor, tintColor, polygonClipPath, makeShape, outlineShapes } from "./shapes.js?v=modules-24";
+import { catalogTypes, multiPartCounts, squareTypes, typeName } from "./data.js?v=modules-24";
+import { maxPartsFor, defaultPartLabel } from "./model.js?v=modules-24";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
@@ -370,6 +370,60 @@ function renderFoldHeart(layout, item, labels) {
   layout.append(chain, cover, makeToggle(item, "Faltherz auf- oder zusammenfalten"));
 }
 
+// Step book: sheets stapled at the top, each longer than the one above, so every
+// heading stays visible. "item.page" sheets (the cover first) are flipped up.
+export function syncStepbook(layout, item) {
+  layout.querySelectorAll(".step-sheet").forEach(function (sheet) {
+    const index = Number(sheet.dataset.sheet);
+    const flipped = index < (item.page || 0);
+    sheet.classList.toggle("is-flipped", flipped);
+    // The last sheet flipped lies on top, both above and below the staple.
+    sheet.style.zIndex = String(flipped ? index + 1 : 20 - index);
+  });
+}
+
+function renderStepbook(layout, item, labels) {
+  const count = labels.length;
+  const step = Math.min(14, 100 / (count + 2)); // visible strip of each sheet, in %
+  for (let index = 0; index <= count; index += 1) {
+    const height = 100 - (count - index) * step;
+    const lines = index ? labels[index - 1].split("\n") : [item.text];
+    const sheet = document.createElement("div");
+    sheet.className = "step-sheet";
+    sheet.dataset.sheet = String(index);
+    sheet.style.height = height + "%";
+    const front = document.createElement("div");
+    front.className = "step-face";
+    front.dataset.tap = "step-" + Math.max(1, index);
+    front.style.color = item.color;
+    front.style.backgroundColor = index % 2 ? shadeColor(item.bg, 0.06) : item.bg;
+    if (index) {
+      const body = document.createElement("span");
+      body.className = "step-body";
+      body.textContent = lines.slice(1).join("\n");
+      body.style.bottom = (step / height * 100) + "%";
+      const tab = document.createElement("span");
+      tab.className = "step-tab";
+      tab.textContent = lines[0];
+      tab.style.height = (step / height * 100) + "%";
+      front.append(body, tab);
+    } else {
+      front.classList.add("step-cover");
+      front.textContent = lines[0];
+    }
+    const back = document.createElement("div");
+    back.className = "step-face step-back";
+    back.dataset.tap = "back-" + index;
+    back.style.backgroundColor = shadeColor(item.bg, 0.1);
+    sheet.append(front, back);
+    layout.append(sheet);
+  }
+  const staple = document.createElement("span");
+  staple.className = "step-staple";
+  layout.append(staple, makeToggle(item, "Stufenbuch auf- oder zuklappen"));
+  syncStepbook(layout, item);
+}
+
 // Zigzag fold (Faltbuch): closed, the pages lie stacked at the start edge;
 // open, they unfold one after another along the creases (down or to the right).
 function renderFoldstrip(layout, item, labels) {
@@ -717,6 +771,8 @@ function renderCatalogElement(item, node) {
     layout.append(middle, folds, title, makeToggle(item, "Umschlag auf- oder zuklappen"));
   } else if (item.type === "foldheart") {
     renderFoldHeart(layout, item, labels);
+  } else if (item.type === "stepbook") {
+    renderStepbook(layout, item, labels);
   } else if (item.type === "foldstrip") {
     renderFoldstrip(layout, item, labels);
   } else if (item.type === "foldcross") {
