@@ -1,8 +1,8 @@
 // Builds the DOM for every element type (folds, cards, shapes, booklets, wheels).
-import { clamp, makeLabel } from "./util.js?v=modules-25";
-import { shadeColor, tintColor, polygonClipPath, makeShape, outlineShapes } from "./shapes.js?v=modules-25";
-import { catalogTypes, multiPartCounts, squareTypes, typeName } from "./data.js?v=modules-25";
-import { maxPartsFor, defaultPartLabel } from "./model.js?v=modules-25";
+import { clamp, makeLabel } from "./util.js?v=modules-26";
+import { shadeColor, tintColor, polygonClipPath, makeShape, outlineShapes } from "./shapes.js?v=modules-26";
+import { catalogTypes, multiPartCounts, squareTypes, typeName } from "./data.js?v=modules-26";
+import { maxPartsFor, defaultPartLabel } from "./model.js?v=modules-26";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
@@ -113,6 +113,10 @@ function makeSvg(className, viewBox, preserveAspectRatio) {
 export function syncToggleButton(node, item) {
   const button = node && node.querySelector(".fold-toggle");
   if (!button) return;
+  if (item.type === "stepbook") {
+    syncStepToggle(button, item);
+    return;
+  }
   if (item.type === "wheel") {
     button.textContent = "↻";
     button.title = "Drehscheibe weiterdrehen";
@@ -415,8 +419,18 @@ function renderStepbook(layout, item, labels) {
   }
   const staple = document.createElement("span");
   staple.className = "step-staple";
-  layout.append(staple, makeToggle(item, "Stufenbuch auf- oder zuklappen"));
+  const toggle = makeToggle(item, "Umblättern");
+  syncStepToggle(toggle, item);
+  layout.append(staple, toggle);
   syncStepbook(layout, item);
+}
+
+// The arrow turns one sheet at a time and only points back once the last page is open.
+function syncStepToggle(button, item) {
+  const done = (item.page || 0) >= getPanelTexts(item, 4).length;
+  button.textContent = done ? "↶" : "↗";
+  button.title = done ? "Zuklappen" : "Umblättern";
+  button.setAttribute("aria-label", button.title);
 }
 
 // Zigzag fold (Faltbuch): closed, the pages lie stacked at the start edge;

@@ -1,12 +1,12 @@
 // Stage: element rendering on the paper, selection, dragging, zoom and the card popup.
 import { state } from "./state.js";
-import { clamp } from "./util.js?v=modules-25";
-import { isOutsideStage } from "./model.js?v=modules-25";
-import { tintColor } from "./shapes.js?v=modules-25";
-import { renderElement, getPanelTexts, syncToggleButton, syncBookletToggle, foldFlapTypes, bookletLeafCount, bladeAngles, pocketCards, fitPhotoFrame, syncStepbook } from "./render.js?v=modules-25";
-import { compressImageFile } from "./cover.js?v=modules-25";
-import { showToast } from "./ui.js?v=modules-25";
-import { renderRemoteSelections } from "./collab.js?v=modules-25";
+import { clamp } from "./util.js?v=modules-26";
+import { isOutsideStage } from "./model.js?v=modules-26";
+import { tintColor } from "./shapes.js?v=modules-26";
+import { renderElement, getPanelTexts, syncToggleButton, syncBookletToggle, foldFlapTypes, bookletLeafCount, bladeAngles, pocketCards, fitPhotoFrame, syncStepbook } from "./render.js?v=modules-26";
+import { compressImageFile } from "./cover.js?v=modules-26";
+import { showToast } from "./ui.js?v=modules-26";
+import { renderRemoteSelections } from "./collab.js?v=modules-26";
 
 let suppressNextClick = false;
 let suppressClickTimer = null;
@@ -433,11 +433,11 @@ function turnBooklet(item, node, direction) {
 }
 
 // Opens or closes an element in place, so the CSS transition can play.
-// Tapping a heading flips the sheets above it; tapping a flipped sheet brings it back down.
+// The arrow turns one sheet further; tapping a heading flips the sheets above it; tapping a flipped sheet brings it back down.
 function flipStepbook(item, node, direction) {
   const current = item.page || 0;
   const match = /^(step|back)-(\d+)$/.exec(direction || "");
-  let next = current ? 0 : 1;
+  let next = current >= getPanelTexts(item, 4).length ? 0 : current + 1;
   if (match) next = match[1] === "back" ? Number(match[2]) : (current === Number(match[2]) ? 0 : Number(match[2]));
   item.page = next;
   item.open = next > 0;
