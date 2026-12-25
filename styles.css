@@ -1266,3 +1266,8 @@ kbd { padding: 2px 5px; border: 1px solid var(--border); border-radius: 4px; bac
 /* Open, the arrow sits at the end of the strip. */
 .foldstrip-layout.strip-v.is-open .fold-toggle { bottom: auto; top: calc(var(--n, 4) * 25% - 26px); }
 .foldstrip-layout.strip-h.is-open .fold-toggle { right: auto; left: calc(var(--n, 4) * 25% - 26px); }
+
+/* Icon-only header buttons */
+.collab-btn.button-icon-only { position: relative; justify-content: center; }
+.collab-btn.button-icon-only.is-collab-live::before { position: absolute; top: 4px; right: 4px; }
+.brand #theme-toggle { margin-left: 2px; }

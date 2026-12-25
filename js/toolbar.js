@@ -1,12 +1,12 @@
 // Toolbar: title, paper color, guides, new and clear, zoom and undo/redo buttons.
 import { state } from "./state.js";
-import { clamp } from "./util.js?v=modules-27";
-import { defaults, cloneData } from "./model.js?v=modules-27";
-import { showToast, confirmAction } from "./ui.js?v=modules-27";
-import { undo, redo } from "./history.js?v=modules-27";
-import { replayClass, renderStage, applyZoom } from "./stage.js?v=modules-27";
-import { renderInspector } from "./inspector.js?v=modules-27";
-import { persist } from "./storage.js?v=modules-27";
+import { clamp } from "./util.js?v=modules-28";
+import { defaults, cloneData } from "./model.js?v=modules-28";
+import { showToast, confirmAction } from "./ui.js?v=modules-28";
+import { undo, redo } from "./history.js?v=modules-28";
+import { replayClass, renderStage, applyZoom } from "./stage.js?v=modules-28";
+import { renderInspector } from "./inspector.js?v=modules-28";
+import { persist } from "./storage.js?v=modules-28";
 
 export function initToolbar() {
   const stage = document.getElementById("lapbook-stage");
@@ -105,6 +105,4 @@ export function initToolbar() {
   });
   document.getElementById("undo").addEventListener("click", undo);
   document.getElementById("redo").addEventListener("click", redo);
-  const printBtn = document.getElementById("print-project");
-  if (printBtn) printBtn.addEventListener("click", function () { window.print(); });
 }

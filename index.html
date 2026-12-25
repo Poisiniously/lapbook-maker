@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#f7f4ff">
   <meta name="description" content="Gestalte digitale Lapbooks mit Klappen, Faltbüchern, Taschen, Drehscheiben und vielen Papierformen.">
   <title>Lapbook Maker</title>
-  <link rel="stylesheet" href="styles.css?v=folds-60">
+  <link rel="stylesheet" href="styles.css?v=folds-61">
   <script>
     // Disable pinch and double-tap zoom; the editor handles its own gestures.
     (function () {
@@ -18,7 +18,7 @@
       }, { passive: false });
     })();
   </script>
-  <script type="module" src="app.js?v=modules-27"></script>
+  <script type="module" src="app.js?v=modules-28"></script>
 </head>
 <body>
   <script>
@@ -43,6 +43,7 @@
           <span class="app-version-label">·······</span>
         </a>
       </span>
+      <button class="button button-icon-only" id="theme-toggle" type="button" title="Farbschema umschalten" aria-label="Farbschema umschalten" aria-pressed="false">☾</button>
     </div>
     <div class="project-name">
       <label class="sr-only" for="project-title">Name des Lapbooks</label>
@@ -51,21 +52,19 @@
     </div>
     <div class="top-actions">
       <div class="collab-avatars" id="collab-avatars" aria-label="Aktive Teilnehmende" hidden></div>
-      <button class="button collab-btn" id="collab-button" type="button" title="Zusammen an einem Lapbook arbeiten" aria-haspopup="dialog" aria-expanded="false">
-        <svg class="collab-icon" width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <button class="button button-icon-only collab-btn" id="collab-button" type="button" title="Zusammen an einem Lapbook arbeiten" aria-label="Zusammen arbeiten" aria-haspopup="dialog" aria-expanded="false">
+        <svg class="collab-icon" width="17" height="17" viewBox="0 0 16 16" fill="none" aria-hidden="true">
           <circle cx="6" cy="5.5" r="2.4" stroke="currentColor" stroke-width="1.5"/>
           <path d="M1.8 13.2c.4-2.2 2-3.4 4.2-3.4s3.8 1.2 4.2 3.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
           <circle cx="11.2" cy="6.2" r="1.9" stroke="currentColor" stroke-width="1.4"/>
           <path d="M10.8 10.2c1.6.2 2.9 1.2 3.4 3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
         </svg>
-        <span id="collab-button-label">Zusammen</span>
+        <span class="sr-only" id="collab-button-label">Zusammen</span>
       </button>
-      <button class="button button-icon-only" id="theme-toggle" type="button" title="Farbschema umschalten" aria-label="Farbschema umschalten" aria-pressed="false">☾</button>
       <span class="action-divider" aria-hidden="true"></span>
       <button class="button button-danger" id="new-project" type="button" title="Lapbook zurücksetzen">Reset</button>
-      <button class="button" id="import-project" type="button" title="Lapbook importieren">Importieren</button>
-      <button class="button" id="export-project" type="button" title="Lapbook als Datei exportieren">Exportieren</button>
-      <button class="button button-accent" id="print-project" type="button" title="Lapbook drucken oder als PDF speichern">Drucken</button>
+      <button class="button button-icon-only" id="import-project" type="button" title="Lapbook importieren" aria-label="Lapbook importieren"><svg width="17" height="17" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v8M4.8 6.8 8 10l3.2-3.2"/><path d="M2.5 10.5v2.5h11v-2.5"/></svg></button>
+      <button class="button button-icon-only" id="export-project" type="button" title="Lapbook als Datei exportieren" aria-label="Lapbook als Datei exportieren"><svg width="17" height="17" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 10V2M4.8 5.2 8 2l3.2 3.2"/><path d="M2.5 10.5v2.5h11v-2.5"/></svg></button>
       <input id="import-file" type="file" accept="application/json,.json" hidden>
     </div>
   </header>
