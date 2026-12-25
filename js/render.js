@@ -1,8 +1,8 @@
 // Builds the DOM for every element type (folds, cards, shapes, booklets, wheels).
-import { clamp, makeLabel } from "./util.js?v=modules-24";
-import { shadeColor, tintColor, polygonClipPath, makeShape, outlineShapes } from "./shapes.js?v=modules-24";
-import { catalogTypes, multiPartCounts, squareTypes, typeName } from "./data.js?v=modules-24";
-import { maxPartsFor, defaultPartLabel } from "./model.js?v=modules-24";
+import { clamp, makeLabel } from "./util.js?v=modules-25";
+import { shadeColor, tintColor, polygonClipPath, makeShape, outlineShapes } from "./shapes.js?v=modules-25";
+import { catalogTypes, multiPartCounts, squareTypes, typeName } from "./data.js?v=modules-25";
+import { maxPartsFor, defaultPartLabel } from "./model.js?v=modules-25";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
@@ -91,17 +91,12 @@ function makePinwheel(outlines, color) {
   return svg;
 }
 
-// Photo print layout in stage units.
-export const PHOTO_PRINT = { border: 10, strip: 24 };
-
-// Resize the print so the frame has the picture's proportions and nothing gets cut off.
+// Resize a photo element to the picture's proportions so nothing gets cut off.
 export function fitPhotoFrame(item, ratio) {
-  const { border, strip } = PHOTO_PRINT;
-  const extra = 2 * border + strip;
-  const height = (item.w - 2 * border) / ratio + extra;
-  item.h = Math.round(clamp(height, 60, 500));
+  const height = item.w / ratio;
+  item.h = Math.round(clamp(height, 40, 500));
   // Very tall or very wide pictures hit the height limit, so the width follows.
-  if (item.h !== Math.round(height)) item.w = Math.round(clamp((item.h - extra) * ratio + 2 * border, 45, 600));
+  if (item.h !== Math.round(height)) item.w = Math.round(clamp(item.h * ratio, 45, 600));
 }
 
 export const foldFlapTypes = new Set(["flower", "foldcross", "flipflap", "envelope"]);
@@ -913,7 +908,7 @@ export function renderElement(item, index, selected) {
   node.style.zIndex = String(3 + index);
   node.style.color = item.color;
 
-  if (catalogTypes.has(item.type) || outlineShapes.has(item.type) || ["flap", "booklet"].includes(item.type)) {
+  if (catalogTypes.has(item.type) || outlineShapes.has(item.type) || ["flap", "booklet", "photo"].includes(item.type)) {
     node.style.background = "transparent";
   } else {
     node.style.backgroundColor = item.bg;
@@ -951,12 +946,6 @@ export function renderElement(item, index, selected) {
   } else if (item.type === "photo") {
     const frame = document.createElement("div");
     frame.className = "photo-frame";
-    // White print border; the wider bottom strip holds the caption.
-    const { border, strip } = PHOTO_PRINT;
-    frame.style.left = (border / item.w * 100) + "%";
-    frame.style.top = (border / item.h * 100) + "%";
-    frame.style.width = ((item.w - 2 * border) / item.w * 100) + "%";
-    frame.style.height = ((item.h - 2 * border - strip) / item.h * 100) + "%";
     if (item.image) {
       const img = document.createElement("img");
       img.className = "photo-img";
@@ -980,7 +969,6 @@ export function renderElement(item, index, selected) {
     if (item.text) {
       const caption = makeLabel(item.text, "photo-caption");
       caption.style.color = item.color;
-      caption.style.height = ((strip + border) / item.h * 100) + "%";
       node.append(caption);
     }
   } else if (outlineShapes.has(item.type)) {

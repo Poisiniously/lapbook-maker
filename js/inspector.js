@@ -1,9 +1,9 @@
 // Properties panel: field markup, part editors and the bindings that write changes back.
-import { clamp } from "./util.js?v=modules-24";
-import { getPanelTexts, syncParts, bookletLeafCount, foldFlapTypes, fitPhotoFrame, PHOTO_PRINT } from "./render.js?v=modules-24";
-import { multiPartCounts, minPartCounts, pointRanges, templates, templateInfo, squareTypes } from "./data.js?v=modules-24";
-import { defaultPartLabel } from "./model.js?v=modules-24";
-import { openCropDialog } from "./crop.js?v=modules-24";
+import { clamp } from "./util.js?v=modules-25";
+import { getPanelTexts, syncParts, bookletLeafCount, foldFlapTypes, fitPhotoFrame } from "./render.js?v=modules-25";
+import { multiPartCounts, minPartCounts, pointRanges, templates, templateInfo, squareTypes } from "./data.js?v=modules-25";
+import { defaultPartLabel } from "./model.js?v=modules-25";
+import { openCropDialog } from "./crop.js?v=modules-25";
 
 const app = {};
 const inspector = document.getElementById("inspector-content");
@@ -177,7 +177,7 @@ export function renderInspector() {
     const active = swatch.hex.toLowerCase() === String(item.bg || "").toLowerCase() ? " is-active" : "";
     return '<button type="button" class="color-swatch' + active + '" data-element-swatch="' + swatch.hex + '" style="background:' + swatch.hex + '" title="' + swatch.label + '" aria-label="Papierfarbe ' + swatch.label + '"></button>';
   }).join("");
-  html += '<section class="inspector-group"><div class="group-heading"><h3>Farben</h3></div><div class="color-controls"><label class="color-control">Papierfarbe<input id="element-bg" type="color" value="' + app.escapeHtml(item.bg) + '"></label><label class="color-control">Schriftfarbe<input id="element-color" type="color" value="' + app.escapeHtml(item.color) + '"></label></div><div class="swatch-row element-swatches" role="group" aria-label="Schnellauswahl Papierfarbe">' + swatchesHtml + '</div></section>';
+  html += '<section class="inspector-group"><div class="group-heading"><h3>Farben</h3></div><div class="color-controls' + (item.type === "photo" ? " no-paper" : "") + '"><label class="color-control">Papierfarbe<input id="element-bg" type="color" value="' + app.escapeHtml(item.bg) + '"></label><label class="color-control">Schriftfarbe<input id="element-color" type="color" value="' + app.escapeHtml(item.color) + '"></label></div><div class="swatch-row element-swatches" role="group" aria-label="Schnellauswahl Papierfarbe">' + swatchesHtml + '</div></section>';
   inspector.innerHTML = html;
   inspector.querySelectorAll(".inspector-group .group-heading h3").forEach(makeCollapsible);
   bindInspector(item);
@@ -229,15 +229,13 @@ inspector.addEventListener("click", function (event) {
 function photoRatio(item) {
   const img = document.querySelector('.element[data-id="' + item.id + '"] .photo-img');
   if (img && img.naturalWidth) return img.naturalWidth / img.naturalHeight;
-  const { border, strip } = PHOTO_PRINT;
-  return (item.w - 2 * border) / Math.max(1, item.h - 2 * border - strip);
+  return item.w / item.h;
 }
 
 function sizeSpecFor(item) {
   const base = templates[item.type];
   if (item.type === "photo") {
-    const { border, strip } = PHOTO_PRINT;
-    const widest = Math.min(600, (500 - 2 * border - strip) * photoRatio(item) + 2 * border);
+    const widest = Math.min(600, 500 * photoRatio(item));
     const maxPct = Math.max(30, Math.floor(widest / base.w * 20) * 5);
     return { baseW: base.w, minPct: 30, maxPct: maxPct, currentPct: clamp(Math.round(item.w / base.w * 100), 30, maxPct) };
   }
