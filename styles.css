@@ -396,8 +396,9 @@ kbd { padding: 2px 5px; border: 1px solid var(--border); border-radius: 4px; bac
 .strip-panel-text { position: relative; z-index: 1; max-height: 100%; overflow: hidden; overflow-wrap: anywhere; white-space: pre-wrap; }
 .foldstrip-layout { perspective: 1200px; }
 .foldstrip-layout.has-back-cover:not(.is-open) > .template-caption { display: none; }
-.strip-v > .strip-panel { left: 0; top: 0; width: 100%; height: calc(100% / var(--n, 4)); }
-.strip-h > .strip-panel { left: 0; top: 0; height: 100%; width: calc(100% / var(--n, 4)); }
+/* A page is always a quarter of the element, however many pages there are. */
+.strip-v > .strip-panel { left: 0; top: 0; width: 100%; height: 25%; }
+.strip-h > .strip-panel { left: 0; top: 0; height: 100%; width: 25%; }
 .strip-panel .strip-panel { width: 100%; height: 100%; font-size: 1em; }
 .strip-v .strip-panel .strip-panel { left: 0; top: 100%; transform-origin: center top; }
 .strip-h .strip-panel .strip-panel { left: 100%; top: 0; transform-origin: left center; }
@@ -409,12 +410,14 @@ kbd { padding: 2px 5px; border: 1px solid var(--border); border-radius: 4px; bac
 .strip-crease { border: 0 dashed #655d70; }
 .strip-v .strip-crease { left: 0; right: 0; top: 0; border-top-width: 1.5px; }
 .strip-h .strip-crease { top: 0; bottom: 0; left: 0; border-left-width: 1.5px; }
+.strip-v > .strip-cut { bottom: auto; height: calc(var(--n, 4) * 25%); }
+.strip-h > .strip-cut { right: auto; width: calc(var(--n, 4) * 25%); }
 .strip-cut { inset: 0; border: var(--outline-w) solid var(--outline); transition: opacity .3s ease; }
 .catalog-layout:not(.is-open) .strip-crease,
 .catalog-layout:not(.is-open) > .strip-cut { opacity: 0; }
 .foldstrip-layout .fold-toggle { right: 4px; bottom: 4px; transition: top .4s ease, left .4s ease; }
-.foldstrip-layout.strip-v:not(.is-open) .fold-toggle { bottom: auto; top: max(4px, calc(100% / var(--n, 4) - 26px)); }
-.foldstrip-layout.strip-h:not(.is-open) .fold-toggle { right: auto; left: max(4px, calc(100% / var(--n, 4) - 26px)); }
+.foldstrip-layout.strip-v:not(.is-open) .fold-toggle { bottom: auto; top: max(4px, calc(25% - 26px)); }
+.foldstrip-layout.strip-h:not(.is-open) .fold-toggle { right: auto; left: max(4px, calc(25% - 26px)); }
 
 .foldcross-layout { overflow: visible; }
 .cross-center { position: absolute; left: 33.33%; top: 33.33%; width: 33.34%; height: 33.34%; display: grid; place-items: center; padding: 4px; z-index: 2; border: var(--outline-thin) solid var(--outline); font-size: .7em; font-weight: 750; overflow: hidden; }
@@ -613,7 +616,7 @@ kbd { padding: 2px 5px; border: 1px solid var(--border); border-radius: 4px; bac
   white-space: nowrap;
   pointer-events: none;
 }
-.foldstrip-layout.strip-h .template-caption { right: auto; width: calc(100% / var(--n, 4) - 8px); }
+.foldstrip-layout.strip-h .template-caption { right: auto; width: calc(25% - 8px); }
 .wheel-sector-label {
   position: absolute;
   z-index: 1;
@@ -1250,3 +1253,16 @@ kbd { padding: 2px 5px; border: 1px solid var(--border); border-radius: 4px; bac
 .step-tab { position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: center; justify-content: center; padding: 0 4px; font-size: .68em; font-weight: 700; white-space: nowrap; overflow: hidden; }
 .step-body { position: absolute; left: 6px; right: 6px; top: 14px; display: flex; align-items: center; justify-content: center; text-align: center; font-size: .72em; line-height: 1.25; overflow: hidden; overflow-wrap: anywhere; white-space: pre-wrap; }
 .step-staple { position: absolute; left: 35%; width: 30%; top: 5px; height: 3px; border-radius: 2px; background: #6d6875; z-index: 40; transform: translateZ(2px); pointer-events: none; }
+
+/* Faltbuch: the element only takes clicks and shows its selection where paper is. */
+.element.type-foldstrip { --len: 25%; outline: none !important; pointer-events: none; transform-origin: 50% 12.5%; }
+.element.type-foldstrip.strip-dir-h { transform-origin: 12.5% 50%; }
+.element.type-foldstrip.is-open { --len: calc(var(--n, 4) * 25%); }
+.element.type-foldstrip .strip-face, .element.type-foldstrip .fold-toggle { pointer-events: auto; }
+.element.type-foldstrip.selected::before { content: ""; position: absolute; inset: -5px -5px calc(100% - var(--len) - 5px) -5px; border: 2px solid #7957c8; pointer-events: none; }
+.element.type-foldstrip.selected::after { inset: -7px -7px calc(100% - var(--len) - 7px) -7px; }
+.element.type-foldstrip.strip-dir-h.selected::before { inset: -5px calc(100% - var(--len) - 5px) -5px -5px; }
+.element.type-foldstrip.strip-dir-h.selected::after { inset: -7px calc(100% - var(--len) - 7px) -7px -7px; }
+/* Open, the arrow sits at the end of the strip. */
+.foldstrip-layout.strip-v.is-open .fold-toggle { bottom: auto; top: calc(var(--n, 4) * 25% - 26px); }
+.foldstrip-layout.strip-h.is-open .fold-toggle { right: auto; left: calc(var(--n, 4) * 25% - 26px); }

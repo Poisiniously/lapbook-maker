@@ -1,8 +1,8 @@
 // Builds the DOM for every element type (folds, cards, shapes, booklets, wheels).
-import { clamp, makeLabel } from "./util.js?v=modules-26";
-import { shadeColor, tintColor, polygonClipPath, makeShape, outlineShapes } from "./shapes.js?v=modules-26";
-import { catalogTypes, multiPartCounts, squareTypes, typeName } from "./data.js?v=modules-26";
-import { maxPartsFor, defaultPartLabel } from "./model.js?v=modules-26";
+import { clamp, makeLabel } from "./util.js?v=modules-27";
+import { shadeColor, tintColor, polygonClipPath, makeShape, outlineShapes } from "./shapes.js?v=modules-27";
+import { catalogTypes, multiPartCounts, squareTypes, typeName } from "./data.js?v=modules-27";
+import { maxPartsFor, defaultPartLabel } from "./model.js?v=modules-27";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
@@ -435,13 +435,16 @@ function syncStepToggle(button, item) {
 
 // Zigzag fold (Faltbuch): closed, the pages lie stacked at the start edge;
 // open, they unfold one after another along the creases (down or to the right).
-function renderFoldstrip(layout, item, labels) {
+function renderFoldstrip(layout, item, labels, node) {
   const count = labels.length;
   const horizontal = item.dir === "horizontal";
   layout.classList.add(horizontal ? "strip-h" : "strip-v");
   // With an even page count the closed book shows its back cover, which carries the title.
   layout.classList.toggle("has-back-cover", count % 2 === 0);
   layout.style.setProperty("--n", String(count));
+  // The selection box follows the book: one page closed, the whole strip open.
+  node.style.setProperty("--n", String(count));
+  node.classList.toggle("strip-dir-h", horizontal);
   // Each page hangs on the previous one, so it swings around the shared crease.
   let parent = layout;
   labels.forEach(function (label, index) {
@@ -783,7 +786,7 @@ function renderCatalogElement(item, node) {
   } else if (item.type === "stepbook") {
     renderStepbook(layout, item, labels);
   } else if (item.type === "foldstrip") {
-    renderFoldstrip(layout, item, labels);
+    renderFoldstrip(layout, item, labels, node);
   } else if (item.type === "foldcross") {
     // Square arms on a 3x3 grid: center and each arm take one third (clean for 2-4 flaps).
     const flapWidth = 33.33;

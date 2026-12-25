@@ -1,5 +1,5 @@
 // Pure Firebase collaboration payload serializers, validators, and deserializers.
-import { defaults, normalizeCover, normalizeElement } from "./model.js?v=modules-26";
+import { defaults, normalizeCover, normalizeElement } from "./model.js?v=modules-27";
 
 export const ROOM_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 export const ROOM_CODE_RE = /^[A-Z2-9]{6}$/;
