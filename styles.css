@@ -1270,4 +1270,4 @@ kbd { padding: 2px 5px; border: 1px solid var(--border); border-radius: 4px; bac
 /* Icon-only header buttons */
 .collab-btn.button-icon-only { position: relative; justify-content: center; }
 .collab-btn.button-icon-only.is-collab-live::before { position: absolute; top: 4px; right: 4px; }
-.brand #theme-toggle { margin-left: 2px; }
+.top-actions #theme-toggle { font-size: 14px; }
