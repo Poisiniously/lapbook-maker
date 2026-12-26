@@ -1,8 +1,9 @@
 // Cutting patterns for printing: outlines only, measured in millimetres.
 // solid = cut, dashed = fold, hatched = glue. Pure functions, no DOM.
-import { squareTypes } from "./data.js?v=modules-35";
-import { defaultPartLabel } from "./model.js?v=modules-35";
-import { shapePoints, shapeTextBox, outlineShapes, HEART_PATH } from "./shapes.js?v=modules-35";
+import { squareTypes } from "./data.js?v=modules-36";
+import { defaultPartLabel } from "./model.js?v=modules-36";
+import { petalShape, HEART_EDGE, HEART_SPOTS } from "./render.js?v=modules-36";
+import { shapePoints, shapeTextBox, outlineShapes, HEART_PATH } from "./shapes.js?v=modules-36";
 
 export const MM = 0.6; // 1 lapbook unit in millimetres (the open lapbook is about A2)
 export const PAGE = { w: 190, h: 255, head: 16, label: 6, gap: 6 }; // fits A4 even with the larger margins iOS adds
@@ -12,7 +13,7 @@ const GLUE_TAB = 10;
 const STAPLE_EDGE = 8;
 
 export function hasTemplate(type) {
-  return simpleTypes.has(type) || outlineShapes.has(type) || Object.hasOwn(folding, type);
+  return simpleTypes.has(type) || outlineShapes.has(type) || Object.hasOwn(folding, type) || Object.hasOwn(multi, type);
 }
 
 const num = function (value) { return Math.round(value * 100) / 100; };
@@ -43,11 +44,16 @@ function heartPath(w, h) {
 }
 
 function piece(name, w, h, extra) {
-  return Object.assign({ name: name, w: w, h: h, cut: [rectPath(w, h)], fold: [], glue: [], marks: [], texts: [] }, extra);
+  return Object.assign({ name: name, w: w, h: h, cut: [rectPath(w, h)], fold: [], glue: [], marks: [], thin: [], texts: [] }, extra);
 }
 
-function textIn(text, x, y, w, h) {
-  return { text: String(text || "").trim(), x: x, y: y, w: w, h: h };
+function textIn(text, x, y, w, h, angle) {
+  return { text: String(text || "").trim(), x: x, y: y, w: w, h: h, angle: angle || 0 };
+}
+
+// A box of the given size around a centre point, optionally turned.
+function textAt(text, cx, cy, w, h, angle) {
+  return textIn(text, cx - w / 2, cy - h / 2, w, h, angle);
 }
 
 function line(x1, y1, x2, y2) {
@@ -233,6 +239,220 @@ const folding = {
   }
 };
 
+// Point at "radius" from the centre; 0 degrees is 12 o'clock, clockwise.
+function polar(cx, cy, radius, degrees) {
+  const angle = degrees * Math.PI / 180;
+  return [cx + radius * Math.sin(angle), cy - radius * Math.cos(angle)];
+}
+
+function rotatePoint(point, cx, cy, degrees) {
+  const angle = degrees * Math.PI / 180;
+  const x = point[0] - cx, y = point[1] - cy;
+  return [cx + x * Math.cos(angle) - y * Math.sin(angle), cy + x * Math.sin(angle) + y * Math.cos(angle)];
+}
+
+const pair = function (point) { return num(point[0]) + " " + num(point[1]); };
+
+// Small hole for the split pin.
+function holePath(cx, cy) {
+  const r = 1.8;
+  return "M" + num(cx - r) + " " + num(cy) + "a" + r + " " + r + " 0 1 0 " + r * 2 + " 0a" + r + " " + r + " 0 1 0 " + -r * 2 + " 0Z";
+}
+
+// One petal of the flower as Bezier curves, pointing away from the centre at (0, 0).
+function petalCurves(curves, turn, edge, width, height) {
+  return curves.map(function (curve) {
+    return curve.map(function (point) {
+      return rotatePoint([(point[0] / 100 - 0.5) * width, -edge - (1 - point[1] / 100) * height], 0, 0, turn);
+    });
+  });
+}
+
+function flowerPieces(item, size) {
+  const parts = partsOf(item);
+  const count = parts.length;
+  const sides = Math.max(3, Math.min(12, Number(item.centerSides) || count));
+  const apothem = 0.23 * size;
+  const radius = apothem / Math.cos(Math.PI / sides);
+  const width = 2 * apothem * Math.tan(Math.PI / Math.max(sides, count));
+  const height = apothem * 1.12;
+  const shape = petalShape(sides);
+  const corners = [];
+  for (let index = 0; index < sides; index += 1) corners.push(polar(0, 0, radius, index * 360 / sides));
+
+  if (sides === count) {
+    // One piece: petals on every edge of the middle, joined by creases.
+    const petals = parts.map(function (_part, index) {
+      return petalCurves(shape.curves, (index + 0.5) * 360 / count, apothem, width, height);
+    });
+    const points = petals.flat(2);
+    const minX = Math.min.apply(null, points.map(function (p) { return p[0]; }));
+    const minY = Math.min.apply(null, points.map(function (p) { return p[1]; }));
+    const maxX = Math.max.apply(null, points.map(function (p) { return p[0]; }));
+    const maxY = Math.max.apply(null, points.map(function (p) { return p[1]; }));
+    const move = function (p) { return [p[0] - minX, p[1] - minY]; };
+    let path = "M" + pair(move(petals[0][0][0]));
+    petals.forEach(function (curves) {
+      curves.forEach(function (curve) { path += "C" + curve.slice(1).map(function (p) { return pair(move(p)); }).join(" "); });
+    });
+    const centre = move([0, 0]);
+    return [piece("Blüte", maxX - minX, maxY - minY, {
+      cut: [path + "Z"],
+      fold: [polygonPath(corners.map(move))],
+      texts: [textAt(item.text, centre[0], centre[1], apothem * 1.5, apothem * 1.2)].concat(parts.map(function (part, index) {
+        const at = move(polar(0, 0, apothem + height * 0.45, (index + 0.5) * 360 / count));
+        return textAt(part, at[0], at[1], width * 0.8, height * 0.55);
+      }))
+    })];
+  }
+
+  // Otherwise the petals are separate pieces with a glue tab.
+  const xs = corners.map(function (p) { return p[0]; }), ys = corners.map(function (p) { return p[1]; });
+  const minX = Math.min.apply(null, xs), minY = Math.min.apply(null, ys);
+  const centreW = Math.max.apply(null, xs) - minX, centreH = Math.max.apply(null, ys) - minY;
+  const pieces = [piece("Mitte", centreW, centreH, {
+    cut: [polygonPath(corners.map(function (p) { return [p[0] - minX, p[1] - minY]; }))],
+    texts: [textAt(item.text, -minX, -minY, apothem * 1.5, apothem * 1.2)]
+  })];
+  parts.forEach(function (part, index) {
+    const curves = petalCurves(shape.curves, 0, 0, width, height);
+    const left = Math.min.apply(null, curves.flat().map(function (p) { return p[0]; }));
+    const right = Math.max.apply(null, curves.flat().map(function (p) { return p[0]; }));
+    const move = function (p) { return [p[0] - left, p[1] + height]; };
+    let path = "M" + pair(move(curves[0][0]));
+    curves.forEach(function (curve) { path += "C" + curve.slice(1).map(function (p) { return pair(move(p)); }).join(" "); });
+    const end = move(curves[1][3]), start = move(curves[0][0]);
+    path += "L" + pair([end[0] - 2, end[1] + GLUE_TAB]) + "L" + pair([start[0] + 2, start[1] + GLUE_TAB]) + "Z";
+    pieces.push(piece("Blatt " + (index + 1), right - left, height + GLUE_TAB, {
+      cut: [path],
+      fold: [line(start[0], start[1], end[0], end[1])],
+      glue: [{ x: start[0] + 2, y: height, w: width - 4, h: GLUE_TAB }],
+      texts: [textAt(part, -left, height * 0.55, width * 0.8, height * 0.6)]
+    }));
+  });
+  return pieces;
+}
+
+// Shapes made of several pieces or with a special outline.
+const multi = {
+  // Pocket with three glue tabs, plus one card per text.
+  pocket: function (item, w, h) {
+    const width = w * 0.84, height = h * 0.6, tab = GLUE_TAB;
+    const notch = height * 0.28;
+    const pocket = piece("Tasche", width + tab * 2, height + tab, {
+      cut: [polygonPath([[tab, 0], [tab + width / 2, notch], [tab + width, 0], [tab + width + tab, 3], [tab + width + tab, height - 3], [tab + width, height], [tab + width - 3, height + tab], [tab + 3, height + tab], [tab, height], [0, height - 3], [0, 3]])],
+      fold: [line(tab, 0, tab, height), line(tab + width, 0, tab + width, height), line(tab, height, tab + width, height)],
+      glue: [{ x: 0, y: 3, w: tab, h: height - 6 }, { x: tab + width, y: 3, w: tab, h: height - 6 }, { x: tab + 3, y: height, w: width - 6, h: tab }],
+      texts: [textIn(item.text, tab, notch, width, height - notch)]
+    });
+    const cards = partsOf(item).map(function (part, index) {
+      return piece("Karte " + (index + 1), w * 0.74, h * 0.64, { texts: [textIn(part, 0, 0, w * 0.74, h * 0.64)] });
+    });
+    return [pocket].concat(cards);
+  },
+  // Lower disc with the topics, upper disc with a window, held by a split pin.
+  wheel: function (item, size) {
+    const parts = partsOf(item);
+    const count = parts.length;
+    const step = 360 / count;
+    const r = size / 2;
+    const disc = ellipsePath(size, size);
+    const dividers = parts.map(function (_part, index) {
+      const end = polar(r, r, r, index * step);
+      return line(r, r, end[0], end[1]);
+    });
+    const lower = piece("Scheibe unten", size, size, {
+      cut: [disc, holePath(r, r)],
+      // Helper lines only; nothing to fold here.
+      thin: dividers,
+      texts: parts.map(function (part, index) {
+        const at = polar(r, r, r * 0.58, (index + 0.5) * step);
+        return textAt(part, at[0], at[1], Math.min(r * 0.75, r * 3 / count), r * 0.3, index * step);
+      })
+    });
+    const inner = r * 0.22, outer = r * 0.9;
+    const a = polar(r, r, inner, 0), b = polar(r, r, outer, 0), c = polar(r, r, outer, step), d = polar(r, r, inner, step);
+    const large = step > 180 ? 1 : 0;
+    const window = "M" + pair(a) + "L" + pair(b) + "A" + num(outer) + " " + num(outer) + " 0 " + large + " 1 " + pair(c)
+      + "L" + pair(d) + "A" + num(inner) + " " + num(inner) + " 0 " + large + " 0 " + pair(a) + "Z";
+    const title = polar(r, r, r * 0.54, 180 + step / 2);
+    const upper = piece("Deckscheibe mit Fenster", size, size, {
+      cut: [disc, window, holePath(r, r)],
+      texts: [textAt(item.text, title[0], title[1], r * 0.8, r * 0.3)]
+    });
+    return [lower, upper];
+  },
+  // One strip per blade, joined at the hole.
+  fan1: function (item, w, h) {
+    const length = w * 0.84, height = h * 0.26;
+    const radius = num(Math.min(6, height / 3));
+    return partsOf(item).map(function (part, index) {
+      return piece("Blatt " + (index + 1), length, height, {
+        cut: [roundRectPath(length, height, radius), holePath(length * 0.07, height / 2)],
+        texts: [textIn(part, length * 0.18, 0, length * 0.8, height)]
+      });
+    });
+  },
+  flower: flowerPieces,
+  // Four hearts in one piece, tips together.
+  foldheart: function (item, size, h, withText) {
+    const s = size / 100;
+    const numbers = HEART_EDGE.match(/\d+(\.\d+)?/g).map(Number);
+    const points = [];
+    for (let index = 0; index < numbers.length; index += 2) points.push([numbers[index], numbers[index + 1]]);
+    const turned = function (point, quarter) {
+      const at = rotatePoint(point, 50, 50, quarter * 90);
+      return pair([(at[0] - 3) * s, (at[1] - 3) * s]);
+    };
+    let path = "M" + turned(points[0], 0);
+    for (let quarter = 0; quarter < 4; quarter += 1) {
+      // Each heart edge: a start point followed by cubic curves.
+      for (let index = 1; index < points.length; index += 3) {
+        path += "C" + points.slice(index, index + 3).map(function (point) { return turned(point, quarter); }).join(" ");
+      }
+    }
+    const side = 94 * s;
+    const centre = 47 * s;
+    const folds = [0, 1, 2, 3].map(function (quarter) { return "M" + num(centre) + " " + num(centre) + "L" + turned(points[0], quarter); });
+    const parts = partsOf(item);
+    const pieces = [piece("Herzen", side, side, {
+      cut: [path + "Z"],
+      fold: folds,
+      texts: HEART_SPOTS.map(function (spot, index) {
+        return textAt(parts[index] || "", (spot.x - 3) * s, (spot.y - 3) * s, 30 * s, 18 * s, spot.turn);
+      })
+    })];
+    if (withText) pieces.push(titleLabel(item, size));
+    return pieces;
+  },
+  // A sleeve (front and back in one) and the strip that slides inside.
+  pullstrip: function (item, w, h) {
+    const sleeve = h * 0.88, tab = GLUE_TAB;
+    const width = w * 2 + tab;
+    const parts = partsOf(item);
+    const stripW = w * 0.84, row = sleeve / parts.length, top = h * 0.12;
+    const strip = piece("Streifen", stripW, h, {
+      texts: parts.map(function (part, index) { return textIn(part, 0, top + row * index, stripW, row); })
+    });
+    // Very wide sleeves do not fit on a page in one piece.
+    if (width > PAGE.h - PAGE.head - PAGE.label) {
+      return [
+        piece("Hülle vorne", w, sleeve, { texts: [textIn(item.text, 0, 0, w, sleeve)] }),
+        piece("Hülle hinten mit Klebelaschen", w + tab * 2, sleeve, {
+          fold: [line(tab, 0, tab, sleeve), line(tab + w, 0, tab + w, sleeve)],
+          glue: [{ x: 0, y: 0, w: tab, h: sleeve }, { x: tab + w, y: 0, w: tab, h: sleeve }]
+        }),
+        strip
+      ];
+    }
+    return [piece("Hülle", width, sleeve, {
+      fold: [line(w, 0, w, sleeve), line(w * 2, 0, w * 2, sleeve)],
+      glue: [{ x: w * 2, y: 0, w: tab, h: sleeve }],
+      texts: [textIn(item.text, 0, 0, w, sleeve)]
+    }), strip];
+  }
+};
+
 // Returns the pieces to cut out for one element.
 export function templateFor(item, options) {
   const withText = Boolean(options && options.withText);
@@ -274,6 +494,8 @@ export function templateFor(item, options) {
     pieces = [piece("Rahmen für dein Bild", w, h, { texts: [textIn(caption, 0, 0, w, h)] })];
   } else if (Object.hasOwn(folding, item.type)) {
     pieces = folding[item.type](item, w, h, withText);
+  } else if (Object.hasOwn(multi, item.type)) {
+    pieces = multi[item.type](item, w, h, withText);
   } else {
     return [];
   }

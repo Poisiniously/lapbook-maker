@@ -436,3 +436,16 @@ test("every folding book has a print pattern whose pieces fit on the page", () =
   const long = normalizeElement({ type: "foldstrip", parts: Array(10).fill("x") }, true);
   assert.ok(templateFor(long).length > 1);
 });
+
+test("every element type has a print pattern", () => {
+  for (const type of Object.keys(templates)) {
+    const item = normalizeElement({ ...templates[type], id: "a" }, true);
+    const pieces = templateFor(item, { withText: true });
+    assert.ok(pieces.length > 0, type);
+    for (const entry of pieces) {
+      const drawing = entry.cut.concat(entry.fold, entry.thin, entry.marks).join("");
+      assert.ok(!drawing.includes("NaN") && !drawing.includes("undefined"), type);
+      assert.ok(entry.w > 0 && entry.h > 0, type);
+    }
+  }
+});

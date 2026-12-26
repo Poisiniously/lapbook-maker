@@ -1,8 +1,8 @@
 // Builds the DOM for every element type (folds, cards, shapes, booklets, wheels).
-import { clamp, makeLabel } from "./util.js?v=modules-35";
-import { shadeColor, tintColor, polygonClipPath, makeShape, outlineShapes } from "./shapes.js?v=modules-35";
-import { catalogTypes, multiPartCounts, squareTypes, typeName } from "./data.js?v=modules-35";
-import { maxPartsFor, defaultPartLabel } from "./model.js?v=modules-35";
+import { clamp, makeLabel } from "./util.js?v=modules-36";
+import { shadeColor, tintColor, polygonClipPath, makeShape, outlineShapes } from "./shapes.js?v=modules-36";
+import { catalogTypes, multiPartCounts, squareTypes, typeName } from "./data.js?v=modules-36";
+import { maxPartsFor, defaultPartLabel } from "./model.js?v=modules-36";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
@@ -13,7 +13,7 @@ export const pocketCards = new Map();
 // Round petal in a 100x100 box; the base spans the full width and sits on a center edge.
 // Two cubic Beziers, left open so no line is drawn along the fold.
 // On triangles and squares the sides lean inward, so the petal bulges less to stay inside when closed.
-function petalShape(sides) {
+export function petalShape(sides) {
   const x = sides >= 5 ? -12 : sides === 4 ? 0 : 12;
   const curves = [
     [[0, 100], [x, 45], [x < 0 ? 10 : x + 8, 0], [50, 0]],
@@ -292,9 +292,9 @@ function makePetal(item, index, text, path) {
 
 // Folding heart: four hearts in one piece, tips in the middle. Heart 0 is glued down,
 // each further heart hangs on the one before and turns around their shared diagonal.
-const HEART_FILL = "M 50,50 L 26,26 C 19,19 20,3 34,3 C 43,3 49,8 50,14 C 51,8 57,3 66,3 C 80,3 81,19 74,26 Z";
-const HEART_EDGE = "M 26,26 C 19,19 20,3 34,3 C 43,3 49,8 50,14 C 51,8 57,3 66,3 C 80,3 81,19 74,26";
-const HEART_SPOTS = [
+export const HEART_FILL = "M 50,50 L 26,26 C 19,19 20,3 34,3 C 43,3 49,8 50,14 C 51,8 57,3 66,3 C 80,3 81,19 74,26 Z";
+export const HEART_EDGE = "M 26,26 C 19,19 20,3 34,3 C 43,3 49,8 50,14 C 51,8 57,3 66,3 C 80,3 81,19 74,26";
+export const HEART_SPOTS = [
   { x: 50, y: 22, turn: 0 }, { x: 78, y: 50, turn: 90 },
   { x: 50, y: 78, turn: 0 }, { x: 22, y: 50, turn: -90 }
 ];

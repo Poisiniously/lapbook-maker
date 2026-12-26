@@ -1,7 +1,7 @@
 // Print view for the cutting patterns: a preview on screen, A4 pages on paper.
 import { state } from "./state.js";
-import { typeName } from "./data.js?v=modules-35";
-import { layoutPages, hasTemplate, wrapLines, PAGE } from "./print-templates.js?v=modules-35";
+import { typeName } from "./data.js?v=modules-36";
+import { layoutPages, hasTemplate, wrapLines, PAGE } from "./print-templates.js?v=modules-36";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const paperNames = {
@@ -66,6 +66,9 @@ function svgNode(tag, attributes, parent) {
 
 function drawText(group, box) {
   if (!box.text) return;
+  if (box.angle) {
+    group = svgNode("g", { transform: "rotate(" + box.angle + " " + (box.x + box.w / 2) + " " + (box.y + box.h / 2) + ")" }, group);
+  }
   const size = 4, leading = 4.8;
   const max = Math.max(4, Math.floor((box.w - 4) / (size * 0.55)));
   const lines = wrapLines(box.text, max).slice(0, Math.max(1, Math.floor(box.h / leading)));
@@ -93,6 +96,7 @@ function drawPiece(svg, entry) {
   const line = { fill: "none", stroke: "#000", "vector-effect": "non-scaling-stroke" };
   entry.cut.forEach(function (d) { svgNode("path", Object.assign({ d: d, "stroke-width": 1.2 }, line), group); });
   entry.fold.forEach(function (d) { svgNode("path", Object.assign({ d: d, "stroke-width": 0.9, "stroke-dasharray": "6 4" }, line), group); });
+  entry.thin.forEach(function (d) { svgNode("path", Object.assign({ d: d, "stroke-width": 0.5 }, line, { stroke: "#aaa" }), group); });
   entry.marks.forEach(function (d) { svgNode("path", Object.assign({ d: d, "stroke-width": 3 }, line), group); });
   entry.texts.forEach(function (box) { drawText(group, box); });
 }
