@@ -1,12 +1,12 @@
 // Stage: element rendering on the paper, selection, dragging, zoom and the card popup.
 import { state } from "./state.js";
-import { clamp } from "./util.js?v=modules-36";
-import { isOutsideStage } from "./model.js?v=modules-36";
-import { tintColor } from "./shapes.js?v=modules-36";
-import { renderElement, getPanelTexts, syncToggleButton, syncBookletToggle, foldFlapTypes, bookletLeafCount, bladeAngles, pocketCards, fitPhotoFrame, syncStepbook, syncPullstrip } from "./render.js?v=modules-36";
-import { compressImageFile } from "./cover.js?v=modules-36";
-import { showToast } from "./ui.js?v=modules-36";
-import { renderRemoteSelections } from "./collab.js?v=modules-36";
+import { clamp } from "./util.js?v=modules-37";
+import { isOutsideStage } from "./model.js?v=modules-37";
+import { tintColor } from "./shapes.js?v=modules-37";
+import { renderElement, getPanelTexts, syncToggleButton, syncBookletToggle, foldFlapTypes, bookletLeafCount, bladeAngles, pocketCards, fitPhotoFrame, syncStepbook, syncPullstrip } from "./render.js?v=modules-37";
+import { compressImageFile } from "./cover.js?v=modules-37";
+import { showToast } from "./ui.js?v=modules-37";
+import { renderRemoteSelections } from "./collab.js?v=modules-37";
 
 let suppressNextClick = false;
 let suppressClickTimer = null;
@@ -93,16 +93,26 @@ export function renderElementById(id) {
   renderRemoteSelections();
 }
 
+const MIN_ZOOM = 0.6;
+// High enough that the small text is readable on a phone.
+const MAX_ZOOM = 4;
+
+export function zoomStep(direction) {
+  const step = state.zoom > 1.501 || (direction > 0 && state.zoom > 1.499) ? 0.5 : 0.1;
+  state.zoom += direction * step;
+  applyZoom();
+}
+
 export function applyZoom() {
-  state.zoom = clamp(Number(state.zoom) || 1, 0.6, 1.5);
+  state.zoom = clamp(Number(state.zoom) || 1, MIN_ZOOM, MAX_ZOOM);
   scaler.style.maxWidth = "none";
   const baseWidth = state.closed ? 450 : 900;
   scaler.style.width = "min(" + Math.round(baseWidth * state.zoom) + "px, " + Math.round(state.zoom * 100) + "%)";
   zoomLabel.textContent = Math.round(state.zoom * 100) + "%";
   const zoomOut = document.getElementById("zoom-out");
   const zoomIn = document.getElementById("zoom-in");
-  if (zoomOut) zoomOut.disabled = state.zoom <= 0.601;
-  if (zoomIn) zoomIn.disabled = state.zoom >= 1.499;
+  if (zoomOut) zoomOut.disabled = state.zoom <= MIN_ZOOM + 0.001;
+  if (zoomIn) zoomIn.disabled = state.zoom >= MAX_ZOOM - 0.001;
 }
 
 const pocketModal = document.getElementById("pocket-modal");
@@ -200,6 +210,8 @@ stage.addEventListener("pointerdown", function (event) {
     pointerId: event.pointerId,
     offsetX: event.clientX - rect.left - (item.x / 1000) * rect.width,
     offsetY: event.clientY - rect.top - (item.y / 700) * rect.height,
+    fromX: item.x,
+    fromY: item.y,
     startX: event.clientX,
     startY: event.clientY,
     moved: false,
@@ -408,6 +420,21 @@ function togglePanel(panelItem, panelNode, panelIndex) {
     renderStage();
   }
   app.persist();
+}
+
+// A second finger turns the gesture into a zoom: undo what the first one has moved.
+export function cancelDrag() {
+  const drag = state.drag;
+  if (!drag) return;
+  state.drag = null;
+  armClickSuppression();
+  if (!drag.moved) return;
+  const item = state.project.elements.find(function (entry) { return entry.id === drag.id; });
+  if (item) {
+    item.x = drag.fromX;
+    item.y = drag.fromY;
+  }
+  renderStage();
 }
 
 function finishDrag(event) {

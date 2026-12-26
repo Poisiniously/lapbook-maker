@@ -1,7 +1,7 @@
 // Print view for the cutting patterns: a preview on screen, A4 pages on paper.
 import { state } from "./state.js";
-import { typeName } from "./data.js?v=modules-36";
-import { layoutPages, hasTemplate, wrapLines, PAGE } from "./print-templates.js?v=modules-36";
+import { typeName } from "./data.js?v=modules-37";
+import { layoutPages, hasTemplate, wrapLines, PAGE } from "./print-templates.js?v=modules-37";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const paperNames = {

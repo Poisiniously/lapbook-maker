@@ -1,12 +1,12 @@
 // Toolbar: title, paper color, guides, new and clear, zoom and undo/redo buttons.
 import { state } from "./state.js";
-import { clamp } from "./util.js?v=modules-36";
-import { defaults, cloneData } from "./model.js?v=modules-36";
-import { showToast, confirmAction } from "./ui.js?v=modules-36";
-import { undo, redo } from "./history.js?v=modules-36";
-import { replayClass, renderStage, applyZoom } from "./stage.js?v=modules-36";
-import { renderInspector } from "./inspector.js?v=modules-36";
-import { persist } from "./storage.js?v=modules-36";
+import { clamp } from "./util.js?v=modules-37";
+import { defaults, cloneData } from "./model.js?v=modules-37";
+import { showToast, confirmAction } from "./ui.js?v=modules-37";
+import { undo, redo } from "./history.js?v=modules-37";
+import { replayClass, renderStage, applyZoom, zoomStep } from "./stage.js?v=modules-37";
+import { renderInspector } from "./inspector.js?v=modules-37";
+import { persist } from "./storage.js?v=modules-37";
 
 export function initToolbar() {
   const stage = document.getElementById("lapbook-stage");
@@ -87,8 +87,8 @@ export function initToolbar() {
     showToast("Lapbook zurückgesetzt");
   });
 
-  document.getElementById("zoom-in").addEventListener("click", function () { state.zoom = clamp(state.zoom + 0.1, 0.6, 1.5); applyZoom(); });
-  document.getElementById("zoom-out").addEventListener("click", function () { state.zoom = clamp(state.zoom - 0.1, 0.6, 1.5); applyZoom(); });
+  document.getElementById("zoom-in").addEventListener("click", function () { zoomStep(1); });
+  document.getElementById("zoom-out").addEventListener("click", function () { zoomStep(-1); });
   document.getElementById("zoom-label").addEventListener("click", function () { state.zoom = 1; applyZoom(); });
   document.getElementById("zoom-fit").addEventListener("click", function () {
     // Fit the whole stage (10:7 open, 5:7 closed) into the visible workspace.

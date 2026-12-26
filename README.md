@@ -21,7 +21,7 @@ Each shape has an info popup with a short craft guide.
 - Drag, resize, rotate, recolor, duplicate, reorder and delete elements.
 - Multi-part shapes have one text field per part. The limits depend on the shape (for example up to 10 pages in a Faltbuch, 5 facts in a Ziehstreifen).
 - Photos can be cropped.
-- Undo and redo, zoom, light and dark mode.
+- Undo and redo, zoom (pinch with two fingers on touchscreens), light and dark mode.
 
 | Shortcut | Action |
 | --- | --- |
