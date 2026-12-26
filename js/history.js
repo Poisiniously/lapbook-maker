@@ -1,8 +1,9 @@
 // Undo and redo: snapshots of the project, grouped so quick changes form one step.
+import { t } from "./i18n.js?v=modules-38";
 import { state } from "./state.js";
-import { historySignature } from "./model.js?v=modules-37";
-import { renderStage } from "./stage.js?v=modules-37";
-import { renderInspector } from "./inspector.js?v=modules-37";
+import { historySignature } from "./model.js?v=modules-38";
+import { renderStage } from "./stage.js?v=modules-38";
+import { renderInspector } from "./inspector.js?v=modules-38";
 
 const app = {};
 const projectTitleInput = document.getElementById("project-title");
@@ -69,5 +70,5 @@ function stepHistory(from, to, emptyMessage) {
   history.restoring = false;
 }
 
-export function undo() { stepHistory(history.undo, history.redo, "Nichts zum Rückgängigmachen"); }
-export function redo() { stepHistory(history.redo, history.undo, "Nichts zum Wiederholen"); }
+export function undo() { stepHistory(history.undo, history.redo, t("Nichts zum Rückgängigmachen")); }
+export function redo() { stepHistory(history.redo, history.undo, t("Nichts zum Wiederholen")); }

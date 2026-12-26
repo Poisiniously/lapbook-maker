@@ -1,12 +1,13 @@
 // Export and import of .lapbook.json files.
+import { t } from "./i18n.js?v=modules-38";
 import { state } from "./state.js";
-import { templates, MAX_ELEMENTS } from "./data.js?v=modules-37";
-import { renderStage } from "./stage.js?v=modules-37";
-import { renderInspector } from "./inspector.js?v=modules-37";
-import { showToast, confirmAction } from "./ui.js?v=modules-37";
-import { defaults, migrateType, normalizeElement, normalizeCover } from "./model.js?v=modules-37";
-import { persist } from "./storage.js?v=modules-37";
-import { sanitizeExportFilename } from "./util.js?v=modules-37";
+import { templates, MAX_ELEMENTS } from "./data.js?v=modules-38";
+import { renderStage } from "./stage.js?v=modules-38";
+import { renderInspector } from "./inspector.js?v=modules-38";
+import { showToast, confirmAction } from "./ui.js?v=modules-38";
+import { defaults, migrateType, normalizeElement, normalizeCover } from "./model.js?v=modules-38";
+import { persist } from "./storage.js?v=modules-38";
+import { sanitizeExportFilename } from "./util.js?v=modules-38";
 
 function download(filename, content, type) {
   const blob = new Blob([content], { type: type });
@@ -22,7 +23,7 @@ function download(filename, content, type) {
 
 export function loadFromImport(parsed) {
   return {
-    title: String(parsed.title != null ? parsed.title : "Importiertes Lapbook").slice(0, 60),
+    title: String(parsed.title != null ? parsed.title : t("Importiertes Lapbook")).slice(0, 60),
     paper: /^#[0-9a-f]{6}$/i.test(parsed.paper) ? parsed.paper : defaults.paper,
     guides: parsed.guides !== false,
     cover: normalizeCover(parsed.cover),
@@ -37,7 +38,7 @@ export function initFileButtons() {
   document.getElementById("export-project").addEventListener("click", function () {
     const safeName = sanitizeExportFilename(state.project.title);
     download(safeName + ".lapbook.json", JSON.stringify({ format: "lapbook-maker", version: 2, title: state.project.title, paper: state.project.paper, guides: state.project.guides !== false, cover: normalizeCover(state.project.cover), elements: state.project.elements }, null, 2), "application/json");
-    showToast("Lapbook exportiert");
+    showToast(t("Lapbook exportiert"));
   });
 
   const importInput = document.getElementById("import-file");
@@ -49,25 +50,25 @@ export function initFileButtons() {
     reader.onload = async function () {
       try {
         const parsed = JSON.parse(String(reader.result));
-        if (!parsed || !Array.isArray(parsed.elements)) throw new Error("Ungültige Lapbook-Datei");
-        if (parsed.elements.length > MAX_ELEMENTS) throw new Error("Die Datei enthält mehr als " + MAX_ELEMENTS + " Elemente.");
-        const next = { title: String(parsed.title != null ? parsed.title : "Importiertes Lapbook").slice(0, 60), paper: parsed.paper, guides: parsed.guides !== false, cover: parsed.cover, elements: parsed.elements, selectedId: null };
+        if (!parsed || !Array.isArray(parsed.elements)) throw new Error(t("Ungültige Lapbook-Datei"));
+        if (parsed.elements.length > MAX_ELEMENTS) throw new Error(t("Die Datei enthält mehr als {n} Elemente.", { n: MAX_ELEMENTS }));
+        const next = { title: String(parsed.title != null ? parsed.title : t("Importiertes Lapbook")).slice(0, 60), paper: parsed.paper, guides: parsed.guides !== false, cover: parsed.cover, elements: parsed.elements, selectedId: null };
         // Drop removed element types instead of rejecting the whole file.
         next.elements = next.elements.filter(function (item) { return !(item && item.type === "tab"); });
         const valid = next.elements.every(function (item) { return item && typeof item === "object" && Object.hasOwn(templates, migrateType(item.type)); });
-        if (!valid) throw new Error("Die Datei enthält unbekannte Elemente.");
+        if (!valid) throw new Error(t("Die Datei enthält unbekannte Elemente."));
 
         const hasCover = Boolean(state.project.cover && (state.project.cover.drawing || state.project.cover.image));
         const hasCurrentProject = state.project.elements.length > 0 || hasCover || state.project.title !== defaults.title || state.project.paper !== defaults.paper || state.project.guides !== defaults.guides;
         if (hasCurrentProject) {
           const ok = await confirmAction({
-            title: "Lapbook importieren?",
-            message: "Der Import ersetzt dein aktuelles Lapbook. Möchtest du fortfahren?",
-            confirmLabel: "Importieren",
+            title: t("Lapbook importieren?"),
+            message: t("Der Import ersetzt dein aktuelles Lapbook. Möchtest du fortfahren?"),
+            confirmLabel: t("Importieren"),
             danger: false
           });
           if (!ok) {
-            showToast("Import abgebrochen");
+            showToast(t("Import abgebrochen"));
             importInput.value = "";
             return;
           }
@@ -78,13 +79,13 @@ export function initFileButtons() {
         renderStage();
         renderInspector();
         persist(true);
-        showToast("Lapbook importiert");
+        showToast(t("Lapbook importiert"));
       } catch (error) {
-        showToast(error.message || "Datei konnte nicht importiert werden.");
+        showToast(error.message || t("Datei konnte nicht importiert werden."));
       }
       importInput.value = "";
     };
-    reader.onerror = function () { showToast("Datei konnte nicht gelesen werden."); importInput.value = ""; };
+    reader.onerror = function () { showToast(t("Datei konnte nicht gelesen werden.")); importInput.value = ""; };
     reader.readAsText(file);
   });
 }

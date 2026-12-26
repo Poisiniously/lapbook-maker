@@ -1,13 +1,14 @@
 // Element actions: add, duplicate, delete and change the stacking order.
+import { t } from "./i18n.js?v=modules-38";
 import { state } from "./state.js";
-import { clamp } from "./util.js?v=modules-37";
-import { templates, vibrantColors, INK_COLOR, typeName, MAX_ELEMENTS } from "./data.js?v=modules-37";
-import { replayClass, renderStage } from "./stage.js?v=modules-37";
-import { renderInspector } from "./inspector.js?v=modules-37";
-import { showToast } from "./ui.js?v=modules-37";
-import { uid, cloneData, normalizeElement } from "./model.js?v=modules-37";
-import { persist } from "./storage.js?v=modules-37";
-import { notifyCollabSelection } from "./collab.js?v=modules-37";
+import { clamp } from "./util.js?v=modules-38";
+import { templates, vibrantColors, INK_COLOR, typeName, MAX_ELEMENTS } from "./data.js?v=modules-38";
+import { replayClass, renderStage } from "./stage.js?v=modules-38";
+import { renderInspector } from "./inspector.js?v=modules-38";
+import { showToast } from "./ui.js?v=modules-38";
+import { uid, cloneData, normalizeElement } from "./model.js?v=modules-38";
+import { persist } from "./storage.js?v=modules-38";
+import { notifyCollabSelection } from "./collab.js?v=modules-38";
 
 const stageElements = document.getElementById("stage-elements");
 const selectionLabel = document.getElementById("selection-label");
@@ -103,7 +104,7 @@ export function addElement(type, sourceButton) {
   const template = templates[type];
   if (!template) return;
   if (state.project.elements.length >= MAX_ELEMENTS) {
-    showToast("Maximal " + MAX_ELEMENTS + " Elemente möglich.");
+    showToast(t("Maximal {n} Elemente möglich.", { n: MAX_ELEMENTS }));
     return;
   }
   const count = state.project.elements.length;
@@ -124,7 +125,7 @@ export function addElement(type, sourceButton) {
   persist(true);
   notifyCollabSelection(item.id);
   animateFlyOut(sourceButton, stageElements.querySelector('[data-id="' + item.id + '"]'));
-  showToast(typeName(type) + " hinzugefügt");
+  showToast(t("{name} hinzugefügt", { name: typeName(type) }));
 }
 
 export function copySelected() {
@@ -134,7 +135,7 @@ export function copySelected() {
   state.clipboardFromCut = false;
   state.pasteCount = 0;
   updateQuickActions();
-  showToast("Element kopiert");
+  showToast(t("Element kopiert"));
 }
 
 export function cutSelected() {
@@ -149,13 +150,13 @@ export function cutSelected() {
   renderInspector();
   persist(true);
   notifyCollabSelection(null);
-  showToast("Element ausgeschnitten");
+  showToast(t("Element ausgeschnitten"));
 }
 
 export function pasteClipboard() {
   if (!state.clipboard) return;
   if (state.project.elements.length >= MAX_ELEMENTS) {
-    showToast("Maximal " + MAX_ELEMENTS + " Elemente möglich.");
+    showToast(t("Maximal {n} Elemente möglich.", { n: MAX_ELEMENTS }));
     return;
   }
   const offset = state.clipboardFromCut && state.pasteCount === 0 ? 0 : 24 * (state.pasteCount + 1);
@@ -177,14 +178,14 @@ export function pasteClipboard() {
   persist(true);
   notifyCollabSelection(copy.id);
   replayClass(stageElements.querySelector('[data-id="' + copy.id + '"]'), "pop-in");
-  showToast("Element eingefügt");
+  showToast(t("Element eingefügt"));
 }
 
 export function duplicateSelected() {
   const item = getSelected();
   if (!item) return;
   if (state.project.elements.length >= MAX_ELEMENTS) {
-    showToast("Maximal " + MAX_ELEMENTS + " Elemente möglich.");
+    showToast(t("Maximal {n} Elemente möglich.", { n: MAX_ELEMENTS }));
     return;
   }
   const copy = Object.assign({}, item, {
@@ -204,7 +205,7 @@ export function duplicateSelected() {
   persist(true);
   notifyCollabSelection(copy.id);
   replayClass(stageElements.querySelector('[data-id="' + copy.id + '"]'), "pop-in");
-  showToast("Element dupliziert");
+  showToast(t("Element dupliziert"));
 }
 
 export function deleteSelected() {
@@ -215,7 +216,7 @@ export function deleteSelected() {
   renderInspector();
   persist(true);
   notifyCollabSelection(null);
-  showToast("Element entfernt");
+  showToast(t("Element entfernt"));
 }
 
 function moveLayer(direction) {
@@ -239,7 +240,7 @@ export function selectElement(id, force) {
     node.classList.toggle("selected", node.dataset.id === id);
   });
   const selected = getSelected();
-  selectionLabel.textContent = selected ? typeName(selected.type) : "Nichts ausgewählt";
+  selectionLabel.textContent = selected ? typeName(selected.type) : t("Nichts ausgewählt");
   renderInspector();
   notifyCollabSelection(id);
 }

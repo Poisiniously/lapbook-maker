@@ -11,7 +11,7 @@
     "start": "node server.js",
     "build": "node --check server.js && node --check app.js && for f in lib/*.js js/*.js; do node --check \"$f\" || exit 1; done",
     "lint": "eslint .",
-    "test": "node --test tests/core.test.js tests/collab.test.js"
+    "test": "node --test tests/core.test.js tests/collab.test.js tests/i18n.test.js"
   },
   "dependencies": {
     "express": "^4.21.2",

@@ -1,9 +1,10 @@
 // Properties panel: field markup, part editors and the bindings that write changes back.
-import { clamp } from "./util.js?v=modules-37";
-import { getPanelTexts, syncParts, bookletLeafCount, foldFlapTypes, fitPhotoFrame } from "./render.js?v=modules-37";
-import { multiPartCounts, minPartCounts, pointRanges, templates, templateInfo, squareTypes } from "./data.js?v=modules-37";
-import { defaultPartLabel } from "./model.js?v=modules-37";
-import { openCropDialog } from "./crop.js?v=modules-37";
+import { t, translateDom } from "./i18n.js?v=modules-38";
+import { clamp } from "./util.js?v=modules-38";
+import { getPanelTexts, syncParts, bookletLeafCount, foldFlapTypes, fitPhotoFrame } from "./render.js?v=modules-38";
+import { multiPartCounts, minPartCounts, pointRanges, templates, templateInfo, squareTypes } from "./data.js?v=modules-38";
+import { defaultPartLabel } from "./model.js?v=modules-38";
+import { openCropDialog } from "./crop.js?v=modules-38";
 
 const app = {};
 const inspector = document.getElementById("inspector-content");
@@ -17,28 +18,28 @@ function renderPartFields(item) {
   const maxParts = app.maxPartsFor(item.type);
   const parts = getPanelTexts(item, multiPartCounts[item.type] || 2).slice(0, maxParts);
   const partNames = {
-    foldstrip: "Seite", wheel: "Segment", flower: "Blütenblatt",
-    pocket: "Karte", fan1: "Fächerblatt",
-    foldcross: "Klappe", foldheart: "Herz", envelope: "Klappe", stepbook: "Stufe", pullstrip: "Fakt",
-    flipflap: "Klappe", booklet: "Seite"
+    foldstrip: t("Seite"), wheel: t("Segment"), flower: t("Blütenblatt"),
+    pocket: t("Karte"), fan1: t("Fächerblatt"),
+    foldcross: t("Klappe"), foldheart: t("Herz"), envelope: t("Klappe"), stepbook: t("Stufe"), pullstrip: t("Fakt"),
+    flipflap: t("Klappe"), booklet: t("Seite")
   };
-  const partName = partNames[item.type] || "Teil";
+  const partName = partNames[item.type] || t("Teil");
   // Shapes with a fixed number of parts get no count and no add/remove buttons.
   const fixed = minPartCounts[item.type] === maxParts;
   let html = '<div class="parts-editor' + (fixed ? ' is-fixed' : '') + '"><div class="parts-editor-heading"><strong>Einzelne Felder</strong>' + (fixed ? '' : '<span>' + parts.length + ' / ' + maxParts + '</span>') + '</div>';
   parts.forEach(function (part, index) {
     const label = item.type === "hexfold"
-      ? (index === 0 ? "Innenseite oben" : (parts.length === 2 ? "Innenseite unten" : "Innenseite unten " + index))
+      ? (index === 0 ? t("Innenseite oben") : (parts.length === 2 ? t("Innenseite unten") : t("Innenseite unten {n}", { n: index })))
       : item.type === "booklet"
-        ? (index === 0 ? "Innenseite Deckel" : "Seite " + index)
-        : item.type === "envelope" && index === 4 ? "Mitte" : (partName + " " + (index + 1));
+        ? (index === 0 ? t("Innenseite Deckel") : t("Seite {n}", { n: index }))
+        : item.type === "envelope" && index === 4 ? t("Mitte") : (partName + " " + (index + 1));
     html += '<div class="part-field-row"><label class="field"><span class="field-label">' + label + '</span><textarea data-part-index="' + index + '" aria-label="' + label + '" maxlength="500" rows="2">' + app.escapeHtml(part) + '</textarea></label>';
-    if (!fixed) html += '<button type="button" class="part-remove" data-part-remove="' + index + '" aria-label="' + label + ' entfernen" title="Teil entfernen"' + (parts.length <= (minPartCounts[item.type] || 1) ? ' disabled' : '') + '>−</button>';
+    if (!fixed) html += '<button type="button" class="part-remove" data-part-remove="' + index + '" aria-label="' + t("{label} entfernen", { label: label }) + '" title="Teil entfernen"' + (parts.length <= (minPartCounts[item.type] || 1) ? ' disabled' : '') + '>−</button>';
     html += '</div>';
   });
   if (!fixed) {
     html += '<button type="button" class="part-add" data-part-add' + (parts.length >= maxParts ? ' disabled' : '') + '>＋ Teil hinzufügen</button>';
-    html += '<p class="field-help">Jeder Teil hat ein eigenes Textfeld. Du kannst bis zu ' + maxParts + ' Teile verwenden.</p>';
+    html += '<p class="field-help">' + t("Jeder Teil hat ein eigenes Textfeld. Du kannst bis zu {n} Teile verwenden.", { n: maxParts }) + '</p>';
   }
   if (item.type === "booklet") html += '<p class="field-help">Das erste Feld ist die Innenseite des Deckels (links beim Öffnen), Seite 1 liegt rechts daneben usw.</p>';
   if (item.type === "stepbook") html += '<p class="field-help">Erste Zeile = Überschrift auf der Stufe. Weitere Zeilen = Text auf dem Blatt.</p>';
@@ -49,14 +50,14 @@ function renderPartFields(item) {
 }
 
 const elementSwatches = [
-  { hex: "#e7dafa", label: "Lavendel" },
-  { hex: "#f8d3df", label: "Rosé" },
-  { hex: "#ffe7ae", label: "Sonnengelb" },
-  { hex: "#d5e9df", label: "Mintgrün" },
-  { hex: "#d9e7f7", label: "Himmelblau" },
-  { hex: "#ff9f43", label: "Orange" },
-  { hex: "#ff6b6b", label: "Koralle" },
-  { hex: "#54a0ff", label: "Azurblau" }
+  { hex: "#e7dafa", label: t("Lavendel") },
+  { hex: "#f8d3df", label: t("Rosé") },
+  { hex: "#ffe7ae", label: t("Sonnengelb") },
+  { hex: "#d5e9df", label: t("Mintgrün") },
+  { hex: "#d9e7f7", label: t("Himmelblau") },
+  { hex: "#ff9f43", label: t("Orange") },
+  { hex: "#ff6b6b", label: t("Koralle") },
+  { hex: "#54a0ff", label: t("Azurblau") }
 ];
 
 function fieldMarkup(label, id, value, options) {
@@ -115,32 +116,33 @@ export function renderInspector() {
   const item = app.getSelected();
   if (!item) {
     inspector.innerHTML = '<div class="inspector-empty"><div class="empty-selection-icon">＋</div><strong>Wähle ein Element aus</strong><p>Klicke auf ein Element auf der Arbeitsfläche, um Text, Größe, Farbe und Form anzupassen.</p></div>';
+    translateDom(inspector);
     return;
   }
 
   const primaryLabels = {
-    flap: "Vorderseite (Klappe)", booklet: "Titel (Deckel)", banner: "Überschrift",
-    foldstrip: "Titel", wheel: "Titel", flower: "Text in der Mitte",
-    pocket: "Beschriftung der Tasche", fan1: "Titel",
-    foldcross: "Text in der Mitte", foldheart: "Titel (geschlossenes Herz)", envelope: "Titel (geschlossen)", stepbook: "Titel (Deckblatt)", matchbook: "Titel (Deckel)", pullstrip: "Titel (Hülle)",
-    hexfold: "Text auf der Oberseite",
-    flipflap: "Titel (Rücken)",
-    photo: "Bildunterschrift (optional)"
+    flap: t("Vorderseite (Klappe)"), booklet: t("Titel (Deckel)"), banner: t("Überschrift"),
+    foldstrip: t("Titel"), wheel: t("Titel"), flower: t("Text in der Mitte"),
+    pocket: t("Beschriftung der Tasche"), fan1: t("Titel"),
+    foldcross: t("Text in der Mitte"), foldheart: t("Titel (geschlossenes Herz)"), envelope: t("Titel (geschlossen)"), stepbook: t("Titel (Deckblatt)"), matchbook: t("Titel (Deckel)"), pullstrip: t("Titel (Hülle)"),
+    hexfold: t("Text auf der Oberseite"),
+    flipflap: t("Titel (Rücken)"),
+    photo: t("Bildunterschrift (optional)")
   };
   const secondaryLabels = {
-    flap: "Text auf der Innenseite", matchbook: "Text auf der Innenseite"
+    flap: t("Text auf der Innenseite"), matchbook: t("Text auf der Innenseite")
   };
 
   let html = '<section class="inspector-group"><div class="group-heading"><h3>Inhalt</h3><span class="element-kind">' + app.typeName(item.type) + '</span>' + (templateInfo[item.type] ? '<button type="button" class="info-button" data-info-type="' + item.type + '" aria-label="Info und Bastelanleitung" title="Info und Bastelanleitung">ⓘ</button>' : '') + '</div>';
 
   if (item.type === "photo") {
     html += '<div class="photo-actions">';
-    html += '<button type="button" class="button cover-upload-btn" id="photo-pick-image">' + (item.image ? 'Bild ersetzen …' : 'Bild hochladen …') + '</button>';
+    html += '<button type="button" class="button cover-upload-btn" id="photo-pick-image">' + (item.image ? t('Bild ersetzen …') : t('Bild hochladen …')) + '</button>';
     html += '<button type="button" class="button cover-upload-btn" id="photo-crop-image"' + (!item.image ? ' disabled' : '') + '>Zuschneiden</button>';
     html += '<button type="button" class="button button-danger cover-clear-btn" id="photo-remove-image"' + (!item.image ? ' disabled' : '') + '>Bild entfernen</button></div>';
   }
 
-  html += fieldMarkup(primaryLabels[item.type] || "Text", "element-text", item.text, { kind: "textarea", maxLength: 500 });
+  html += fieldMarkup(primaryLabels[item.type] || t("Text"), "element-text", item.text, { kind: "textarea", maxLength: 500 });
 
   if (secondaryLabels[item.type]) {
     html += fieldMarkup(secondaryLabels[item.type], "element-secondary", item.secondary, { kind: "textarea", maxLength: 500 });
@@ -155,7 +157,7 @@ export function renderInspector() {
   }
 
   if (pointRanges[item.type]) {
-    html += fieldMarkup(item.type === "star" ? "Zacken" : "Ecken", "shape-points", item.points, { kind: "range", min: pointRanges[item.type][0], max: pointRanges[item.type][1], step: 1 });
+    html += fieldMarkup(item.type === "star" ? t("Zacken") : t("Ecken"), "shape-points", item.points, { kind: "range", min: pointRanges[item.type][0], max: pointRanges[item.type][1], step: 1 });
   }
 
   if (item.type === "flower") {
@@ -171,20 +173,21 @@ export function renderInspector() {
   html += '</section>';
   html += '<section class="inspector-group"><div class="group-heading"><h3>Größe & Position</h3></div>';
   if (["banner", "note", "roundrect", "flap", "pocket"].includes(item.type)) {
-    html += fieldMarkup("Breite", "element-width", item.w, { kind: "range", min: 45, max: 600, step: 5 }) + fieldMarkup("Höhe", "element-height", item.h, { kind: "range", min: 40, max: 500, step: 5 });
+    html += fieldMarkup(t("Breite"), "element-width", item.w, { kind: "range", min: 45, max: 600, step: 5 }) + fieldMarkup(t("Höhe"), "element-height", item.h, { kind: "range", min: 40, max: 500, step: 5 });
   } else {
     const spec = sizeSpecFor(item);
-    html += fieldMarkup("Größe", "element-size", spec.currentPct, { kind: "range", min: spec.minPct, max: spec.maxPct, step: 5, unit: "%", resetTitle: "Klicken, um auf 100 % zurückzusetzen" });
+    html += fieldMarkup(t("Größe"), "element-size", spec.currentPct, { kind: "range", min: spec.minPct, max: spec.maxPct, step: 5, unit: "%", resetTitle: t("Klicken, um auf 100 % zurückzusetzen") });
   }
-  html += '<div class="inline-fields position-fields">' + fieldMarkup("X-Position", "element-x", item.x, { kind: "number", min: -1000, max: 999, step: 1 }) + fieldMarkup("Y-Position", "element-y", item.y, { kind: "number", min: -700, max: 699, step: 1 }) + '</div>';
-  html += fieldMarkup("Drehung", "element-rotation", item.rotation, { kind: "range", min: -360, max: 360, step: 5, unit: "°", resetTitle: "Klicken, um auf 0° zurückzusetzen" });
+  html += '<div class="inline-fields position-fields">' + fieldMarkup(t("X-Position"), "element-x", item.x, { kind: "number", min: -1000, max: 999, step: 1 }) + fieldMarkup(t("Y-Position"), "element-y", item.y, { kind: "number", min: -700, max: 699, step: 1 }) + '</div>';
+  html += fieldMarkup(t("Drehung"), "element-rotation", item.rotation, { kind: "range", min: -360, max: 360, step: 5, unit: "°", resetTitle: t("Klicken, um auf 0° zurückzusetzen") });
   html += '</section>';
   const swatchesHtml = elementSwatches.map(function (swatch) {
     const active = swatch.hex.toLowerCase() === String(item.bg || "").toLowerCase() ? " is-active" : "";
-    return '<button type="button" class="color-swatch' + active + '" data-element-swatch="' + swatch.hex + '" style="background:' + swatch.hex + '" title="' + swatch.label + '" aria-label="Papierfarbe ' + swatch.label + '"></button>';
+    return '<button type="button" class="color-swatch' + active + '" data-element-swatch="' + swatch.hex + '" style="background:' + swatch.hex + '" title="' + swatch.label + '" aria-label="' + t("Papierfarbe {name}", { name: swatch.label }) + '"></button>';
   }).join("");
   html += '<section class="inspector-group"><div class="group-heading"><h3>Farben</h3></div><div class="color-controls' + (item.type === "photo" ? " no-paper" : "") + '"><label class="color-control">Papierfarbe<input id="element-bg" type="color" value="' + app.escapeHtml(item.bg) + '"></label><label class="color-control">Schriftfarbe<input id="element-color" type="color" value="' + app.escapeHtml(item.color) + '"></label></div><div class="swatch-row element-swatches" role="group" aria-label="Schnellauswahl Papierfarbe">' + swatchesHtml + '</div></section>';
   inspector.innerHTML = html;
+  translateDom(inspector);
   inspector.querySelectorAll(".inspector-group .group-heading h3").forEach(makeCollapsible);
   bindInspector(item);
 }

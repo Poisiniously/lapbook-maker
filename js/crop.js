@@ -1,4 +1,6 @@
 // Crop dialog for photo elements: drag the box or its corners, then keep only that part.
+import { translateDom } from "./i18n.js?v=modules-38";
+
 const MIN = 0.08; // smallest box side, as a fraction of the picture
 
 export function openCropDialog(src, onDone) {
@@ -10,6 +12,7 @@ export function openCropDialog(src, onDone) {
     ["nw", "ne", "sw", "se"].map(function (corner) { return '<span class="crop-handle" data-corner="' + corner + '"></span>'; }).join("") +
     '</div></div></div><div class="crop-actions"><button type="button" class="button" data-crop="cancel">Abbrechen</button>' +
     '<button type="button" class="button button-accent" data-crop="done">Fertig</button></div></div>';
+  translateDom(modal);
   const img = modal.querySelector("img");
   const box = modal.querySelector(".crop-box");
   const area = { left: 0, top: 0, right: 1, bottom: 1 };

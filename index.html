@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#f7f4ff">
   <meta name="description" content="Gestalte digitale Lapbooks mit Klappen, Faltbüchern, Taschen, Drehscheiben und vielen Papierformen.">
   <title>Lapbook Maker</title>
-  <link rel="stylesheet" href="styles.css?v=folds-72">
+  <link rel="stylesheet" href="styles.css?v=folds-73">
   <script>
     // Disable pinch and double-tap zoom; the editor handles its own gestures.
     (function () {
@@ -18,7 +18,7 @@
       }, { passive: false });
     })();
   </script>
-  <script type="module" src="app.js?v=modules-37"></script>
+  <script type="module" src="app.js?v=modules-38"></script>
 </head>
 <body>
   <script>
@@ -49,7 +49,10 @@
       <input id="project-title" type="text" value="Mein Lapbook" maxlength="60" spellcheck="false">
       <span class="save-state" id="save-state"></span>
     </div>
-    <button class="button button-icon-only" id="theme-toggle" type="button" title="Farbschema umschalten" aria-label="Farbschema umschalten" aria-pressed="false">☾</button>
+    <div class="header-toggles">
+      <button type="button" class="button button-icon-only" id="lang-toggle"></button>
+      <button class="button button-icon-only" id="theme-toggle" type="button" title="Farbschema umschalten" aria-label="Farbschema umschalten" aria-pressed="false">☾</button>
+    </div>
     <div class="top-actions">
       <div class="collab-avatars" id="collab-avatars" aria-label="Aktive Teilnehmende" hidden></div>
       <button class="button button-icon-only collab-btn" id="collab-button" type="button" title="Zusammen an einem Lapbook arbeiten" aria-label="Zusammen arbeiten" aria-haspopup="dialog" aria-expanded="false">

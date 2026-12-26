@@ -1,37 +1,38 @@
 // Print view for the cutting patterns: a preview on screen, A4 pages on paper.
+import { t, translateDom } from "./i18n.js?v=modules-38";
 import { state } from "./state.js";
-import { typeName } from "./data.js?v=modules-37";
-import { layoutPages, hasTemplate, wrapLines, PAGE } from "./print-templates.js?v=modules-37";
+import { typeName } from "./data.js?v=modules-38";
+import { layoutPages, hasTemplate, wrapLines, PAGE } from "./print-templates.js?v=modules-38";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const paperNames = {
-  "#ff6b6b": "Koralle",
-  "#ff9f43": "Orange",
-  "#feca57": "Sonnengelb",
-  "#9be15d": "Hellgrün",
-  "#2ed573": "Grün",
-  "#1dd1a1": "Smaragd",
-  "#00d2d3": "Türkis",
-  "#48dbfb": "Hellblau",
-  "#54a0ff": "Azurblau",
-  "#5f7cff": "Blau",
-  "#8c7ae6": "Violett",
-  "#c56cf0": "Lila",
-  "#f368e0": "Pink",
-  "#ff6b9d": "Rosa",
-  "#ff5e57": "Rot",
-  "#ffa502": "Dunkelorange",
-  "#badc58": "Limette",
-  "#00cec9": "Petrol",
-  "#74b9ff": "Himmelblau",
-  "#fd79a8": "Altrosa",
-  "#e7dafa": "Lavendel",
-  "#f8d3df": "Rosé",
-  "#ffe7ae": "Pastellgelb",
-  "#d5e9df": "Mintgrün",
-  "#d9e7f7": "Pastellblau",
-  "#fff3cf": "Creme",
-  "#ffffff": "Weiß"
+  "#ff6b6b": t("Koralle"),
+  "#ff9f43": t("Orange"),
+  "#feca57": t("Sonnengelb"),
+  "#9be15d": t("Hellgrün"),
+  "#2ed573": t("Grün"),
+  "#1dd1a1": t("Smaragd"),
+  "#00d2d3": t("Türkis"),
+  "#48dbfb": t("Hellblau"),
+  "#54a0ff": t("Azurblau"),
+  "#5f7cff": t("Blau"),
+  "#8c7ae6": t("Violett"),
+  "#c56cf0": t("Lila"),
+  "#f368e0": t("Pink"),
+  "#ff6b9d": t("Rosa"),
+  "#ff5e57": t("Rot"),
+  "#ffa502": t("Dunkelorange"),
+  "#badc58": t("Limette"),
+  "#00cec9": t("Petrol"),
+  "#74b9ff": t("Himmelblau"),
+  "#fd79a8": t("Altrosa"),
+  "#e7dafa": t("Lavendel"),
+  "#f8d3df": t("Rosé"),
+  "#ffe7ae": t("Pastellgelb"),
+  "#d5e9df": t("Mintgrün"),
+  "#d9e7f7": t("Pastellblau"),
+  "#fff3cf": t("Creme"),
+  "#ffffff": t("Weiß")
 };
 
 let view = null;
@@ -83,7 +84,7 @@ function drawPiece(svg, entry) {
   const label = svgNode("text", { x: entry.x, y: entry.y + 4, "font-size": 3.2, fill: "#000" }, svg);
   const parts = [typeName(entry.type)];
   if (entry.name && entry.name !== parts[0]) parts.push(entry.name);
-  if (entry.scale < 0.999) parts.push("verkleinert auf " + Math.round(entry.scale * 100) + " %");
+  if (entry.scale < 0.999) parts.push(t("verkleinert auf {n} %", { n: Math.round(entry.scale * 100) }));
   label.textContent = parts.join(" · ");
 
   const place = "translate(" + entry.x + " " + (entry.y + PAGE.label) + ") "
@@ -109,7 +110,7 @@ function drawPage(page, index, total) {
     hint.className = "print-paper-hint";
     const swatch = document.createElement("span");
     swatch.style.background = page.paper;
-    hint.append(swatch, " Seite " + (index + 1) + ": " + (paperNames[page.paper] || page.paper) + " einlegen");
+    hint.append(swatch, " " + t("Seite {n}: {color} einlegen", { n: index + 1, color: paperNames[page.paper] || page.paper }));
     wrap.append(hint);
   }
   const svg = svgNode("svg", { viewBox: "0 0 " + PAGE.w + " " + PAGE.h, width: PAGE.w + "mm", height: PAGE.h + "mm" });
@@ -118,13 +119,14 @@ function drawPage(page, index, total) {
   svgNode("line", { x1: 0, y1: 0, x2: 0, y2: 2.5, stroke: "#999", "stroke-width": 0.3 }, hatch);
 
   const head = svgNode("text", { x: 0, y: 4, "font-size": 3.5, fill: "#000" }, svg);
-  head.textContent = "Seite " + (index + 1) + "/" + total + (page.paper ? " · Papier: " + (paperNames[page.paper] || page.paper) : " · beliebiges Papier");
+  const paper = page.paper ? t("Papier: {color}", { color: paperNames[page.paper] || page.paper }) : t("beliebiges Papier");
+  head.textContent = t("Seite {n}/{total}", { n: index + 1, total: total }) + " · " + paper;
   const legend = svgNode("text", { x: 0, y: 9.5, "font-size": 3, fill: "#000" }, svg);
-  legend.textContent = "durchgezogen = schneiden · gestrichelt = falten · schraffiert = kleben · dicker Strich = heften";
+  legend.textContent = t("durchgezogen = schneiden · gestrichelt = falten · schraffiert = kleben · dicker Strich = heften");
   // A ruler to check that the printer did not resize the page.
   svgNode("path", { d: "M140 5H190M140 3V7M190 3V7", stroke: "#000", "stroke-width": 0.3, fill: "none" }, svg);
   const ruler = svgNode("text", { x: 165, y: 11, "font-size": 3, "text-anchor": "middle", fill: "#000" }, svg);
-  ruler.textContent = "Kontrolle: 50 mm";
+  ruler.textContent = t("Kontrolle: 50 mm");
 
   page.items.forEach(function (entry) { drawPiece(svg, entry); });
   wrap.append(svg);
@@ -139,7 +141,7 @@ function render() {
   const missing = Array.from(new Set(current.filter(function (item) { return !hasTemplate(item.type); }).map(function (item) { return typeName(item.type); })));
   const note = view.querySelector(".print-missing");
   note.hidden = !missing.length;
-  note.textContent = missing.length ? "Noch ohne Schnittmuster: " + missing.join(", ") : "";
+  note.textContent = missing.length ? t("Noch ohne Schnittmuster: ") + missing.join(", ") : "";
   view.querySelector("#print-now").disabled = !pages.length;
 }
 
@@ -148,7 +150,7 @@ function buildView() {
   view.className = "print-view";
   view.setAttribute("role", "dialog");
   view.setAttribute("aria-modal", "true");
-  view.setAttribute("aria-label", "Schnittmuster drucken");
+  view.setAttribute("aria-label", t("Schnittmuster drucken"));
   view.innerHTML = '<header class="print-bar"><strong>Schnittmuster</strong>'
     + '<label><input type="checkbox" id="print-with-text"> Mit Text</label>'
     + '<button type="button" class="button button-accent" id="print-now">Drucken</button>'
@@ -156,6 +158,7 @@ function buildView() {
     + '<p class="print-tip">A4, Skalierung 100 % (nicht „an Seite anpassen“).</p>'
     + '<p class="print-missing" hidden></p></header><div class="print-pages"></div>';
   view.hidden = true;
+  translateDom(view);
   document.body.append(view);
   view.querySelector("#print-with-text").addEventListener("change", render);
   view.querySelector("#print-now").addEventListener("click", function () { window.print(); });

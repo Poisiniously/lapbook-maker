@@ -1,7 +1,8 @@
 // Project data model: defaults, element normalization, type migration and ids.
-import { pointRanges, templates, FOLDSTRIP_MAX, multiPartCounts, minPartCounts, squareTypes } from "./data.js?v=modules-37";
-import { clamp } from "./util.js?v=modules-37";
-import { bookletLeafCount, foldFlapTypes } from "./render.js?v=modules-37";
+import { t } from "./i18n.js?v=modules-38";
+import { pointRanges, templates, FOLDSTRIP_MAX, multiPartCounts, minPartCounts, squareTypes } from "./data.js?v=modules-38";
+import { clamp } from "./util.js?v=modules-38";
+import { bookletLeafCount, foldFlapTypes } from "./render.js?v=modules-38";
 
 export const MAX_PARTS = 12;
 
@@ -30,7 +31,7 @@ export function normalizeCover(raw) {
 }
 
 export const defaults = {
-  title: "Mein Lapbook",
+  title: t("Mein Lapbook"),
   paper: "#fffdf7",
   guides: true,
   cover: { mode: "draw", drawing: null, image: null, imageFit: "cover" },
@@ -57,7 +58,7 @@ function upgradeLegacy(source) {
   if (copy.type === "accordion") {
     const firstPage = String(copy.text == null ? "" : copy.text).trim();
     if (firstPage) list.unshift(firstPage);
-    copy.text = "Akkordeon";
+    copy.text = t("Akkordeon");
   }
   copy.parts = list.slice(0, FOLDSTRIP_MAX);
   copy.secondary = copy.parts.join("|");
@@ -82,19 +83,20 @@ export function maxPartsFor(type) {
 
 export function defaultPartLabel(type, index) {
   const n = index + 1;
-  if (type === "flipflap") return "Klappe " + n + "\nText " + n;
-  if (type === "booklet") return index === 0 ? "Innenseite Deckel" : "Seite " + index;
-  if (type === "foldstrip") return "Seite " + n;
-  if (type === "hexfold") return index === 0 ? "Innenseite oben" : (index === 1 ? "Innenseite unten" : "Innenseite unten " + index);
-  if (type === "pocket") return "Karte " + n;
-  if (type === "flower") return "Blatt " + n;
-  if (type === "wheel" || type === "fan1") return "Thema " + n;
-  if (type === "foldcross") return "Klappe " + n;
-  if (type === "foldheart") return "Herz " + n;
-  if (type === "stepbook") return "Thema " + n + "\nText " + n;
-  if (type === "pullstrip") return "Fakt " + n;
-  if (type === "envelope") return index === 4 ? "Mitte" : "Klappe " + n;
-  return "Teil " + n;
+  const label = function (text, value) { return t(text, { n: value === undefined ? n : value }); };
+  if (type === "flipflap") return label(t("Klappe {n}\nText {n}"));
+  if (type === "booklet") return index === 0 ? t("Innenseite Deckel") : label(t("Seite {n}"), index);
+  if (type === "foldstrip") return label(t("Seite {n}"));
+  if (type === "hexfold") return index === 0 ? t("Innenseite oben") : (index === 1 ? t("Innenseite unten") : label(t("Innenseite unten {n}"), index));
+  if (type === "pocket") return label(t("Karte {n}"));
+  if (type === "flower") return label(t("Blatt {n}##petal"));
+  if (type === "wheel" || type === "fan1") return label(t("Thema {n}"));
+  if (type === "foldcross") return label(t("Klappe {n}"));
+  if (type === "foldheart") return label(t("Herz {n}"));
+  if (type === "stepbook") return label(t("Thema {n}\nText {n}"));
+  if (type === "pullstrip") return label(t("Fakt {n}"));
+  if (type === "envelope") return index === 4 ? t("Mitte") : label(t("Klappe {n}"));
+  return label(t("Teil {n}"));
 }
 
 export function uid() {
@@ -110,7 +112,7 @@ export function escapeHtml(value) {
 export function normalizeElement(source, regenerateId) {
   const migratedType = migrateType(source && source.type);
   const base = Object.prototype.hasOwnProperty.call(templates, migratedType) ? templates[migratedType] : null;
-  if (!base) throw new Error("Unbekannter Elementtyp: " + String(source && source.type));
+  if (!base) throw new Error(t("Unbekannter Elementtyp: {type}", { type: String(source && source.type) }));
   const item = Object.assign({}, upgradeLegacy(source), { type: migratedType });
   const maxParts = maxPartsFor(item.type);
   const secondary = String(item.secondary == null ? base.secondary : item.secondary).slice(0, 500);

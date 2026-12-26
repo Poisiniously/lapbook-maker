@@ -1,32 +1,35 @@
 // Static project data: templates, catalog groups, part counts, info texts and colors.
+import { t, lang } from "./i18n.js?v=modules-38";
+import { guidesEn } from "./i18n-en.js?v=modules-38";
+
 // Star spikes / polygon corners per type: [min, max].
 export const pointRanges = { star: [4, 12], hexagon: [3, 12] };
 
 export const templates = {
-  flap: { type: "flap", w: 190, h: 150, text: "Hier öffnen", secondary: "Deine geheime Info steht hier.", bg: "#e7dafa", color: "#63517e" },
-  foldstrip: { type: "foldstrip", w: 200, h: 320, text: "Faltbuch", secondary: "Seite 1|Seite 2|Seite 3|Seite 4", bg: "#e5dafa", color: "#5f4b87", dir: "vertical" },
-  booklet: { type: "booklet", w: 155, h: 180, text: "Mini-Buch", secondary: "Innenseite des Deckels|Seite 1|Seite 2|Seite 3", bg: "#d9cdf2", color: "#5f4b87" },
-  pocket: { type: "pocket", w: 190, h: 150, text: "Wissens-Tasche", secondary: "Karte 1", bg: "#e6dafa", color: "#62517f" },
-  wheel: { type: "wheel", w: 200, h: 200, text: "Drehen", secondary: "Thema 1|Thema 2|Thema 3|Thema 4", bg: "#e7dcf8", color: "#7055a4" },
-  note: { type: "note", w: 180, h: 120, text: "Schreibe hier deine Notiz.", secondary: "", bg: "#fff3cf", color: "#725a32" },
-  circle: { type: "circle", w: 125, h: 125, text: "Kreis", secondary: "", bg: "#e9defa", color: "#594b72" },
-  triangle: { type: "triangle", w: 145, h: 130, text: "Dreieck", secondary: "", bg: "#f5d9e5", color: "#87566f" },
-  star: { type: "star", w: 140, h: 140, text: "Stern", secondary: "", bg: "#ffe7ae", color: "#8c6d35", points: 5 },
-  hexagon: { type: "hexagon", w: 145, h: 145, text: "Vieleck", secondary: "", bg: "#d5e9df", color: "#4f7560", points: 6 },
-  heart: { type: "heart", w: 140, h: 125, text: "Herz", secondary: "", bg: "#f8d3df", color: "#8a4d68" },
-  roundrect: { type: "roundrect", w: 190, h: 115, text: "Rechteck", secondary: "", bg: "#d9e7f7", color: "#4d6485" },
-  banner: { type: "banner", w: 270, h: 75, text: "Mein Thema", secondary: "", bg: "#f3cddd", color: "#87536e" },
+  flap: { type: "flap", w: 190, h: 150, text: t("Hier öffnen"), secondary: t("Deine geheime Info steht hier."), bg: "#e7dafa", color: "#63517e" },
+  foldstrip: { type: "foldstrip", w: 200, h: 320, text: t("Faltbuch"), secondary: t("Seite 1|Seite 2|Seite 3|Seite 4"), bg: "#e5dafa", color: "#5f4b87", dir: "vertical" },
+  booklet: { type: "booklet", w: 155, h: 180, text: t("Mini-Buch"), secondary: t("Innenseite des Deckels|Seite 1|Seite 2|Seite 3"), bg: "#d9cdf2", color: "#5f4b87" },
+  pocket: { type: "pocket", w: 190, h: 150, text: t("Wissens-Tasche"), secondary: t("Karte 1"), bg: "#e6dafa", color: "#62517f" },
+  wheel: { type: "wheel", w: 200, h: 200, text: t("Drehen"), secondary: t("Thema 1|Thema 2|Thema 3|Thema 4"), bg: "#e7dcf8", color: "#7055a4" },
+  note: { type: "note", w: 180, h: 120, text: t("Schreibe hier deine Notiz."), secondary: "", bg: "#fff3cf", color: "#725a32" },
+  circle: { type: "circle", w: 125, h: 125, text: t("Kreis"), secondary: "", bg: "#e9defa", color: "#594b72" },
+  triangle: { type: "triangle", w: 145, h: 130, text: t("Dreieck"), secondary: "", bg: "#f5d9e5", color: "#87566f" },
+  star: { type: "star", w: 140, h: 140, text: t("Stern"), secondary: "", bg: "#ffe7ae", color: "#8c6d35", points: 5 },
+  hexagon: { type: "hexagon", w: 145, h: 145, text: t("Vieleck"), secondary: "", bg: "#d5e9df", color: "#4f7560", points: 6 },
+  heart: { type: "heart", w: 140, h: 125, text: t("Herz"), secondary: "", bg: "#f8d3df", color: "#8a4d68" },
+  roundrect: { type: "roundrect", w: 190, h: 115, text: t("Rechteck"), secondary: "", bg: "#d9e7f7", color: "#4d6485" },
+  banner: { type: "banner", w: 270, h: 75, text: t("Mein Thema"), secondary: "", bg: "#f3cddd", color: "#87536e" },
   photo: { type: "photo", w: 200, h: 165, text: "", secondary: "", bg: "#ffffff", color: "#2b2540" },
-  flower: { type: "flower", w: 220, h: 220, text: "Blütenmitte", secondary: "Blatt 1|Blatt 2|Blatt 3|Blatt 4|Blatt 5", bg: "#f4d7e5", color: "#80516b" },
-  fan1: { type: "fan1", w: 250, h: 200, text: "Fächer", secondary: "Thema 1|Thema 2|Thema 3|Thema 4", bg: "#e8def8", color: "#62517f" },
-  foldcross: { type: "foldcross", w: 230, h: 230, text: "Mitte", secondary: "Oben|Rechts|Unten|Links", bg: "#e7dafa", color: "#63517e" },
-  hexfold: { type: "hexfold", w: 200, h: 350, text: "Sechseck", secondary: "Innenseite oben|Innenseite unten", bg: "#d8e9df", color: "#4f7560" },
-  flipflap: { type: "flipflap", w: 225, h: 215, text: "Flip-Flap", secondary: "Klappe 1\nText 1|Klappe 2\nText 2|Klappe 3\nText 3|Klappe 4\nText 4|Klappe 5\nText 5", bg: "#e7dafa", color: "#63517e" },
-  foldheart: { type: "foldheart", w: 260, h: 260, text: "Faltherz", secondary: "Herz 1|Herz 2|Herz 3|Herz 4", bg: "#f4d7e5", color: "#80516b" },
-  envelope: { type: "envelope", w: 240, h: 240, text: "Umschlagbuch", secondary: "Oben|Rechts|Unten|Links|Mitte", bg: "#d9e7f7", color: "#3f5a7d" },
-  stepbook: { type: "stepbook", w: 200, h: 260, text: "Stufenbuch", secondary: "Thema 1\nText 1|Thema 2\nText 2|Thema 3\nText 3|Thema 4\nText 4", bg: "#d5e9df", color: "#2f5c48" },
-  matchbook: { type: "matchbook", w: 170, h: 200, text: "Streichholzheft", secondary: "Dein Text im Inneren.", bg: "#f6d9c4", color: "#7a4526" },
-  pullstrip: { type: "pullstrip", w: 170, h: 240, text: "Ziehstreifen", secondary: "Fakt 1|Fakt 2|Fakt 3|Fakt 4", bg: "#d9e7f7", color: "#3f5a7d" }
+  flower: { type: "flower", w: 220, h: 220, text: t("Blütenmitte"), secondary: t("Blatt 1|Blatt 2|Blatt 3|Blatt 4|Blatt 5"), bg: "#f4d7e5", color: "#80516b" },
+  fan1: { type: "fan1", w: 250, h: 200, text: t("Fächer"), secondary: t("Thema 1|Thema 2|Thema 3|Thema 4"), bg: "#e8def8", color: "#62517f" },
+  foldcross: { type: "foldcross", w: 230, h: 230, text: t("Mitte"), secondary: t("Oben|Rechts|Unten|Links"), bg: "#e7dafa", color: "#63517e" },
+  hexfold: { type: "hexfold", w: 200, h: 350, text: t("Sechseck"), secondary: t("Innenseite oben|Innenseite unten"), bg: "#d8e9df", color: "#4f7560" },
+  flipflap: { type: "flipflap", w: 225, h: 215, text: t("Flip-Flap"), secondary: t("Klappe 1\nText 1|Klappe 2\nText 2|Klappe 3\nText 3|Klappe 4\nText 4|Klappe 5\nText 5"), bg: "#e7dafa", color: "#63517e" },
+  foldheart: { type: "foldheart", w: 260, h: 260, text: t("Faltherz"), secondary: t("Herz 1|Herz 2|Herz 3|Herz 4"), bg: "#f4d7e5", color: "#80516b" },
+  envelope: { type: "envelope", w: 240, h: 240, text: t("Umschlagbuch"), secondary: t("Oben|Rechts|Unten|Links|Mitte"), bg: "#d9e7f7", color: "#3f5a7d" },
+  stepbook: { type: "stepbook", w: 200, h: 260, text: t("Stufenbuch"), secondary: t("Thema 1\nText 1|Thema 2\nText 2|Thema 3\nText 3|Thema 4\nText 4"), bg: "#d5e9df", color: "#2f5c48" },
+  matchbook: { type: "matchbook", w: 170, h: 200, text: t("Streichholzheft"), secondary: t("Dein Text im Inneren."), bg: "#f6d9c4", color: "#7a4526" },
+  pullstrip: { type: "pullstrip", w: 170, h: 240, text: t("Ziehstreifen"), secondary: t("Fakt 1|Fakt 2|Fakt 3|Fakt 4"), bg: "#d9e7f7", color: "#3f5a7d" }
 };
 
 // Vibrant spawn colors; text stays dark ink so it reads on every one of them.
@@ -142,18 +145,20 @@ export const templateInfo = {
   photo: { what: "Ein Bildfeld für Fotos, Zeichnungen oder Grafiken – wie ein eingeklebtes Bild mit optionaler Bildunterschrift.", steps: ["Bild passend ausschneiden.", "Rückseite dünn mit Kleber bestreichen.", "Auf das Lapbook kleben und bei Bedarf beschriften."], tip: "Mit einer kurzen Bildunterschrift erklärst du sofort, was auf dem Bild zu sehen ist." }
 };
 
+if (lang === "en") Object.assign(templateInfo, guidesEn);
+
 // Display name of an element type, used in the UI.
 export function typeName(type) {
   const names = {
-    flap: "Klappe", foldstrip: "Faltbuch", booklet: "Mini-Buch", pocket: "Tasche",
-    wheel: "Drehscheibe", note: "Notizkarte", circle: "Kreis",
-    triangle: "Dreieck", star: "Stern", hexagon: "Vieleck", banner: "Banner", heart: "Herz", roundrect: "Rechteck",
-    photo: "Bild",
-    flower: "Blume", fan1: "Fächer",
-    foldcross: "Faltkreuz", hexfold: "Falt-Sechseck",
-    flipflap: "Flip-Flap", foldheart: "Faltherz", envelope: "Umschlagbuch", stepbook: "Stufenbuch",
-    matchbook: "Streichholzheft",
-    pullstrip: "Ziehstreifen"
+    flap: t("Klappe"), foldstrip: t("Faltbuch"), booklet: t("Mini-Buch"), pocket: t("Tasche"),
+    wheel: t("Drehscheibe"), note: t("Notizkarte"), circle: t("Kreis"),
+    triangle: t("Dreieck"), star: t("Stern"), hexagon: t("Vieleck"), banner: t("Banner"), heart: t("Herz"), roundrect: t("Rechteck"),
+    photo: t("Bild"),
+    flower: t("Blume"), fan1: t("Fächer"),
+    foldcross: t("Faltkreuz"), hexfold: t("Falt-Sechseck"),
+    flipflap: t("Flip-Flap"), foldheart: t("Faltherz"), envelope: t("Umschlagbuch"), stepbook: t("Stufenbuch"),
+    matchbook: t("Streichholzheft"),
+    pullstrip: t("Ziehstreifen")
   };
-  return names[type] || "Element";
+  return names[type] || t("Element");
 }

@@ -1,18 +1,18 @@
 # Lapbook Maker
 
-A browser-based lapbook editor: build a lapbook with foldable elements, try them out on screen, then print the cutting patterns and craft it for real. The interface is German only.
+A browser-based lapbook editor: build a lapbook with foldable elements, try them out on screen, then print the cutting patterns and craft it for real. The interface is available in German and English: it follows the device language on the first visit, and the DE/EN button next to the theme toggle switches it.
 
 **Live:** https://poisiniously.github.io/lapbook-maker/
 
 ## Shapes
 
-| Group | Shapes (German names as in the app) |
+| Group | Shapes |
 | --- | --- |
-| Klappen & Taschen | Klappe, Mini-Buch, Tasche |
-| Aufklappen & Blättern | Stufenbuch, Streichholzheft, Ziehstreifen, Faltbuch, Flip-Flap |
-| Drehen & Fächern | Drehscheibe, Fächer |
-| Faltformen | Blume, Faltherz, Umschlagbuch, Faltkreuz, Falt-Sechseck |
-| Formen & Karten | Banner, Dreieck, Herz, Kreis, Notizkarte, Rechteck, Stern, Vieleck, Bild |
+| Flaps & pockets | Flap, Mini book, Pocket |
+| Unfold & flip | Step book, Matchbook, Pull strip, Fold-out book, Flip-flap |
+| Turn & fan | Spinner wheel, Fan |
+| Folded shapes | Flower, Folding heart, Envelope book, Folding cross, Folding hexagon |
+| Shapes & cards | Banner, Triangle, Heart, Circle, Note card, Rectangle, Star, Polygon, Picture |
 
 Each shape has an info popup with a short craft guide.
 
@@ -66,6 +66,7 @@ npm run lint
 npm run build   # syntax check only
 ```
 
+- UI texts are written in German and wrapped in `t()` (`js/i18n.js`); add the English version to `js/i18n-en.js`. `npm test` reports missing ones.
 - Pushing to `main` publishes the site through GitHub Pages.
 - When you change a JS or CSS file, raise the `?v=` cache number in `index.html`, `app.js` and `js/`.
 - A new shape also needs entries in `firestore.rules`, `firebase-blueprint.json` and a print pattern in `js/print-templates.js`.

@@ -1,7 +1,8 @@
 // Toast, info popup, theme toggle and the build version shown in the header.
-import { templateInfo, typeName } from "./data.js?v=modules-37";
-import { escapeHtml } from "./model.js?v=modules-37";
-import { parseVersionInfo, formatBuildDate } from "./version-info.js?v=modules-37";
+import { t, lang, switchLanguage } from "./i18n.js?v=modules-38";
+import { templateInfo, typeName } from "./data.js?v=modules-38";
+import { escapeHtml } from "./model.js?v=modules-38";
+import { parseVersionInfo, formatBuildDate } from "./version-info.js?v=modules-38";
 
 const toast = document.getElementById("toast");
 const inspectorPanel = document.getElementById("inspector-content");
@@ -22,9 +23,9 @@ function openInfo(type) {
   const info = templateInfo[type];
   if (!info) return;
   infoTitle.textContent = typeName(type);
-  infoBody.innerHTML = '<p>' + escapeHtml(info.what) + '</p><h3>So bastelst du es</h3><ol>' +
+  infoBody.innerHTML = '<p>' + escapeHtml(info.what) + '</p><h3>' + t("So bastelst du es") + '</h3><ol>' +
     info.steps.map(function (step) { return '<li>' + escapeHtml(step) + '</li>'; }).join("") +
-    '</ol><p class="info-tip"><strong>Tipp:</strong> ' + escapeHtml(info.tip) + '</p>';
+    '</ol><p class="info-tip"><strong>' + t("Tipp:") + '</strong> ' + escapeHtml(info.tip) + '</p>';
   infoReturnFocus = document.activeElement;
   infoModal.hidden = false;
   document.getElementById("info-modal-close").focus();
@@ -52,10 +53,10 @@ let confirmReturnFocus = null;
 export function confirmAction(options) {
   if (!confirmModal) return Promise.resolve(false);
   if (confirmResolve) closeConfirm(false);
-  confirmTitle.textContent = options.title || "Bestätigen";
+  confirmTitle.textContent = options.title || t("Bestätigen");
   confirmMessage.textContent = options.message || "";
-  confirmOk.textContent = options.confirmLabel || "Fortfahren";
-  confirmCancel.textContent = options.cancelLabel || "Abbrechen";
+  confirmOk.textContent = options.confirmLabel || t("Fortfahren");
+  confirmCancel.textContent = options.cancelLabel || t("Abbrechen");
   confirmOk.className = options.danger ? "button button-danger" : "button button-accent";
   confirmReturnFocus = document.activeElement;
   confirmModal.hidden = false;
@@ -140,7 +141,7 @@ function syncThemeButton() {
   if (themeToggle) {
     themeToggle.textContent = dark ? "☀" : "☾";
     themeToggle.setAttribute("aria-pressed", String(dark));
-    themeToggle.title = dark ? "Helles Design aktivieren" : "Dunkles Design aktivieren";
+    themeToggle.title = dark ? t("Helles Design aktivieren") : t("Dunkles Design aktivieren");
     themeToggle.setAttribute("aria-label", themeToggle.title);
   }
   document.querySelectorAll("[data-theme-choice]").forEach(function (button) {
@@ -159,6 +160,28 @@ if (themeToggle) {
 document.querySelectorAll("[data-theme-choice]").forEach(function (button) {
   button.addEventListener("click", function () { setTheme(button.dataset.themeChoice); });
 });
+
+// Language toggle: shows the current language; switching reloads the page.
+const langToggle = document.getElementById("lang-toggle");
+if (langToggle) {
+  langToggle.textContent = lang.toUpperCase();
+  langToggle.title = lang === "de" ? "Switch to English" : "Auf Deutsch umschalten";
+  langToggle.setAttribute("aria-label", langToggle.title);
+  langToggle.addEventListener("click", async function () {
+    const inRoom = Boolean(document.querySelector(".is-collab-live"));
+    const unsaved = Boolean(document.querySelector("#save-state.is-warning"));
+    if (inRoom || unsaved) {
+      const ok = await confirmAction({
+        title: t("Sprache wechseln?"),
+        message: inRoom
+          ? t("Die Seite wird neu geladen. Du verlässt dabei den gemeinsamen Raum.")
+          : t("Die Seite wird neu geladen. Nicht gespeicherte Änderungen gehen dabei verloren.")
+      });
+      if (!ok) return;
+    }
+    switchLanguage();
+  });
+}
 
 const REPO_URL = "https://github.com/Poisiniously/lapbook-maker";
 
@@ -184,7 +207,9 @@ function showVersion() {
       if (info.sha) {
         const shortSha = info.sha.slice(0, 7);
         const built = formatBuildDate(info.builtAt);
-        const title = "Commit " + info.sha + (built ? " · gebaut am " + built : "") + " auf GitHub ansehen";
+        const title = built
+          ? t("Commit {sha} · gebaut am {date} auf GitHub ansehen", { sha: info.sha, date: built })
+          : t("Commit {sha} auf GitHub ansehen", { sha: info.sha });
         node.classList.remove("is-loading");
         node.href = REPO_URL + "/commit/" + info.sha;
         node.target = "_blank";
@@ -195,11 +220,11 @@ function showVersion() {
         return;
       }
       if (info.version) {
-        setFallback("v" + info.version, "Version " + info.version);
+        setFallback("v" + info.version, t("Version") + " " + info.version);
         return;
       }
-      setFallback("lokal", "Lokale Version");
+      setFallback(t("lokal"), t("Lokale Version"));
     })
-    .catch(function () { setFallback("lokal", "Lokale Version"); });
+    .catch(function () { setFallback(t("lokal"), t("Lokale Version")); });
 }
 showVersion();

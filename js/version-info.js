@@ -1,7 +1,9 @@
 // Pure helpers for the build badge in the header. The shape matches version.json.
 
+import { lang } from "./i18n.js?v=modules-38";
+
 const SHA_RE = /^[0-9a-f]{7,40}$/i;
-const BUILD_DATE_FORMAT = new Intl.DateTimeFormat("de-DE", {
+const BUILD_DATE_FORMAT = new Intl.DateTimeFormat(lang === "en" ? "en-GB" : "de-DE", {
   dateStyle: "medium",
   timeStyle: "short",
   timeZone: "Europe/Berlin"
@@ -19,7 +21,7 @@ export function parseVersionInfo(data) {
   };
 }
 
-// Formats an ISO timestamp for German readers, in Berlin time. Returns "" if it cannot be parsed.
+// Formats an ISO timestamp for the UI language, in Berlin time. Returns "" if it cannot be parsed.
 export function formatBuildDate(iso) {
   if (!iso) return "";
   const date = new Date(iso);

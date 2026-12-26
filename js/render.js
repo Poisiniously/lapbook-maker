@@ -1,8 +1,9 @@
 // Builds the DOM for every element type (folds, cards, shapes, booklets, wheels).
-import { clamp, makeLabel } from "./util.js?v=modules-37";
-import { shadeColor, tintColor, polygonClipPath, makeShape, outlineShapes } from "./shapes.js?v=modules-37";
-import { catalogTypes, multiPartCounts, squareTypes, typeName } from "./data.js?v=modules-37";
-import { maxPartsFor, defaultPartLabel } from "./model.js?v=modules-37";
+import { t } from "./i18n.js?v=modules-38";
+import { clamp, makeLabel } from "./util.js?v=modules-38";
+import { shadeColor, tintColor, polygonClipPath, makeShape, outlineShapes } from "./shapes.js?v=modules-38";
+import { catalogTypes, multiPartCounts, squareTypes, typeName } from "./data.js?v=modules-38";
+import { maxPartsFor, defaultPartLabel } from "./model.js?v=modules-38";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
@@ -119,13 +120,13 @@ export function syncToggleButton(node, item) {
   }
   if (item.type === "wheel") {
     button.textContent = "↻";
-    button.title = "Drehscheibe weiterdrehen";
+    button.title = t("Drehscheibe weiterdrehen");
   } else if (item.type === "pocket") {
     button.textContent = "↗";
-    button.title = "Alle Karten ansehen";
+    button.title = t("Alle Karten ansehen");
   } else {
     button.textContent = item.open ? "↶" : "↗";
-    button.title = item.open ? "Zuklappen" : "Aufklappen";
+    button.title = item.open ? t("Zuklappen") : t("Aufklappen");
   }
   button.setAttribute("aria-label", button.title);
 }
@@ -134,13 +135,13 @@ export function syncBookletToggle(button, page, total) {
   if (!button) return;
   if (page <= 0) {
     button.textContent = "↗";
-    button.title = "Buch öffnen";
+    button.title = t("Buch öffnen");
   } else if (page < total) {
     button.textContent = "→";
-    button.title = "Weiterblättern";
+    button.title = t("Weiterblättern");
   } else {
     button.textContent = "↶";
-    button.title = "Buch schließen";
+    button.title = t("Buch schließen");
   }
   button.setAttribute("aria-label", button.title);
 }
@@ -366,7 +367,7 @@ function renderFoldHeart(layout, item, labels) {
   cover.append(coverSvg);
   cover.append(heartText(item, HEART_SPOTS[0], item.text));
 
-  layout.append(chain, cover, makeToggle(item, "Faltherz auf- oder zusammenfalten"));
+  layout.append(chain, cover, makeToggle(item, t("Faltherz auf- oder zusammenfalten")));
 }
 
 // Step book: sheets stapled at the top, each longer than the one above, so every
@@ -419,7 +420,7 @@ function renderStepbook(layout, item, labels) {
   }
   const staple = document.createElement("span");
   staple.className = "step-staple";
-  const toggle = makeToggle(item, "Umblättern");
+  const toggle = makeToggle(item, t("Umblättern"));
   syncStepToggle(toggle, item);
   layout.append(staple, toggle);
   syncStepbook(layout, item);
@@ -430,7 +431,7 @@ function syncStepToggle(button, item) {
   const done = (item.page || 0) >= getPanelTexts(item, 4).length;
   button.textContent = done ? "↶" : "↗";
   const pull = item.type === "pullstrip";
-  button.title = done ? (pull ? "Zurückschieben" : "Zuklappen") : (pull ? "Weiter ziehen" : "Umblättern");
+  button.title = done ? (pull ? t("Zurückschieben") : t("Zuklappen")) : (pull ? t("Weiter ziehen") : t("Umblättern"));
   button.setAttribute("aria-label", button.title);
 }
 
@@ -459,7 +460,7 @@ function renderMatchbook(layout, item) {
   strip.style.backgroundColor = shadeColor(item.bg, 0.16);
 
   [inside, front].forEach(function (part) { part.style.color = item.color; });
-  layout.append(inside, cover, strip, makeToggle(item, "Deckel auf- oder zuklappen"));
+  layout.append(inside, cover, strip, makeToggle(item, t("Deckel auf- oder zuklappen")));
 }
 
 // Pull strip: facts slide out of the sleeve one row at a time; "item.page" rows are out.
@@ -491,7 +492,7 @@ function renderPullstrip(layout, item, labels) {
   sleeve.textContent = item.text;
   sleeve.style.color = item.color;
   sleeve.style.backgroundColor = item.bg;
-  const toggle = makeToggle(item, "Streifen ziehen");
+  const toggle = makeToggle(item, t("Streifen ziehen"));
   syncStepToggle(toggle, item);
   layout.append(strip, sleeve, toggle);
   syncPullstrip(layout, item);
@@ -535,7 +536,7 @@ function renderFoldstrip(layout, item, labels, node) {
     parent.append(panel);
     parent = panel;
   });
-  layout.append(makeToggle(item, "Faltbuch auf- oder zusammenfalten"));
+  layout.append(makeToggle(item, t("Faltbuch auf- oder zusammenfalten")));
   addConstructionGuide(layout, "guide-cut strip-cut");
 }
 
@@ -573,7 +574,7 @@ function renderBooklet(item, node) {
   const glue = document.createElement("span");
   glue.className = "construction-guide guide-fold booklet-glue";
   glue.setAttribute("aria-hidden", "true");
-  const toggleBtn = makeToggle(item, "Buch öffnen");
+  const toggleBtn = makeToggle(item, t("Buch öffnen"));
   syncBookletToggle(toggleBtn, page, total);
   node.append(glue, toggleBtn);
 }
@@ -678,7 +679,7 @@ function renderCatalogElement(item, node) {
     title.style.left = (50 + 27 * Math.sin(titleAngle)).toFixed(2) + "%";
     title.style.top = (50 - 27 * Math.cos(titleAngle)).toFixed(2) + "%";
     if (count === 2) title.style.width = "40%";
-    layout.append(disc, hub, front, title, pin, makeToggle(item, "Drehscheibe weiterdrehen"));
+    layout.append(disc, hub, front, title, pin, makeToggle(item, t("Drehscheibe weiterdrehen")));
     addConstructionGuide(layout, "guide-cut guide-circle");
   } else if (item.type === "flower") {
     // Petals sit on the edges of the center polygon; the template is square so % values match.
@@ -712,7 +713,7 @@ function renderCatalogElement(item, node) {
     });
     const outlines = petals.map(function (petal) { return closedOutline(shape.curves, petal, petalWidth, petalHeight); });
     layout.append(makePinwheel(outlines, shadeColor(item.bg, 0.12)));
-    layout.append(makeToggle(item, "Alle Blütenblätter auf- oder zuklappen"));
+    layout.append(makeToggle(item, t("Alle Blütenblätter auf- oder zuklappen")));
 
     center.classList.add("flower-center");
     center.textContent = "";
@@ -793,8 +794,8 @@ function renderCatalogElement(item, node) {
     const badge = document.createElement("span");
     badge.className = "pocket-count";
     badge.style.color = item.color;
-    badge.textContent = count + (count === 1 ? " Karte" : " Karten");
-    layout.append(top, ...tabs, front, badge, makeToggle(item, "Alle Karten ansehen"));
+    badge.textContent = count + (count === 1 ? t(" Karte") : t(" Karten"));
+    layout.append(top, ...tabs, front, badge, makeToggle(item, t("Alle Karten ansehen")));
     addConstructionGuide(layout, "guide-fold pocket-fold-left");
     addConstructionGuide(layout, "guide-fold pocket-fold-right");
     addConstructionGuide(layout, "guide-fold pocket-fold-bottom");
@@ -815,7 +816,7 @@ function renderCatalogElement(item, node) {
     pivot.className = "fan-pivot";
     pivot.style.backgroundColor = shadeColor(item.bg, 0.14);
     pivot.dataset.tap = "toggle";
-    layout.append(pivot, makeToggle(item, "Fächer auffächern"));
+    layout.append(pivot, makeToggle(item, t("Fächer auffächern")));
   } else if (item.type === "envelope") {
     // Middle square = half the box; each triangle flap folds over one of its sides. 5th text = middle.
     labels.slice(0, 4).forEach(function (label, index) {
@@ -844,7 +845,7 @@ function renderCatalogElement(item, node) {
     square.setAttribute("d", "M 25,25 H 75 V 75 H 25 Z");
     square.setAttribute("vector-effect", "non-scaling-stroke");
     folds.append(square);
-    layout.append(middle, folds, title, makeToggle(item, "Umschlag auf- oder zuklappen"));
+    layout.append(middle, folds, title, makeToggle(item, t("Umschlag auf- oder zuklappen")));
   } else if (item.type === "foldheart") {
     renderFoldHeart(layout, item, labels);
   } else if (item.type === "stepbook") {
@@ -871,7 +872,7 @@ function renderCatalogElement(item, node) {
       setUprightText(flap, angle + 90);
       layout.append(flap);
     });
-    layout.append(makeToggle(item, "Alle Klappen auf- oder zuklappen"));
+    layout.append(makeToggle(item, t("Alle Klappen auf- oder zuklappen")));
     const middle = document.createElement("div");
     middle.className = "cross-center";
     middle.style.backgroundColor = item.bg;
@@ -915,7 +916,7 @@ function renderCatalogElement(item, node) {
       face.append(fill);
       upper.append(face);
     });
-    layout.append(lower, upper, makeToggle(item, "Sechseck auf- oder zuklappen"));
+    layout.append(lower, upper, makeToggle(item, t("Sechseck auf- oder zuklappen")));
     addConstructionGuide(layout, "guide-fold hexfold-crease");
   } else if (item.type === "flipflap") {
     const spine = document.createElement("div");
@@ -960,7 +961,7 @@ function renderCatalogElement(item, node) {
         cut.style.top = top;
       }
     });
-    layout.append(makeToggle(item, "Alle Klappen auf- oder zuklappen"));
+    layout.append(makeToggle(item, t("Alle Klappen auf- oder zuklappen")));
     addConstructionGuide(layout, "guide-fold flipflap-crease");
 
   }
@@ -1025,7 +1026,7 @@ export function renderElement(item, index, selected) {
     body.append(inside, front);
     node.append(tab, body);
     addConstructionGuide(node, "guide-fold flap-fold");
-    node.append(makeToggle(item, item.open ? "Klappe schließen" : "Klappe öffnen"));
+    node.append(makeToggle(item, item.open ? t("Klappe schließen") : t("Klappe öffnen")));
   } else if (item.type === "booklet") {
     renderBooklet(item, node);
   } else if (item.type === "photo") {
@@ -1035,7 +1036,7 @@ export function renderElement(item, index, selected) {
       const img = document.createElement("img");
       img.className = "photo-img";
       img.src = item.image;
-      img.alt = item.text || "Hochgeladenes Bild";
+      img.alt = item.text || t("Hochgeladenes Bild");
       img.draggable = false;
       img.style.objectFit = "contain";
       frame.append(img);
@@ -1046,7 +1047,7 @@ export function renderElement(item, index, selected) {
       uploadBtn.type = "button";
       uploadBtn.className = "photo-upload-btn";
       uploadBtn.dataset.action = "photo-upload";
-      uploadBtn.textContent = "＋ Bild hochladen";
+      uploadBtn.textContent = t("＋ Bild hochladen");
       placeholder.append(uploadBtn);
       frame.append(placeholder);
     }
@@ -1068,12 +1069,12 @@ export function renderElement(item, index, selected) {
   node.querySelectorAll("[data-tap], [data-action='panel-toggle']").forEach(function (target) {
     if (!target.title) {
       target.title = item.type === "booklet"
-        ? (target.dataset.tap === "prev" ? "Klicken zum Zurückblättern" : "Klicken zum Umblättern")
+        ? (target.dataset.tap === "prev" ? t("Klicken zum Zurückblättern") : t("Klicken zum Umblättern"))
         : item.type === "pocket"
-          ? "Klicken, um eine Karte herauszuziehen"
+          ? t("Klicken, um eine Karte herauszuziehen")
           : item.type === "wheel"
-            ? "Klicken zum Weiterdrehen"
-            : "Klicken zum Auf- und Zuklappen";
+            ? t("Klicken zum Weiterdrehen")
+            : t("Klicken zum Auf- und Zuklappen");
     }
   });
   if (selected) node.classList.add("selected");

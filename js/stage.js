@@ -1,12 +1,13 @@
 // Stage: element rendering on the paper, selection, dragging, zoom and the card popup.
+import { t } from "./i18n.js?v=modules-38";
 import { state } from "./state.js";
-import { clamp } from "./util.js?v=modules-37";
-import { isOutsideStage } from "./model.js?v=modules-37";
-import { tintColor } from "./shapes.js?v=modules-37";
-import { renderElement, getPanelTexts, syncToggleButton, syncBookletToggle, foldFlapTypes, bookletLeafCount, bladeAngles, pocketCards, fitPhotoFrame, syncStepbook, syncPullstrip } from "./render.js?v=modules-37";
-import { compressImageFile } from "./cover.js?v=modules-37";
-import { showToast } from "./ui.js?v=modules-37";
-import { renderRemoteSelections } from "./collab.js?v=modules-37";
+import { clamp } from "./util.js?v=modules-38";
+import { isOutsideStage } from "./model.js?v=modules-38";
+import { tintColor } from "./shapes.js?v=modules-38";
+import { renderElement, getPanelTexts, syncToggleButton, syncBookletToggle, foldFlapTypes, bookletLeafCount, bladeAngles, pocketCards, fitPhotoFrame, syncStepbook, syncPullstrip } from "./render.js?v=modules-38";
+import { compressImageFile } from "./cover.js?v=modules-38";
+import { showToast } from "./ui.js?v=modules-38";
+import { renderRemoteSelections } from "./collab.js?v=modules-38";
 
 let suppressNextClick = false;
 let suppressClickTimer = null;
@@ -64,7 +65,7 @@ export function renderStage() {
   stage.classList.toggle("guides-off", state.project.guides === false);
   const guideButton = document.getElementById("toggle-guides");
   if (guideButton) {
-    guideButton.textContent = state.project.guides === false ? "Linien: Aus" : "Linien: An";
+    guideButton.textContent = state.project.guides === false ? t("Linien: Aus") : t("Linien: An");
     guideButton.setAttribute("aria-pressed", String(state.project.guides !== false));
   }
   const settingsGuides = document.getElementById("settings-guides");
@@ -76,7 +77,7 @@ export function renderStage() {
     button.classList.toggle("is-active", button.dataset.paperSwatch.toLowerCase() === state.project.paper.toLowerCase());
   });
   const selected = app.getSelected();
-  selectionLabel.textContent = selected ? app.typeName(selected.type) : "Nichts ausgewählt";
+  selectionLabel.textContent = selected ? app.typeName(selected.type) : t("Nichts ausgewählt");
   if (app.renderCover) app.renderCover();
   renderRemoteSelections();
 }
@@ -476,7 +477,7 @@ function finishDrag(event) {
       app.selectElement(null);
       renderStage();
       app.persist(true);
-      showToast("Element entfernt");
+      showToast(t("Element entfernt"));
       return;
     }
     if (moved && isOutsideStage(moved)) {
@@ -673,7 +674,7 @@ function assignPhotoImage(item, file) {
       renderStage();
       app.selectElement(item.id, true);
       app.persist(true);
-      showToast("Bild hochgeladen");
+      showToast(t("Bild hochgeladen"));
     };
     probe.src = dataUrl;
   });

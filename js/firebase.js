@@ -1,4 +1,5 @@
 // Zero-build CDN ESM Firebase initialization, Google Auth, startup connectivity check, and structured Firestore error handling.
+import { t } from "./i18n.js?v=modules-38";
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/11.4.0/firebase-app.js";
 import {
   getAuth,
@@ -71,11 +72,11 @@ export function initFirebase() {
     try {
       const response = await fetch("./firebase-applet-config.json", { cache: "no-store" });
       if (!response.ok) {
-        throw new Error("Firebase-Konfiguration konnte nicht geladen werden (HTTP " + response.status + ").");
+        throw new Error(t("Firebase-Konfiguration konnte nicht geladen werden (HTTP {status}).", { status: response.status }));
       }
       const cfg = await response.json();
       if (!cfg || !cfg.apiKey || !cfg.projectId || !cfg.firestoreDatabaseId) {
-        throw new Error("Unvollständige Firebase-Konfiguration.");
+        throw new Error(t("Unvollständige Firebase-Konfiguration."));
       }
       firebaseApp = getApps().length ? getApp() : initializeApp(cfg);
       firebaseAuth = getAuth(firebaseApp);
@@ -125,7 +126,7 @@ export function subscribeAuth(listener) {
 export async function signInWithGoogle() {
   const result = await initFirebase();
   if (!result.ready || !firebaseAuth || !googleProvider) {
-    throw new Error(result.error || "Firebase ist nicht verfügbar.");
+    throw new Error(result.error || t("Firebase ist nicht verfügbar."));
   }
   return signInWithPopup(firebaseAuth, googleProvider);
 }

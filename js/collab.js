@@ -1,7 +1,8 @@
 // Real-time collaboration client backed by Firebase Auth (Google) and Firestore.
+import { t } from "./i18n.js?v=modules-38";
 import { state } from "./state.js";
-import { cloneData, normalizeCover } from "./model.js?v=modules-37";
-import { diffProjectChanges, rebaseForRetries } from "./collab-diff.js?v=modules-37";
+import { cloneData, normalizeCover } from "./model.js?v=modules-38";
+import { diffProjectChanges, rebaseForRetries } from "./collab-diff.js?v=modules-38";
 import {
   COLLAB_COLORS,
   VALID_ID_RE,
@@ -19,7 +20,7 @@ import {
   serializeElementCreatePayload,
   serializeElementUpdatePayload,
   deserializeRoomProject
-} from "./collab-schema.js?v=modules-37";
+} from "./collab-schema.js?v=modules-38";
 import {
   initFirebase,
   getFirebaseServices,
@@ -40,8 +41,8 @@ import {
   writeBatch,
   onSnapshot,
   serverTimestamp
-} from "./firebase.js?v=modules-37";
-import { showToast } from "./ui.js?v=modules-37";
+} from "./firebase.js?v=modules-38";
+import { showToast } from "./ui.js?v=modules-38";
 
 const PROFILE_KEY = "lapbook-collab-profile-v1";
 const SYNC_DEBOUNCE_MS = 1000;
@@ -170,18 +171,18 @@ function showCollabError(message) {
 function mapAuthError(error) {
   const code = error && typeof error.code === "string" ? error.code : "";
   if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") {
-    return "Anmeldung abgebrochen.";
+    return t("Anmeldung abgebrochen.");
   }
   if (code === "auth/popup-blocked") {
-    return "Das Anmeldefenster wurde vom Browser blockiert. Bitte erlaube Pop-ups für diese Seite.";
+    return t("Das Anmeldefenster wurde vom Browser blockiert. Bitte erlaube Pop-ups für diese Seite.");
   }
   if (code === "auth/unauthorized-domain") {
-    return "Diese Domain ist in Firebase noch nicht freigegeben (Authentication → Authorized domains).";
+    return t("Diese Domain ist in Firebase noch nicht freigegeben (Authentication → Authorized domains).");
   }
   if (code === "auth/network-request-failed") {
-    return "Keine Netzwerkverbindung zu Firebase. Bitte prüfe deine Internetverbindung.";
+    return t("Keine Netzwerkverbindung zu Firebase. Bitte prüfe deine Internetverbindung.");
   }
-  return "Google-Anmeldung fehlgeschlagen. Bitte versuche es erneut.";
+  return t("Google-Anmeldung fehlgeschlagen. Bitte versuche es erneut.");
 }
 
 function updateSaveStateBadge() {
@@ -192,8 +193,8 @@ function updateSaveStateBadge() {
   const dot = document.createElement("span");
   dot.className = "save-dot";
   const label = session.status === "connected"
-    ? " Live · Raum " + session.code
-    : (session.status === "error" ? " Sync-Fehler" : " Verbindet …");
+    ? " " + t("Live · Raum") + " " + session.code
+    : (session.status === "error" ? t(" Sync-Fehler") : t(" Verbindet …"));
   saveState.replaceChildren(dot, document.createTextNode(label));
 }
 
@@ -228,11 +229,11 @@ function renderCollabUi() {
     collabBtn.classList.toggle("is-collab-live", session.active);
     collabBtn.setAttribute("aria-expanded", String(isCollabOpen()));
     if (collabLabel) {
-      collabLabel.textContent = session.active ? (session.code || "Live") : "Zusammen";
+      collabLabel.textContent = session.active ? (session.code || t("Live")) : t("Zusammen");
     }
     collabBtn.title = session.active
-      ? "Gemeinsamer Raum " + session.code + " (" + users.length + " aktiv)"
-      : "Zusammen an einem Lapbook arbeiten";
+      ? t("Gemeinsamer Raum {code} ({n} aktiv)", { code: session.code, n: users.length })
+      : t("Zusammen an einem Lapbook arbeiten");
   }
 
   if (avatarsBar) {
@@ -246,7 +247,7 @@ function renderCollabUi() {
         if (user.uid === session.uid) chip.classList.add("is-self");
         chip.style.backgroundColor = user.color;
         chip.textContent = initialsFor(user.name);
-        chip.title = user.uid === session.uid ? user.name + " (Du)" : user.name;
+        chip.title = user.uid === session.uid ? user.name + t(" (Du)") : user.name;
         avatarsBar.append(chip);
       });
       if (users.length > 4) {
@@ -267,13 +268,13 @@ function renderCollabUi() {
     signInBtn.disabled = authState.signingIn || Boolean(authState.error);
     const labelSpan = signInBtn.querySelector("span");
     if (labelSpan) {
-      labelSpan.textContent = authState.signingIn ? "Anmeldung läuft …" : "Mit Google anmelden";
+      labelSpan.textContent = authState.signingIn ? t("Anmeldung läuft …") : t("Mit Google anmelden");
     }
   }
 
   if (inviteNote) {
     if (!verified && pendingInviteCode) {
-      inviteNote.textContent = "Einladung für Raum " + pendingInviteCode + " erkannt. Nach der Anmeldung kannst du direkt beitreten.";
+      inviteNote.textContent = t("Einladung für Raum {code} erkannt. Nach der Anmeldung kannst du direkt beitreten.", { code: pendingInviteCode });
       inviteNote.hidden = false;
     } else {
       inviteNote.hidden = true;
@@ -281,7 +282,7 @@ function renderCollabUi() {
   }
 
   if (verified && authState.user) {
-    const labelName = sanitizeDisplayName(authState.user.displayName || profile.name, "Google-Konto");
+    const labelName = sanitizeDisplayName(authState.user.displayName || profile.name, t("Google-Konto"));
     if (accountName) accountName.textContent = labelName;
     if (accountAvatar) {
       accountAvatar.style.backgroundColor = profile.color;
@@ -298,8 +299,8 @@ function renderCollabUi() {
       const isOk = session.status === "connected";
       statusBadge.classList.toggle("is-warning", !isOk);
       statusBadge.textContent = isOk
-        ? "Live über Firebase"
-        : (session.status === "error" ? "Verbindungsproblem" : "Verbinde …");
+        ? t("Live über Firebase")
+        : (session.status === "error" ? t("Verbindungsproblem") : t("Verbinde …"));
     }
     if (memberCount) memberCount.textContent = String(users.length);
     if (memberList) {
@@ -322,7 +323,7 @@ function renderCollabUi() {
         if (user.uid === session.uid) {
           const selfTag = document.createElement("span");
           selfTag.className = "collab-self-tag";
-          selfTag.textContent = "Du";
+          selfTag.textContent = t("Du");
           li.append(selfTag);
         }
         memberList.append(li);
@@ -502,7 +503,7 @@ function attachRoomListeners(code, isNewlyCreated) {
     function (snap) {
       if (!session.active || session.code !== code) return;
       if (!snap.exists()) {
-        showToast("Der gemeinsame Raum wurde geschlossen.");
+        showToast(t("Der gemeinsame Raum wurde geschlossen."));
         resetSessionState();
         if (app.resumeLocalStorage) app.resumeLocalStorage();
         renderCollabUi();
@@ -519,7 +520,7 @@ function attachRoomListeners(code, isNewlyCreated) {
       renderCollabUi();
     },
     function (err) {
-      handleListenerFailure(err, OperationType.GET, roomPath, "Verbindung zum Raum unterbrochen.");
+      handleListenerFailure(err, OperationType.GET, roomPath, t("Verbindung zum Raum unterbrochen."));
     }
   );
 
@@ -548,12 +549,12 @@ function attachRoomListeners(code, isNewlyCreated) {
       if (session.hasMembersSnapshot) {
         session.users.forEach(function (user, uid) {
           if (uid !== session.uid && !prevUsers.has(uid)) {
-            showToast(user.name + " ist beigetreten");
+            showToast(user.name + t(" ist beigetreten"));
           }
         });
         prevUsers.forEach(function (user, uid) {
           if (uid !== session.uid && !session.users.has(uid)) {
-            showToast(user.name + " hat den Raum verlassen");
+            showToast(user.name + t(" hat den Raum verlassen"));
           }
         });
       }
@@ -562,7 +563,7 @@ function attachRoomListeners(code, isNewlyCreated) {
       renderRemoteSelections();
     },
     function (err) {
-      handleListenerFailure(err, OperationType.LIST, membersPath, "Teilnehmenden-Liste konnte nicht geladen werden.");
+      handleListenerFailure(err, OperationType.LIST, membersPath, t("Teilnehmenden-Liste konnte nicht geladen werden."));
     }
   );
 
@@ -596,7 +597,7 @@ function attachRoomListeners(code, isNewlyCreated) {
       renderCollabUi();
     },
     function (err) {
-      handleListenerFailure(err, OperationType.LIST, elementsPath, "Lapbook-Elemente konnten nicht synchronisiert werden.");
+      handleListenerFailure(err, OperationType.LIST, elementsPath, t("Lapbook-Elemente konnten nicht synchronisiert werden."));
     }
   );
 
@@ -609,7 +610,7 @@ function readNameFromInput() {
     profile.name = input.value.trim().slice(0, 24);
     saveProfile();
   }
-  const fallback = authState.user && authState.user.displayName ? authState.user.displayName : "Gast";
+  const fallback = authState.user && authState.user.displayName ? authState.user.displayName : t("Gast");
   return sanitizeDisplayName(profile.name, sanitizeDisplayName(fallback));
 }
 
@@ -617,7 +618,7 @@ async function startNewRoom() {
   showCollabError("");
   const { db } = getFirebaseServices();
   if (!db || !isVerifiedUser()) {
-    showCollabError("Bitte melde dich zuerst mit Google an.");
+    showCollabError(t("Bitte melde dich zuerst mit Google an."));
     return;
   }
 
@@ -643,7 +644,7 @@ async function startNewRoom() {
       }
     }
     if (!code) {
-      throw new Error("Kein freier Raumcode verfügbar. Bitte versuche es erneut.");
+      throw new Error(t("Kein freier Raumcode verfügbar. Bitte versuche es erneut."));
     }
 
     const projectData = extractProjectData(state.project);
@@ -701,10 +702,10 @@ async function startNewRoom() {
 
     session.busy = false;
     attachRoomListeners(code, true);
-    showToast("Raum " + code + " erstellt");
+    showToast(t("Raum {code} erstellt", { code: code }));
   } catch {
     session.busy = false;
-    showCollabError("Raum konnte nicht erstellt werden. Bitte versuche es erneut.");
+    showCollabError(t("Raum konnte nicht erstellt werden. Bitte versuche es erneut."));
     renderCollabUi();
   }
 }
@@ -713,13 +714,13 @@ async function joinExistingRoom(rawCode) {
   showCollabError("");
   const { db } = getFirebaseServices();
   if (!db || !isVerifiedUser()) {
-    showCollabError("Bitte melde dich zuerst mit Google an.");
+    showCollabError(t("Bitte melde dich zuerst mit Google an."));
     return;
   }
 
   const code = sanitizeRoomCode(rawCode);
   if (!code) {
-    showCollabError("Bitte gib einen 6-stelligen Raumcode ein (z. B. K4M9QP).");
+    showCollabError(t("Bitte gib einen 6-stelligen Raumcode ein (z. B. K4M9QP)."));
     const input = document.getElementById("collab-join-code");
     if (input) input.focus();
     return;
@@ -742,7 +743,7 @@ async function joinExistingRoom(rawCode) {
 
     if (!roomSnap.exists()) {
       session.busy = false;
-      showCollabError("Raum „" + code + "“ wurde nicht gefunden. Prüfe den Code.");
+      showCollabError(t("Raum „{code}“ wurde nicht gefunden. Prüfe den Code.", { code: code }));
       renderCollabUi();
       return;
     }
@@ -788,10 +789,10 @@ async function joinExistingRoom(rawCode) {
 
     session.busy = false;
     attachRoomListeners(code, false);
-    showToast("Raum " + code + " beigetreten");
+    showToast(t("Raum {code} beigetreten", { code: code }));
   } catch {
     session.busy = false;
-    showCollabError("Beitritt zum Raum fehlgeschlagen. Bitte versuche es erneut.");
+    showCollabError(t("Beitritt zum Raum fehlgeschlagen. Bitte versuche es erneut."));
     renderCollabUi();
   }
 }
@@ -820,7 +821,7 @@ export async function leaveRoom(silent) {
   }
 
   if (!silent) {
-    showToast("Raum verlassen – Änderungen bleiben lokal erhalten");
+    showToast(t("Raum verlassen – Änderungen bleiben lokal erhalten"));
   }
 }
 
@@ -1234,7 +1235,7 @@ async function copyText(text, successMsg) {
     document.execCommand("copy");
     showToast(successMsg);
   } catch {
-    showToast("Kopieren nicht möglich – Code: " + text);
+    showToast(t("Kopieren nicht möglich – Code: {code}", { code: text }));
   }
   area.remove();
 }
@@ -1304,9 +1305,9 @@ export function initCollab(context) {
       }
       try {
         await signOutUser();
-        showToast("Abgemeldet");
+        showToast(t("Abgemeldet"));
       } catch {
-        showCollabError("Abmelden fehlgeschlagen.");
+        showCollabError(t("Abmelden fehlgeschlagen."));
       }
       renderCollabUi();
     });
@@ -1326,12 +1327,12 @@ export function initCollab(context) {
   }
   if (copyCodeBtn) {
     copyCodeBtn.addEventListener("click", function () {
-      if (session.code) copyText(session.code, "Raumcode kopiert");
+      if (session.code) copyText(session.code, t("Raumcode kopiert"));
     });
   }
   if (copyLinkBtn) {
     copyLinkBtn.addEventListener("click", function () {
-      if (session.code) copyText(buildInviteUrl(session.code), "Einladungslink kopiert");
+      if (session.code) copyText(buildInviteUrl(session.code), t("Einladungslink kopiert"));
     });
   }
   if (leaveBtn) leaveBtn.addEventListener("click", function () { leaveRoom(false); });

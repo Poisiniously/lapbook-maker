@@ -1,5 +1,6 @@
 // Pure Firebase collaboration payload serializers, validators, and deserializers.
-import { defaults, normalizeCover, normalizeElement } from "./model.js?v=modules-37";
+import { t } from "./i18n.js?v=modules-38";
+import { defaults, normalizeCover, normalizeElement } from "./model.js?v=modules-38";
 
 export const ROOM_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 export const ROOM_CODE_RE = /^[A-Z2-9]{6}$/;
@@ -33,7 +34,7 @@ export function generateRoomCode() {
   return code;
 }
 
-export function sanitizeDisplayName(raw, fallback = "Gast") {
+export function sanitizeDisplayName(raw, fallback = t("Gast")) {
   const cleaned = String(raw == null ? "" : raw)
     .replace(/[\r\n\t]+/g, " ")
     .replace(/\s+/g, " ")

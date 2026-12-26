@@ -1,10 +1,11 @@
 // Saving and loading the project in localStorage, plus the warning when another tab changed it.
-import { templates } from "./data.js?v=modules-37";
-import { defaults, cloneData, migrateType, normalizeElement, normalizeCover, uid } from "./model.js?v=modules-37";
-import { projectSnapshot, trackHistory, updateHistoryButtons } from "./history.js?v=modules-37";
-import { showToast } from "./ui.js?v=modules-37";
-import { isQuotaExceededError, storageErrorLabel } from "./util.js?v=modules-37";
-import { isCollabActive, notifyCollabProjectChanged } from "./collab.js?v=modules-37";
+import { t } from "./i18n.js?v=modules-38";
+import { templates } from "./data.js?v=modules-38";
+import { defaults, cloneData, migrateType, normalizeElement, normalizeCover, uid } from "./model.js?v=modules-38";
+import { projectSnapshot, trackHistory, updateHistoryButtons } from "./history.js?v=modules-38";
+import { showToast } from "./ui.js?v=modules-38";
+import { isQuotaExceededError, storageErrorLabel } from "./util.js?v=modules-38";
+import { isCollabActive, notifyCollabProjectChanged } from "./collab.js?v=modules-38";
 
 const STORAGE_KEY = "lapbook-maker-project-v1";
 const saveState = document.getElementById("save-state");
@@ -58,8 +59,8 @@ export function initStorage() {
   updateHistoryButtons();
   if (loadError) {
     saveState.classList.add("is-warning");
-    saveState.innerHTML = '<span class="save-dot"></span> Laden fehlgeschlagen';
-    showToast("Gespeichertes Lapbook konnte nicht geladen werden.");
+    saveState.innerHTML = '<span class="save-dot"></span> ' + t("Laden fehlgeschlagen");
+    showToast(t("Gespeichertes Lapbook konnte nicht geladen werden."));
   }
 }
 
@@ -76,7 +77,7 @@ export function persist(forceStep) {
   const current = readStored();
   if (current !== lastStored) {
     saveState.classList.add("is-warning");
-    saveState.innerHTML = '<span class="save-dot"></span> Nicht gespeichert';
+    saveState.innerHTML = '<span class="save-dot"></span> ' + t("Nicht gespeichert");
     showSyncBanner();
     return;
   }
@@ -91,8 +92,8 @@ export function persist(forceStep) {
     saveState.innerHTML = '<span class="save-dot"></span> ' + label;
     console.warn("Could not save lapbook:", error);
     showToast(isQuotaExceededError(error)
-      ? "Speicher voll – exportiere dein Lapbook als Datei."
-      : "Speichern im Browser blockiert – exportiere dein Lapbook als Datei.");
+      ? t("Speicher voll – exportiere dein Lapbook als Datei.")
+      : t("Speichern im Browser blockiert – exportiere dein Lapbook als Datei."));
   }
 }
 
@@ -127,6 +128,6 @@ window.addEventListener("storage", function (event) {
   if (event.key !== null && event.key !== STORAGE_KEY) return;
   if (event.newValue === lastStored) return;
   saveState.classList.add("is-warning");
-  saveState.innerHTML = '<span class="save-dot"></span> Nicht gespeichert';
+  saveState.innerHTML = '<span class="save-dot"></span> ' + t("Nicht gespeichert");
   showSyncBanner();
 });

@@ -1,4 +1,6 @@
 // Small DOM and math helpers shared by the rendering modules.
+import { t } from "./i18n.js?v=modules-38";
+
 export function clamp(value, min, max) {
   return Math.max(min, Math.min(max, value));
 }
@@ -27,7 +29,7 @@ export function isQuotaExceededError(error) {
 }
 
 export function storageErrorLabel(error) {
-  return isQuotaExceededError(error) ? "Speicher voll" : "Speichern blockiert";
+  return isQuotaExceededError(error) ? t("Speicher voll") : t("Speichern blockiert");
 }
 
 const FOCUSABLE_SELECTOR = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';

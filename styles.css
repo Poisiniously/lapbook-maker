@@ -1276,7 +1276,9 @@ kbd { padding: 2px 5px; border: 1px solid var(--border); border-radius: 4px; bac
 .topbar .brand { grid-area: 1 / 1; justify-self: start; }
 .topbar .project-name { grid-area: 1 / 2; justify-content: center; min-width: 0; }
 .topbar .project-name input { width: clamp(110px, 30vw, 270px); text-align: center; }
-.topbar #theme-toggle { grid-area: 1 / 3; justify-self: end; font-size: 14px; }
+.topbar .header-toggles { grid-area: 1 / 3; justify-self: end; display: flex; gap: 6px; }
+.topbar #theme-toggle { font-size: 14px; }
+.topbar #lang-toggle { font-size: 11px; font-weight: 700; }
 .topbar .top-actions { grid-area: 2 / 1 / 3 / -1; justify-self: end; width: auto; margin: 0; }
 /* Phones: the wordmark makes way for the centred title. */
 @media (max-width: 580px) { .topbar .brand-title { display: none; } }

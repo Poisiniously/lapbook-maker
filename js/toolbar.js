@@ -1,12 +1,13 @@
 // Toolbar: title, paper color, guides, new and clear, zoom and undo/redo buttons.
+import { t } from "./i18n.js?v=modules-38";
 import { state } from "./state.js";
-import { clamp } from "./util.js?v=modules-37";
-import { defaults, cloneData } from "./model.js?v=modules-37";
-import { showToast, confirmAction } from "./ui.js?v=modules-37";
-import { undo, redo } from "./history.js?v=modules-37";
-import { replayClass, renderStage, applyZoom, zoomStep } from "./stage.js?v=modules-37";
-import { renderInspector } from "./inspector.js?v=modules-37";
-import { persist } from "./storage.js?v=modules-37";
+import { clamp } from "./util.js?v=modules-38";
+import { defaults, cloneData } from "./model.js?v=modules-38";
+import { showToast, confirmAction } from "./ui.js?v=modules-38";
+import { undo, redo } from "./history.js?v=modules-38";
+import { replayClass, renderStage, applyZoom, zoomStep } from "./stage.js?v=modules-38";
+import { renderInspector } from "./inspector.js?v=modules-38";
+import { persist } from "./storage.js?v=modules-38";
 
 export function initToolbar() {
   const stage = document.getElementById("lapbook-stage");
@@ -68,13 +69,13 @@ export function initToolbar() {
     const hasCover = Boolean(state.project.cover && (state.project.cover.drawing || state.project.cover.image));
     const hasUnsavedWork = state.project.elements.length > 0 || hasCover || state.project.title !== defaults.title || state.project.paper !== defaults.paper || state.project.guides !== defaults.guides;
     if (!hasUnsavedWork) {
-      showToast("Dein Lapbook ist bereits leer");
+      showToast(t("Dein Lapbook ist bereits leer"));
       return;
     }
     const ok = await confirmAction({
-      title: "Lapbook zurücksetzen?",
-      message: "Alle Elemente und die Titelseite werden zurückgesetzt. Mit Strg+Z kannst du den Schritt rückgängig machen.",
-      confirmLabel: "Reset",
+      title: t("Lapbook zurücksetzen?"),
+      message: t("Alle Elemente und die Titelseite werden zurückgesetzt. Mit Strg+Z kannst du den Schritt rückgängig machen."),
+      confirmLabel: t("Reset"),
       danger: true
     });
     if (!ok) return;
@@ -84,7 +85,7 @@ export function initToolbar() {
     renderInspector();
     persist(true);
     replayClass(state.closed ? document.getElementById("lapbook-cover") : stage, "paper-new");
-    showToast("Lapbook zurückgesetzt");
+    showToast(t("Lapbook zurückgesetzt"));
   });
 
   document.getElementById("zoom-in").addEventListener("click", function () { zoomStep(1); });

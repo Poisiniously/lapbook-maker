@@ -1,9 +1,10 @@
 // Cutting patterns for printing: outlines only, measured in millimetres.
 // solid = cut, dashed = fold, hatched = glue. Pure functions, no DOM.
-import { squareTypes } from "./data.js?v=modules-37";
-import { defaultPartLabel } from "./model.js?v=modules-37";
-import { petalShape, HEART_EDGE, HEART_SPOTS } from "./render.js?v=modules-37";
-import { shapePoints, shapeTextBox, outlineShapes, HEART_PATH } from "./shapes.js?v=modules-37";
+import { t } from "./i18n.js?v=modules-38";
+import { squareTypes } from "./data.js?v=modules-38";
+import { defaultPartLabel } from "./model.js?v=modules-38";
+import { petalShape, HEART_EDGE, HEART_SPOTS } from "./render.js?v=modules-38";
+import { shapePoints, shapeTextBox, outlineShapes, HEART_PATH } from "./shapes.js?v=modules-38";
 
 export const MM = 0.6; // 1 lapbook unit in millimetres (the open lapbook is about A2)
 export const PAGE = { w: 190, h: 255, head: 16, label: 6, gap: 6 }; // fits A4 even with the larger margins iOS adds
@@ -72,7 +73,7 @@ function partsOf(item) {
 // A title that belongs on the blank back of a piece is printed as its own label.
 function titleLabel(item, w) {
   const width = Math.min(w, 80);
-  return piece("Titelschild (außen aufkleben)", width, 16, { texts: [textIn(item.text, 0, 0, width, 16)] });
+  return piece(t("Titelschild (außen aufkleben)"), width, 16, { texts: [textIn(item.text, 0, 0, width, 16)] });
 }
 
 // A row of panels with fold lines. Strips longer than a page are split and joined with glue tabs.
@@ -105,7 +106,7 @@ function stripPieces(panels, cross, vertical) {
       glue.push(vertical ? { x: 0, y: at, w: cross, h: GLUE_TAB } : { x: at, y: 0, w: GLUE_TAB, h: cross });
       at += GLUE_TAB;
     }
-    const name = chunks.length > 1 ? "Streifen " + (number + 1) + " von " + chunks.length : "Streifen";
+    const name = chunks.length > 1 ? t("Streifen {n} von {total}", { n: number + 1, total: chunks.length }) : t("Streifen");
     return piece(name, vertical ? cross : at, vertical ? at : cross, { fold: fold, texts: texts, marks: marks, glue: glue });
   });
 }
@@ -120,7 +121,7 @@ const folding = {
     const top = item.spine === "top";
     const half = (top ? h : w) + STAPLE_EDGE;
     return leaves.map(function (leaf, number) {
-      const name = number ? "Blatt " + number : "Deckblatt";
+      const name = number ? t("Blatt {n}##sheet", { n: number }) : t("Deckblatt");
       if (top) {
         return piece(name, w, half * 2, {
           fold: [line(0, half, w, half)],
@@ -160,7 +161,7 @@ const folding = {
     for (let index = 0; index <= parts.length; index += 1) {
       const height = h - (parts.length - index) * step;
       const lines = index ? parts[index - 1].split("\n") : [];
-      pieces.push(piece(index ? "Stufe " + index : "Deckblatt", w, height, {
+      pieces.push(piece(index ? t("Stufe {n}", { n: index }) : t("Deckblatt"), w, height, {
         marks: [line(w * 0.35, 4, w * 0.65, 4)],
         texts: index
           ? [textIn(lines.slice(1).join("\n"), 0, 8, w, height - step - 8), textIn(lines[0], 0, height - step, w, step)]
@@ -176,13 +177,13 @@ const folding = {
     const rows = parts.map(function (part) { return part.split("\n"); });
     const cuts = [rectPath(w, h)];
     for (let index = 1; index < parts.length; index += 1) cuts.push(line(spine, row * index, w, row * index));
-    const pieces = [piece("Klappen", w, h, {
+    const pieces = [piece(t("Klappen"), w, h, {
       cut: cuts,
       fold: [line(spine, 0, spine, h)],
       texts: [textIn(item.text, 0, 0, spine, h)].concat(rows.map(function (lines, index) { return textIn(lines[0], spine, row * index, w - spine, row); }))
     })];
     if (withText) {
-      pieces.push(piece("Innenblatt (unter die Klappen)", w, h, {
+      pieces.push(piece(t("Innenblatt (unter die Klappen)"), w, h, {
         glue: [{ x: 0, y: 0, w: spine, h: h }],
         texts: rows.map(function (lines, index) { return textIn(lines.slice(1).join("\n"), spine, row * index, w - spine, row); })
       }));
@@ -192,23 +193,23 @@ const folding = {
   // A middle square with two to four square flaps.
   foldcross: function (item, w) {
     const parts = partsOf(item).slice(0, 4);
-    const t = w / 3;
+    const third = w / 3;
     const sides = parts.length === 3 ? ["top", "right", "left"] : parts.length === 2 ? ["top", "bottom"] : ["top", "right", "bottom", "left"];
     const has = function (side) { return sides.includes(side); };
-    const points = [[t, t]];
-    if (has("top")) points.push([t, 0], [2 * t, 0]);
-    points.push([2 * t, t]);
-    if (has("right")) points.push([3 * t, t], [3 * t, 2 * t]);
-    points.push([2 * t, 2 * t]);
-    if (has("bottom")) points.push([2 * t, 3 * t], [t, 3 * t]);
-    points.push([t, 2 * t]);
-    if (has("left")) points.push([0, 2 * t], [0, t]);
-    const folds = { top: line(t, t, 2 * t, t), right: line(2 * t, t, 2 * t, 2 * t), bottom: line(t, 2 * t, 2 * t, 2 * t), left: line(t, t, t, 2 * t) };
-    const spots = { top: [t, 0], right: [2 * t, t], bottom: [t, 2 * t], left: [0, t] };
-    return [piece("Kreuz", w, w, {
+    const points = [[third, third]];
+    if (has("top")) points.push([third, 0], [2 * third, 0]);
+    points.push([2 * third, third]);
+    if (has("right")) points.push([3 * third, third], [3 * third, 2 * third]);
+    points.push([2 * third, 2 * third]);
+    if (has("bottom")) points.push([2 * third, 3 * third], [third, 3 * third]);
+    points.push([third, 2 * third]);
+    if (has("left")) points.push([0, 2 * third], [0, third]);
+    const folds = { top: line(third, third, 2 * third, third), right: line(2 * third, third, 2 * third, 2 * third), bottom: line(third, 2 * third, 2 * third, 2 * third), left: line(third, third, third, 2 * third) };
+    const spots = { top: [third, 0], right: [2 * third, third], bottom: [third, 2 * third], left: [0, third] };
+    return [piece(t("Kreuz"), w, w, {
       cut: [polygonPath(points)],
       fold: sides.map(function (side) { return folds[side]; }),
-      texts: [textIn(item.text, t, t, t, t)].concat(sides.map(function (side, index) { return textIn(parts[index], spots[side][0], spots[side][1], t, t); }))
+      texts: [textIn(item.text, third, third, third, third)].concat(sides.map(function (side, index) { return textIn(parts[index], spots[side][0], spots[side][1], third, third); }))
     })];
   },
   // Two hexagons joined at one edge.
@@ -217,7 +218,7 @@ const folding = {
     const q = h / 4;
     const lower = parts.slice(1);
     const slot = w * 0.8 / Math.max(1, lower.length);
-    const pieces = [piece("Sechsecke", w, h, {
+    const pieces = [piece(t("Sechsecke"), w, h, {
       cut: [polygonPath([[w * 0.25, 0], [w * 0.75, 0], [w, q], [w * 0.75, 2 * q], [w, 3 * q], [w * 0.75, h], [w * 0.25, h], [0, 3 * q], [w * 0.25, 2 * q], [0, q]])],
       fold: [line(w * 0.25, 2 * q, w * 0.75, 2 * q)],
       texts: [textIn(parts[0], w * 0.15, 0, w * 0.7, 2 * q)].concat(lower.map(function (text, index) { return textIn(text, w * 0.1 + slot * index, 2 * q, slot, 2 * q); }))
@@ -230,7 +231,7 @@ const folding = {
     const parts = partsOf(item);
     const a = w / 4, b = w * 3 / 4, mid = w / 2;
     const boxes = [[mid - w * 0.12, w * 0.16], [w * 0.74, mid - w * 0.07], [mid - w * 0.12, w * 0.74], [w * 0.02, mid - w * 0.07]];
-    return [piece("Umschlag", w, w, {
+    return [piece(t("Umschlag"), w, w, {
       cut: [polygonPath([[a, a], [mid, 0], [b, a], [w, mid], [b, b], [mid, w], [a, b], [0, mid]])],
       fold: [polygonPath([[a, a], [b, a], [b, b], [a, b]])],
       texts: [textIn(item.text, mid - w * 0.12, w * 0.09, w * 0.24, w * 0.08), textIn(parts[4], a, a, mid, mid)]
@@ -296,7 +297,7 @@ function flowerPieces(item, size) {
       curves.forEach(function (curve) { path += "C" + curve.slice(1).map(function (p) { return pair(move(p)); }).join(" "); });
     });
     const centre = move([0, 0]);
-    return [piece("Blüte", maxX - minX, maxY - minY, {
+    return [piece(t("Blüte"), maxX - minX, maxY - minY, {
       cut: [path + "Z"],
       fold: [polygonPath(corners.map(move))],
       texts: [textAt(item.text, centre[0], centre[1], apothem * 1.5, apothem * 1.2)].concat(parts.map(function (part, index) {
@@ -310,7 +311,7 @@ function flowerPieces(item, size) {
   const xs = corners.map(function (p) { return p[0]; }), ys = corners.map(function (p) { return p[1]; });
   const minX = Math.min.apply(null, xs), minY = Math.min.apply(null, ys);
   const centreW = Math.max.apply(null, xs) - minX, centreH = Math.max.apply(null, ys) - minY;
-  const pieces = [piece("Mitte", centreW, centreH, {
+  const pieces = [piece(t("Mitte"), centreW, centreH, {
     cut: [polygonPath(corners.map(function (p) { return [p[0] - minX, p[1] - minY]; }))],
     texts: [textAt(item.text, -minX, -minY, apothem * 1.5, apothem * 1.2)]
   })];
@@ -323,7 +324,7 @@ function flowerPieces(item, size) {
     curves.forEach(function (curve) { path += "C" + curve.slice(1).map(function (p) { return pair(move(p)); }).join(" "); });
     const end = move(curves[1][3]), start = move(curves[0][0]);
     path += "L" + pair([end[0] - 2, end[1] + GLUE_TAB]) + "L" + pair([start[0] + 2, start[1] + GLUE_TAB]) + "Z";
-    pieces.push(piece("Blatt " + (index + 1), right - left, height + GLUE_TAB, {
+    pieces.push(piece(t("Blatt {n}##petal", { n: index + 1 }), right - left, height + GLUE_TAB, {
       cut: [path],
       fold: [line(start[0], start[1], end[0], end[1])],
       glue: [{ x: start[0] + 2, y: height, w: width - 4, h: GLUE_TAB }],
@@ -339,14 +340,14 @@ const multi = {
   pocket: function (item, w, h) {
     const width = w * 0.84, height = h * 0.6, tab = GLUE_TAB;
     const notch = height * 0.28;
-    const pocket = piece("Tasche", width + tab * 2, height + tab, {
+    const pocket = piece(t("Tasche"), width + tab * 2, height + tab, {
       cut: [polygonPath([[tab, 0], [tab + width / 2, notch], [tab + width, 0], [tab + width + tab, 3], [tab + width + tab, height - 3], [tab + width, height], [tab + width - 3, height + tab], [tab + 3, height + tab], [tab, height], [0, height - 3], [0, 3]])],
       fold: [line(tab, 0, tab, height), line(tab + width, 0, tab + width, height), line(tab, height, tab + width, height)],
       glue: [{ x: 0, y: 3, w: tab, h: height - 6 }, { x: tab + width, y: 3, w: tab, h: height - 6 }, { x: tab + 3, y: height, w: width - 6, h: tab }],
       texts: [textIn(item.text, tab, notch, width, height - notch)]
     });
     const cards = partsOf(item).map(function (part, index) {
-      return piece("Karte " + (index + 1), w * 0.74, h * 0.64, { texts: [textIn(part, 0, 0, w * 0.74, h * 0.64)] });
+      return piece(t("Karte {n}", { n: index + 1 }), w * 0.74, h * 0.64, { texts: [textIn(part, 0, 0, w * 0.74, h * 0.64)] });
     });
     return [pocket].concat(cards);
   },
@@ -361,7 +362,7 @@ const multi = {
       const end = polar(r, r, r, index * step);
       return line(r, r, end[0], end[1]);
     });
-    const lower = piece("Scheibe unten", size, size, {
+    const lower = piece(t("Scheibe unten"), size, size, {
       cut: [disc, holePath(r, r)],
       // Helper lines only; nothing to fold here.
       thin: dividers,
@@ -376,7 +377,7 @@ const multi = {
     const window = "M" + pair(a) + "L" + pair(b) + "A" + num(outer) + " " + num(outer) + " 0 " + large + " 1 " + pair(c)
       + "L" + pair(d) + "A" + num(inner) + " " + num(inner) + " 0 " + large + " 0 " + pair(a) + "Z";
     const title = polar(r, r, r * 0.54, 180 + step / 2);
-    const upper = piece("Deckscheibe mit Fenster", size, size, {
+    const upper = piece(t("Deckscheibe mit Fenster"), size, size, {
       cut: [disc, window, holePath(r, r)],
       texts: [textAt(item.text, title[0], title[1], r * 0.8, r * 0.3)]
     });
@@ -387,7 +388,7 @@ const multi = {
     const length = w * 0.84, height = h * 0.26;
     const radius = num(Math.min(6, height / 3));
     return partsOf(item).map(function (part, index) {
-      return piece("Blatt " + (index + 1), length, height, {
+      return piece(t("Blatt {n}##blade", { n: index + 1 }), length, height, {
         cut: [roundRectPath(length, height, radius), holePath(length * 0.07, height / 2)],
         texts: [textIn(part, length * 0.18, 0, length * 0.8, height)]
       });
@@ -415,7 +416,7 @@ const multi = {
     const centre = 47 * s;
     const folds = [0, 1, 2, 3].map(function (quarter) { return "M" + num(centre) + " " + num(centre) + "L" + turned(points[0], quarter); });
     const parts = partsOf(item);
-    const pieces = [piece("Herzen", side, side, {
+    const pieces = [piece(t("Herzen"), side, side, {
       cut: [path + "Z"],
       fold: folds,
       texts: HEART_SPOTS.map(function (spot, index) {
@@ -431,21 +432,21 @@ const multi = {
     const width = w * 2 + tab;
     const parts = partsOf(item);
     const stripW = w * 0.84, row = sleeve / parts.length, top = h * 0.12;
-    const strip = piece("Streifen", stripW, h, {
+    const strip = piece(t("Streifen"), stripW, h, {
       texts: parts.map(function (part, index) { return textIn(part, 0, top + row * index, stripW, row); })
     });
     // Very wide sleeves do not fit on a page in one piece.
     if (width > PAGE.h - PAGE.head - PAGE.label) {
       return [
-        piece("Hülle vorne", w, sleeve, { texts: [textIn(item.text, 0, 0, w, sleeve)] }),
-        piece("Hülle hinten mit Klebelaschen", w + tab * 2, sleeve, {
+        piece(t("Hülle vorne"), w, sleeve, { texts: [textIn(item.text, 0, 0, w, sleeve)] }),
+        piece(t("Hülle hinten mit Klebelaschen"), w + tab * 2, sleeve, {
           fold: [line(tab, 0, tab, sleeve), line(tab + w, 0, tab + w, sleeve)],
           glue: [{ x: 0, y: 0, w: tab, h: sleeve }, { x: tab + w, y: 0, w: tab, h: sleeve }]
         }),
         strip
       ];
     }
-    return [piece("Hülle", width, sleeve, {
+    return [piece(t("Hülle"), width, sleeve, {
       fold: [line(w, 0, w, sleeve), line(w * 2, 0, w * 2, sleeve)],
       glue: [{ x: w * 2, y: 0, w: tab, h: sleeve }],
       texts: [textIn(item.text, 0, 0, w, sleeve)]
@@ -462,14 +463,14 @@ export function templateFor(item, options) {
 
   if (item.type === "flap") {
     const glue = Math.min(10, h * 0.2);
-    pieces = [piece("Klappe", w, h, {
+    pieces = [piece(t("Klappe"), w, h, {
       fold: ["M0 " + num(glue) + "H" + num(w)],
       glue: [{ x: 0, y: 0, w: w, h: glue }],
       texts: [textIn(item.text, 0, glue, w, h - glue)]
     })];
     // The answer under the flap is only needed when text is printed.
     if (withText && String(item.secondary || "").trim()) {
-      pieces.push(piece("Innenblatt (unter die Klappe)", w, h - glue, { texts: [textIn(item.secondary, 0, 0, w, h - glue)] }));
+      pieces.push(piece(t("Innenblatt (unter die Klappe)"), w, h - glue, { texts: [textIn(item.secondary, 0, 0, w, h - glue)] }));
     }
   } else if (outlineShapes.has(item.type)) {
     const box = shapeTextBox(item);
@@ -491,7 +492,7 @@ export function templateFor(item, options) {
     pieces = [piece("", w, h, { fold: ["M" + num(w - corner) + " 0L" + num(w) + " " + num(corner)], texts: [textIn(item.text, 0, 0, w, h)] })];
   } else if (item.type === "photo") {
     const caption = String(item.text || "").trim();
-    pieces = [piece("Rahmen für dein Bild", w, h, { texts: [textIn(caption, 0, 0, w, h)] })];
+    pieces = [piece(t("Rahmen für dein Bild"), w, h, { texts: [textIn(caption, 0, 0, w, h)] })];
   } else if (Object.hasOwn(folding, item.type)) {
     pieces = folding[item.type](item, w, h, withText);
   } else if (Object.hasOwn(multi, item.type)) {

@@ -1,6 +1,6 @@
 // Two fingers on the workspace zoom and pan the lapbook; one finger keeps dragging shapes.
 import { state } from "./state.js";
-import { applyZoom, cancelDrag } from "./stage.js?v=modules-37";
+import { applyZoom, cancelDrag } from "./stage.js?v=modules-38";
 
 export function initPinchZoom() {
   const viewport = document.querySelector(".canvas-viewport");

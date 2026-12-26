@@ -1,20 +1,21 @@
 // Closed lapbook cover: freehand drawing canvas and picture upload for the front page.
+import { t, translateDom } from "./i18n.js?v=modules-38";
 import { state } from "./state.js";
-import { normalizeCover } from "./model.js?v=modules-37";
-import { showToast } from "./ui.js?v=modules-37";
-import { persist } from "./storage.js?v=modules-37";
+import { normalizeCover } from "./model.js?v=modules-38";
+import { showToast } from "./ui.js?v=modules-38";
+import { persist } from "./storage.js?v=modules-38";
 
 const app = {};
 const brush = { tool: "pen", color: "#2b2540", size: 6 };
 const coverSwatches = [
-  { hex: "#2b2540", label: "Tinte" },
-  { hex: "#7957c8", label: "Lila" },
-  { hex: "#ff6b6b", label: "Koralle" },
-  { hex: "#ff9f43", label: "Orange" },
-  { hex: "#feca57", label: "Sonnengelb" },
-  { hex: "#2ed573", label: "Grün" },
-  { hex: "#54a0ff", label: "Blau" },
-  { hex: "#ffffff", label: "Weiß" }
+  { hex: "#2b2540", label: t("Tinte") },
+  { hex: "#7957c8", label: t("Lila") },
+  { hex: "#ff6b6b", label: t("Koralle") },
+  { hex: "#ff9f43", label: t("Orange") },
+  { hex: "#feca57", label: t("Sonnengelb") },
+  { hex: "#2ed573", label: t("Grün") },
+  { hex: "#54a0ff", label: t("Blau") },
+  { hex: "#ffffff", label: t("Weiß") }
 ];
 
 let drawingStroke = null;
@@ -109,7 +110,7 @@ export function renderCover() {
     dropzone.hidden = cover.mode !== "image" || Boolean(cover.image);
   }
   if (isClosed && selectionLabel) {
-    selectionLabel.textContent = cover.mode === "image" ? "Titelseite (Bild)" : "Titelseite (Zeichnen)";
+    selectionLabel.textContent = cover.mode === "image" ? t("Titelseite (Bild)") : t("Titelseite (Zeichnen)");
   }
 }
 
@@ -131,7 +132,7 @@ export function setClosed(closed, animate) {
 export function compressImageFile(file, onSuccess) {
   const looksLikeImage = file && ((file.type && file.type.startsWith("image/")) || /\.(png|jpe?g|jfif|webp|gif|bmp|avif|svg)$/i.test(file.name || ""));
   if (!looksLikeImage) {
-    showToast("Bitte wähle eine Bilddatei aus (PNG, JPG, WebP).");
+    showToast(t("Bitte wähle eine Bilddatei aus (PNG, JPG, WebP)."));
     return;
   }
   const url = URL.createObjectURL(file);
@@ -147,7 +148,7 @@ export function compressImageFile(file, onSuccess) {
     offscreen.height = h;
     const ctx = offscreen.getContext("2d");
     if (!ctx) {
-      showToast("Bild konnte nicht verarbeitet werden.");
+      showToast(t("Bild konnte nicht verarbeitet werden."));
       return;
     }
     ctx.fillStyle = "#ffffff";
@@ -162,7 +163,7 @@ export function compressImageFile(file, onSuccess) {
   };
   img.onerror = function () {
     URL.revokeObjectURL(url);
-    showToast("Bild konnte nicht geladen werden. Bitte nutze PNG, JPG oder WebP (HEIC wird nicht unterstützt).");
+    showToast(t("Bild konnte nicht geladen werden. Bitte nutze PNG, JPG oder WebP (HEIC wird nicht unterstützt)."));
   };
   img.src = url;
 }
@@ -175,7 +176,7 @@ function handleImageFile(file) {
     renderCover();
     if (app.renderInspector) app.renderInspector();
     persist(true);
-    showToast("Titelseitenbild hochgeladen");
+    showToast(t("Titelseitenbild hochgeladen"));
   });
 }
 
@@ -184,7 +185,7 @@ export function renderCoverInspector(container) {
   const isDraw = cover.mode === "draw";
   const swatchesHtml = coverSwatches.map(function (swatch) {
     const active = swatch.hex.toLowerCase() === brush.color.toLowerCase() && brush.tool === "pen" ? " is-active" : "";
-    return '<button type="button" class="color-swatch' + active + '" data-cover-swatch="' + swatch.hex + '" style="background:' + swatch.hex + '" title="' + swatch.label + '" aria-label="Stiftfarbe ' + swatch.label + '"></button>';
+    return '<button type="button" class="color-swatch' + active + '" data-cover-swatch="' + swatch.hex + '" style="background:' + swatch.hex + '" title="' + swatch.label + '" aria-label="' + t("Stiftfarbe {name}", { name: swatch.label }) + '"></button>';
   }).join("");
 
   let html = '<section class="inspector-group"><div class="group-heading"><h3>Titelseite</h3><span class="element-kind">Geschlossen</span></div>';
@@ -216,6 +217,7 @@ export function renderCoverInspector(container) {
   html += '<button type="button" class="button cover-open-btn" id="cover-open-lapbook">Lapbook aufklappen</button>';
   html += '</section>';
   container.innerHTML = html;
+  translateDom(container);
 
   container.querySelectorAll("[data-cover-mode]").forEach(function (button) {
     button.addEventListener("click", function () {
@@ -274,7 +276,7 @@ export function renderCoverInspector(container) {
       renderCover();
       renderCoverInspector(container);
       persist(true);
-      showToast("Zeichnung gelöscht");
+      showToast(t("Zeichnung gelöscht"));
     });
   }
 
@@ -305,7 +307,7 @@ export function renderCoverInspector(container) {
       renderCover();
       renderCoverInspector(container);
       persist(true);
-      showToast("Titelseitenbild entfernt");
+      showToast(t("Titelseitenbild entfernt"));
     });
   }
 
