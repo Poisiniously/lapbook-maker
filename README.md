@@ -1,27 +1,75 @@
 # Lapbook Maker
 
-A browser-based editor for designing digital lapbooks with interactive flaps, accordion folds, mini booklets, pockets, spinning wheels, and decorative paper shapes. Only supports German at the moment. 
+A browser-based lapbook editor: build a lapbook with foldable elements, try them out on screen, then print the cutting patterns and craft it for real. The interface is German only.
 
-## Features
+**Live:** https://poisiniously.github.io/lapbook-maker/
 
-- Arrange elements freely on a three-panel lapbook canvas.
-- Add and customize foldable elements and geometric paper shapes.
-- Edit text, colors, dimensions, and rotation.
-- Drag elements, change their layer order, duplicate, and delete them.
-- Preview interactive flaps, booklets, pockets, accordions, and spinning wheels.
-- Automatically save the current project in the browser's local storage.
-- Undo and redo (Ctrl+Z / Ctrl+Shift+Z), arrow-key nudging, and a zoom that fits the whole canvas.
-- Export and import projects as JSON files.
-- Info popup per template with a short craft guide (what it is, how to build it, a tip).
+## Shapes
 
-## Storage
+| Group | Shapes (German names as in the app) |
+| --- | --- |
+| Klappen & Taschen | Klappe, Mini-Buch, Tasche |
+| Aufklappen & Blättern | Stufenbuch, Streichholzheft, Ziehstreifen, Faltbuch, Flip-Flap |
+| Drehen & Fächern | Drehscheibe, Fächer |
+| Faltformen | Blume, Faltherz, Umschlagbuch, Faltkreuz, Falt-Sechseck |
+| Formen & Karten | Banner, Dreieck, Herz, Kreis, Notizkarte, Rechteck, Stern, Vieleck, Bild |
 
-Projects are saved in the browser on the current device. Use **Exportieren** to keep a portable backup or move a project to another browser.
+Each shape has an info popup with a short craft guide.
 
-### Individual panel editing
+## Editing
 
-Multi-part elements show a separate text field for every panel in the sidebar. Use **＋ Teil hinzufügen** to add up to 12 panels, or **−** beside a panel to remove one. The minimum number depends on the construction. Panel text is saved with the project and included in JSON exports.
+- Drag, resize, rotate, recolor, duplicate, reorder and delete elements.
+- Multi-part shapes have one text field per part. The limits depend on the shape (for example up to 10 pages in a Faltbuch, 5 facts in a Ziehstreifen).
+- Photos can be cropped.
+- Undo and redo, zoom, light and dark mode.
 
-For single foldable elements, the front and inside/card text also have separate fields. The flower automatically matches its center polygon's number of corners to its petal count. Disable **Seitenzahl an Blütenblätter koppeln** to choose the number manually (3–12).
+| Shortcut | Action |
+| --- | --- |
+| Ctrl/Cmd + Z, Ctrl/Cmd + Shift + Z or Y | Undo, redo |
+| Ctrl/Cmd + C, X, V, D | Copy, cut, paste, duplicate |
+| Arrow keys (with Shift: 10 units) | Move the selected element |
+| Delete / Backspace | Delete |
+| Ctrl/Cmd + 0 | Zoom to 100 % |
 
-All elements share the same controls for colors, width, height, X/Y position, rotation, duplication, deletion, and layer order. Dragging an element also updates its numeric position fields. Zoom changes the view only.
+## Printing cutting patterns
+
+Select an element and press **Schnittmuster drucken**, or use **Alle Schnittmuster drucken** for the whole lapbook.
+
+- Black outlines only, so you can print on colored paper. Each paper color gets its own pages.
+- Solid line = cut, dashed = fold, hatched = glue, thick mark = staple.
+- **Mit Text** also prints titles and texts.
+- Print on A4 at 100 % scale. Check the 50 mm ruler on the page.
+- The open lapbook counts as roughly A2 (1 unit = 0.6 mm). Pieces that do not fit are scaled down and labeled.
+
+## Saving and sharing
+
+- The project is saved automatically in the browser (local storage) on the current device.
+- **Export** and **Import** (the arrow icons) save and load a JSON file. Use it as a backup or to move to another browser.
+
+## Collaboration (Zusammen)
+
+Live editing in rooms, using Firebase (Google sign-in and Firestore). If you run your own copy:
+
+1. Create a Firebase project and put its config in `firebase-applet-config.json`.
+2. Enable Google sign-in and add your domain to the authorized domains.
+3. Publish `firestore.rules`. Do this again whenever the file changes, for example after a new shape was added. Pushing to GitHub does not deploy the rules.
+
+## Development
+
+Plain ES modules, no bundler. Requires Node 18 or newer.
+
+```sh
+npm install
+npm start       # http://localhost:3000
+npm test
+npm run lint
+npm run build   # syntax check only
+```
+
+- Pushing to `main` publishes the site through GitHub Pages.
+- When you change a JS or CSS file, raise the `?v=` cache number in `index.html`, `app.js` and `js/`.
+- A new shape also needs entries in `firestore.rules`, `firebase-blueprint.json` and a print pattern in `js/print-templates.js`.
+
+## License
+
+GNU AGPL v3, see [LICENSE](LICENSE).
