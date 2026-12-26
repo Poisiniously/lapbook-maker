@@ -1240,7 +1240,6 @@ kbd { padding: 2px 5px; border: 1px solid var(--border); border-radius: 4px; bac
 .crop-handle[data-corner="sw"] { left: -3px; bottom: -3px; border-width: 0 0 4px 4px; cursor: nesw-resize; }
 .crop-handle[data-corner="se"] { right: -3px; bottom: -3px; border-width: 0 4px 4px 0; cursor: nwse-resize; }
 .crop-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 14px; }
-#photo-remove-image { margin-bottom: 12px; }
 .color-controls.no-paper label:first-child, .color-controls.no-paper + .element-swatches { display: none; }
 #photo-crop-image { margin-bottom: 8px; }
 
@@ -1301,3 +1300,8 @@ kbd { padding: 2px 5px; border: 1px solid var(--border); border-radius: 4px; bac
 .pull-tab { flex: 0 0 12%; display: flex; align-items: center; justify-content: center; font-size: .6em; border: 1px solid var(--outline, #7a7385); border-radius: 8px 8px 0 0; pointer-events: auto; }
 .pull-row { flex: 1 1 0; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 2px 5px; background: #fffaf0; border: 1px solid var(--outline, #7a7385); border-top-style: dashed; text-align: center; font-size: .72em; line-height: 1.2; overflow: hidden; white-space: pre-wrap; overflow-wrap: anywhere; pointer-events: auto; }
 .pull-sleeve { position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; height: 88%; display: flex; align-items: center; justify-content: center; padding: 8px; border: 1px solid var(--outline, #7a7385); border-radius: 2px 2px 8px 8px; box-shadow: 0 2px 6px #24193822; font-weight: 750; font-size: .86em; text-align: center; overflow: hidden; white-space: pre-wrap; overflow-wrap: anywhere; cursor: pointer; pointer-events: auto; }
+/* Sidebar: same spacing for every shape. */
+.parts-editor.is-fixed .part-field-row { grid-template-columns: minmax(0, 1fr); }
+.photo-actions { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+.photo-actions .button { margin-top: 0; }
+.photo-actions #photo-crop-image { margin-bottom: 0; }

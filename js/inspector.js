@@ -1,9 +1,9 @@
 // Properties panel: field markup, part editors and the bindings that write changes back.
-import { clamp } from "./util.js?v=modules-31";
-import { getPanelTexts, syncParts, bookletLeafCount, foldFlapTypes, fitPhotoFrame } from "./render.js?v=modules-31";
-import { multiPartCounts, minPartCounts, pointRanges, templates, templateInfo, squareTypes } from "./data.js?v=modules-31";
-import { defaultPartLabel } from "./model.js?v=modules-31";
-import { openCropDialog } from "./crop.js?v=modules-31";
+import { clamp } from "./util.js?v=modules-32";
+import { getPanelTexts, syncParts, bookletLeafCount, foldFlapTypes, fitPhotoFrame } from "./render.js?v=modules-32";
+import { multiPartCounts, minPartCounts, pointRanges, templates, templateInfo, squareTypes } from "./data.js?v=modules-32";
+import { defaultPartLabel } from "./model.js?v=modules-32";
+import { openCropDialog } from "./crop.js?v=modules-32";
 
 const app = {};
 const inspector = document.getElementById("inspector-content");
@@ -23,7 +23,9 @@ function renderPartFields(item) {
     flipflap: "Klappe", booklet: "Seite"
   };
   const partName = partNames[item.type] || "Teil";
-  let html = '<div class="parts-editor"><div class="parts-editor-heading"><strong>Einzelne Felder</strong><span>' + parts.length + ' / ' + maxParts + '</span></div>';
+  // Shapes with a fixed number of parts get no count and no add/remove buttons.
+  const fixed = minPartCounts[item.type] === maxParts;
+  let html = '<div class="parts-editor' + (fixed ? ' is-fixed' : '') + '"><div class="parts-editor-heading"><strong>Einzelne Felder</strong>' + (fixed ? '' : '<span>' + parts.length + ' / ' + maxParts + '</span>') + '</div>';
   parts.forEach(function (part, index) {
     const label = item.type === "hexfold"
       ? (index === 0 ? "Innenseite oben" : (parts.length === 2 ? "Innenseite unten" : "Innenseite unten " + index))
@@ -31,10 +33,13 @@ function renderPartFields(item) {
         ? (index === 0 ? "Innenseite Deckel" : "Seite " + index)
         : item.type === "envelope" && index === 4 ? "Mitte" : (partName + " " + (index + 1));
     html += '<div class="part-field-row"><label class="field"><span class="field-label">' + label + '</span><textarea data-part-index="' + index + '" aria-label="' + label + '" maxlength="500" rows="2">' + app.escapeHtml(part) + '</textarea></label>';
-    html += '<button type="button" class="part-remove" data-part-remove="' + index + '" aria-label="' + label + ' entfernen" title="Teil entfernen"' + (parts.length <= (minPartCounts[item.type] || 1) ? ' disabled' : '') + '>−</button></div>';
+    if (!fixed) html += '<button type="button" class="part-remove" data-part-remove="' + index + '" aria-label="' + label + ' entfernen" title="Teil entfernen"' + (parts.length <= (minPartCounts[item.type] || 1) ? ' disabled' : '') + '>−</button>';
+    html += '</div>';
   });
-  html += '<button type="button" class="part-add" data-part-add' + (parts.length >= maxParts ? ' disabled' : '') + '>＋ Teil hinzufügen</button>';
-  html += '<p class="field-help">Jeder Teil hat ein eigenes Textfeld. Du kannst bis zu ' + maxParts + ' Teile verwenden.</p>';
+  if (!fixed) {
+    html += '<button type="button" class="part-add" data-part-add' + (parts.length >= maxParts ? ' disabled' : '') + '>＋ Teil hinzufügen</button>';
+    html += '<p class="field-help">Jeder Teil hat ein eigenes Textfeld. Du kannst bis zu ' + maxParts + ' Teile verwenden.</p>';
+  }
   if (item.type === "booklet") html += '<p class="field-help">Das erste Feld ist die Innenseite des Deckels (links beim Öffnen), Seite 1 liegt rechts daneben usw.</p>';
   if (item.type === "stepbook") html += '<p class="field-help">Erste Zeile = Überschrift auf der Stufe. Weitere Zeilen = Text auf dem Blatt.</p>';
   if (item.type === "flipflap") html += '<p class="field-help">Erste Zeile = Vorderseite der Klappe. Weitere Zeilen = Text, der unter der Klappe steht.</p>';
@@ -129,9 +134,10 @@ export function renderInspector() {
   let html = '<section class="inspector-group"><div class="group-heading"><h3>Inhalt</h3><span class="element-kind">' + app.typeName(item.type) + '</span>' + (templateInfo[item.type] ? '<button type="button" class="info-button" data-info-type="' + item.type + '" aria-label="Info und Bastelanleitung" title="Info und Bastelanleitung">ⓘ</button>' : '') + '</div>';
 
   if (item.type === "photo") {
+    html += '<div class="photo-actions">';
     html += '<button type="button" class="button cover-upload-btn" id="photo-pick-image">' + (item.image ? 'Bild ersetzen …' : 'Bild hochladen …') + '</button>';
     html += '<button type="button" class="button cover-upload-btn" id="photo-crop-image"' + (!item.image ? ' disabled' : '') + '>Zuschneiden</button>';
-    html += '<button type="button" class="button button-danger cover-clear-btn" id="photo-remove-image"' + (!item.image ? ' disabled' : '') + '>Bild entfernen</button>';
+    html += '<button type="button" class="button button-danger cover-clear-btn" id="photo-remove-image"' + (!item.image ? ' disabled' : '') + '>Bild entfernen</button></div>';
   }
 
   html += fieldMarkup(primaryLabels[item.type] || "Text", "element-text", item.text, { kind: "textarea", maxLength: 500 });
@@ -165,7 +171,7 @@ export function renderInspector() {
   html += '</section>';
   html += '<section class="inspector-group"><div class="group-heading"><h3>Größe & Position</h3></div>';
   if (["banner", "note", "roundrect", "flap", "pocket"].includes(item.type)) {
-    html += '<div class="inline-fields">' + fieldMarkup("Breite", "element-width", item.w, { kind: "range", min: 45, max: 600, step: 5 }) + fieldMarkup("Höhe", "element-height", item.h, { kind: "range", min: 40, max: 500, step: 5 }) + '</div>';
+    html += fieldMarkup("Breite", "element-width", item.w, { kind: "range", min: 45, max: 600, step: 5 }) + fieldMarkup("Höhe", "element-height", item.h, { kind: "range", min: 40, max: 500, step: 5 });
   } else {
     const spec = sizeSpecFor(item);
     html += fieldMarkup("Größe", "element-size", spec.currentPct, { kind: "range", min: spec.minPct, max: spec.maxPct, step: 5, unit: "%", resetTitle: "Klicken, um auf 100 % zurückzusetzen" });
