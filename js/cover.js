@@ -1,9 +1,10 @@
 // Closed lapbook cover: freehand drawing canvas and picture upload for the front page.
-import { t, translateDom } from "./i18n.js?v=modules-38";
+import { t, translateDom } from "./i18n.js?v=modules-39";
 import { state } from "./state.js";
-import { normalizeCover } from "./model.js?v=modules-38";
-import { showToast } from "./ui.js?v=modules-38";
-import { persist } from "./storage.js?v=modules-38";
+import { normalizeCover } from "./model.js?v=modules-39";
+import { showToast } from "./ui.js?v=modules-39";
+import { persist } from "./storage.js?v=modules-39";
+import { encodeWithinLimit, MAX_COVER_IMAGE_LEN } from "./image.js?v=modules-39";
 
 const app = {};
 const brush = { tool: "pen", color: "#2b2540", size: 6 };
@@ -129,7 +130,7 @@ export function setClosed(closed, animate) {
   }
 }
 
-export function compressImageFile(file, onSuccess) {
+export function compressImageFile(file, maxLength, onSuccess) {
   const looksLikeImage = file && ((file.type && file.type.startsWith("image/")) || /\.(png|jpe?g|jfif|webp|gif|bmp|avif|svg)$/i.test(file.name || ""));
   if (!looksLikeImage) {
     showToast(t("Bitte wähle eine Bilddatei aus (PNG, JPG, WebP)."));
@@ -154,11 +155,11 @@ export function compressImageFile(file, onSuccess) {
     ctx.fillStyle = "#ffffff";
     ctx.fillRect(0, 0, w, h);
     ctx.drawImage(img, 0, 0, w, h);
-    let dataUrl = offscreen.toDataURL("image/webp", 0.85);
-    if (!dataUrl.startsWith("data:image/webp")) {
-      dataUrl = offscreen.toDataURL("image/jpeg", 0.86);
+    const dataUrl = encodeWithinLimit(offscreen, maxLength);
+    if (!dataUrl) {
+      showToast(t("Bild konnte nicht verarbeitet werden."));
+      return;
     }
-    if (dataUrl.length > 2 * 1024 * 1024) dataUrl = offscreen.toDataURL("image/jpeg", 0.6);
     onSuccess(dataUrl);
   };
   img.onerror = function () {
@@ -169,7 +170,7 @@ export function compressImageFile(file, onSuccess) {
 }
 
 function handleImageFile(file) {
-  compressImageFile(file, function (dataUrl) {
+  compressImageFile(file, MAX_COVER_IMAGE_LEN, function (dataUrl) {
     const cover = getCover();
     cover.mode = "image";
     cover.image = dataUrl;
@@ -425,7 +426,11 @@ export function initCover() {
       if (!drawingStroke || (event && drawingStroke.pointerId !== event.pointerId)) return;
       drawingStroke = null;
       const cover = getCover();
-      const nextData = isCanvasBlank(canvas) ? null : canvas.toDataURL("image/png");
+      let nextData = null;
+      if (!isCanvasBlank(canvas)) {
+        nextData = canvas.toDataURL("image/png");
+        if (nextData.length > MAX_COVER_IMAGE_LEN) nextData = encodeWithinLimit(canvas, MAX_COVER_IMAGE_LEN, true) || nextData;
+      }
       cover.drawing = nextData;
       lastRenderedDrawing = nextData;
       const clearBtn = document.getElementById("cover-clear-drawing");

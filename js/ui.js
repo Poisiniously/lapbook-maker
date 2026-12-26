@@ -1,8 +1,8 @@
 // Toast, info popup, theme toggle and the build version shown in the header.
-import { t, lang, switchLanguage } from "./i18n.js?v=modules-38";
-import { templateInfo, typeName } from "./data.js?v=modules-38";
-import { escapeHtml } from "./model.js?v=modules-38";
-import { parseVersionInfo, formatBuildDate } from "./version-info.js?v=modules-38";
+import { t, lang, switchLanguage } from "./i18n.js?v=modules-39";
+import { templateInfo, typeName } from "./data.js?v=modules-39";
+import { escapeHtml } from "./model.js?v=modules-39";
+import { parseVersionInfo, formatBuildDate } from "./version-info.js?v=modules-39";
 
 const toast = document.getElementById("toast");
 const inspectorPanel = document.getElementById("inspector-content");

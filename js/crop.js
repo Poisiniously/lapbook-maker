@@ -1,5 +1,6 @@
 // Crop dialog for photo elements: drag the box or its corners, then keep only that part.
-import { translateDom } from "./i18n.js?v=modules-38";
+import { translateDom } from "./i18n.js?v=modules-39";
+import { encodeWithinLimit, MAX_PHOTO_IMAGE_LEN } from "./image.js?v=modules-39";
 
 const MIN = 0.08; // smallest box side, as a fraction of the picture
 
@@ -77,9 +78,8 @@ export function openCropDialog(src, onDone) {
         canvas.width = width;
         canvas.height = height;
         canvas.getContext("2d").drawImage(img, x, y, width, height, 0, 0, width, height);
-        let dataUrl = canvas.toDataURL("image/webp", 0.85);
-        if (!dataUrl.startsWith("data:image/webp")) dataUrl = canvas.toDataURL("image/jpeg", 0.86);
-        onDone(dataUrl, width / height);
+        const dataUrl = encodeWithinLimit(canvas, MAX_PHOTO_IMAGE_LEN);
+        if (dataUrl) onDone(dataUrl, width / height);
       }
     }
     close();
