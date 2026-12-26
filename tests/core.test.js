@@ -419,3 +419,20 @@ test("print templates use real size, omit text by default and fit on A4", () => 
   }
   assert.deepEqual(wrapLines("abc def ghi", 7), ["abc def", "ghi"]);
 });
+
+test("every folding book has a print pattern whose pieces fit on the page", () => {
+  const types = ["booklet", "foldstrip", "stepbook", "matchbook", "flipflap", "foldcross", "hexfold", "envelope"];
+  for (const type of types) {
+    const item = normalizeElement({ ...templates[type], id: "a" }, true);
+    for (const withText of [false, true]) {
+      const pages = layoutPages([item], { withText });
+      assert.ok(pages.length > 0, type);
+      for (const entry of pages.flatMap((page) => page.items)) {
+        assert.ok(entry.scale > 0.999, type + " is printed at real size");
+        assert.ok(!entry.cut.join("").includes("NaN"), type);
+      }
+    }
+  }
+  const long = normalizeElement({ type: "foldstrip", parts: Array(10).fill("x") }, true);
+  assert.ok(templateFor(long).length > 1);
+});

@@ -1,13 +1,13 @@
 // Element actions: add, duplicate, delete and change the stacking order.
 import { state } from "./state.js";
-import { clamp } from "./util.js?v=modules-34";
-import { templates, vibrantColors, INK_COLOR, typeName, MAX_ELEMENTS } from "./data.js?v=modules-34";
-import { replayClass, renderStage } from "./stage.js?v=modules-34";
-import { renderInspector } from "./inspector.js?v=modules-34";
-import { showToast } from "./ui.js?v=modules-34";
-import { uid, cloneData, normalizeElement } from "./model.js?v=modules-34";
-import { persist } from "./storage.js?v=modules-34";
-import { notifyCollabSelection } from "./collab.js?v=modules-34";
+import { clamp } from "./util.js?v=modules-35";
+import { templates, vibrantColors, INK_COLOR, typeName, MAX_ELEMENTS } from "./data.js?v=modules-35";
+import { replayClass, renderStage } from "./stage.js?v=modules-35";
+import { renderInspector } from "./inspector.js?v=modules-35";
+import { showToast } from "./ui.js?v=modules-35";
+import { uid, cloneData, normalizeElement } from "./model.js?v=modules-35";
+import { persist } from "./storage.js?v=modules-35";
+import { notifyCollabSelection } from "./collab.js?v=modules-35";
 
 const stageElements = document.getElementById("stage-elements");
 const selectionLabel = document.getElementById("selection-label");

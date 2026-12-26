@@ -1,15 +1,18 @@
 // Cutting patterns for printing: outlines only, measured in millimetres.
 // solid = cut, dashed = fold, hatched = glue. Pure functions, no DOM.
-import { squareTypes } from "./data.js?v=modules-34";
-import { shapePoints, shapeTextBox, outlineShapes, HEART_PATH } from "./shapes.js?v=modules-34";
+import { squareTypes } from "./data.js?v=modules-35";
+import { defaultPartLabel } from "./model.js?v=modules-35";
+import { shapePoints, shapeTextBox, outlineShapes, HEART_PATH } from "./shapes.js?v=modules-35";
 
 export const MM = 0.6; // 1 lapbook unit in millimetres (the open lapbook is about A2)
 export const PAGE = { w: 190, h: 255, head: 16, label: 6, gap: 6 }; // fits A4 even with the larger margins iOS adds
 
 const simpleTypes = new Set(["flap", "circle", "note", "roundrect", "photo"]);
+const GLUE_TAB = 10;
+const STAPLE_EDGE = 8;
 
 export function hasTemplate(type) {
-  return simpleTypes.has(type) || outlineShapes.has(type);
+  return simpleTypes.has(type) || outlineShapes.has(type) || Object.hasOwn(folding, type);
 }
 
 const num = function (value) { return Math.round(value * 100) / 100; };
@@ -40,12 +43,195 @@ function heartPath(w, h) {
 }
 
 function piece(name, w, h, extra) {
-  return Object.assign({ name: name, w: w, h: h, cut: [rectPath(w, h)], fold: [], glue: [], texts: [] }, extra);
+  return Object.assign({ name: name, w: w, h: h, cut: [rectPath(w, h)], fold: [], glue: [], marks: [], texts: [] }, extra);
 }
 
 function textIn(text, x, y, w, h) {
   return { text: String(text || "").trim(), x: x, y: y, w: w, h: h };
 }
+
+function line(x1, y1, x2, y2) {
+  return "M" + num(x1) + " " + num(y1) + "L" + num(x2) + " " + num(y2);
+}
+
+function polygonPath(points) {
+  return "M" + points.map(function (point) { return num(point[0]) + " " + num(point[1]); }).join("L") + "Z";
+}
+
+function partsOf(item) {
+  if (Array.isArray(item.parts) && item.parts.length) return item.parts;
+  return [0, 1].map(function (index) { return defaultPartLabel(item.type, index); });
+}
+
+// A title that belongs on the blank back of a piece is printed as its own label.
+function titleLabel(item, w) {
+  const width = Math.min(w, 80);
+  return piece("Titelschild (außen aufkleben)", width, 16, { texts: [textIn(item.text, 0, 0, width, 16)] });
+}
+
+// A row of panels with fold lines. Strips longer than a page are split and joined with glue tabs.
+function stripPieces(panels, cross, vertical) {
+  const max = PAGE.h - PAGE.head - PAGE.label - 1;
+  const chunks = [[]];
+  let length = 0;
+  panels.forEach(function (panel, index) {
+    const tab = index < panels.length - 1 ? GLUE_TAB : 0;
+    if (chunks[chunks.length - 1].length && length + panel.length + tab > max) {
+      chunks.push([]);
+      length = 0;
+    }
+    chunks[chunks.length - 1].push(panel);
+    length += panel.length;
+  });
+  const across = function (at) { return vertical ? line(0, at, cross, at) : line(at, 0, at, cross); };
+  return chunks.map(function (chunk, number) {
+    let at = 0;
+    const fold = [], texts = [], marks = [], glue = [];
+    chunk.forEach(function (panel) {
+      if (at) fold.push(across(at));
+      const box = vertical ? textIn(panel.text, 0, at, cross, panel.length) : textIn(panel.text, at, 0, panel.length, cross);
+      texts.push(box);
+      if (panel.staple) marks.push(line(cross * 0.2, at + panel.length / 2, cross * 0.35, at + panel.length / 2), line(cross * 0.65, at + panel.length / 2, cross * 0.8, at + panel.length / 2));
+      at += panel.length;
+    });
+    if (number < chunks.length - 1) {
+      fold.push(across(at));
+      glue.push(vertical ? { x: 0, y: at, w: cross, h: GLUE_TAB } : { x: at, y: 0, w: GLUE_TAB, h: cross });
+      at += GLUE_TAB;
+    }
+    const name = chunks.length > 1 ? "Streifen " + (number + 1) + " von " + chunks.length : "Streifen";
+    return piece(name, vertical ? cross : at, vertical ? at : cross, { fold: fold, texts: texts, marks: marks, glue: glue });
+  });
+}
+
+// Patterns for the folding books.
+const folding = {
+  // Each leaf is folded at its outer edge; all leaves are stapled together at the spine.
+  booklet: function (item, w, h) {
+    const parts = partsOf(item);
+    const leaves = [[item.text, parts[0]]];
+    for (let index = 1; index < parts.length; index += 2) leaves.push([parts[index], parts[index + 1] || ""]);
+    const top = item.spine === "top";
+    const half = (top ? h : w) + STAPLE_EDGE;
+    return leaves.map(function (leaf, number) {
+      const name = number ? "Blatt " + number : "Deckblatt";
+      if (top) {
+        return piece(name, w, half * 2, {
+          fold: [line(0, half, w, half)],
+          marks: [line(w * 0.4, 4, w * 0.6, 4), line(w * 0.4, half * 2 - 4, w * 0.6, half * 2 - 4)],
+          texts: [textIn(leaf[0], 0, STAPLE_EDGE, w, h), textIn(leaf[1], 0, half, w, h)]
+        });
+      }
+      return piece(name, half * 2, h, {
+        fold: [line(half, 0, half, h)],
+        marks: [line(4, h * 0.4, 4, h * 0.6), line(half * 2 - 4, h * 0.4, half * 2 - 4, h * 0.6)],
+        texts: [textIn(leaf[0], STAPLE_EDGE, 0, w, h), textIn(leaf[1], half, 0, w, h)]
+      });
+    });
+  },
+  foldstrip: function (item, w, h, withText) {
+    const vertical = item.dir !== "horizontal";
+    // On screen one page is a quarter of the element's length.
+    const length = (vertical ? h : w) / 4;
+    const panels = partsOf(item).map(function (text) { return { length: length, text: text }; });
+    const pieces = stripPieces(panels, vertical ? w : h, vertical);
+    if (withText) pieces.push(titleLabel(item, vertical ? w : length));
+    return pieces;
+  },
+  matchbook: function (item, w, h, withText) {
+    const pieces = stripPieces([
+      { length: h * 0.9, text: "" },
+      { length: h, text: item.secondary },
+      { length: h * 0.2, text: "", staple: true }
+    ], w, true);
+    if (withText) pieces.push(titleLabel(item, w));
+    return pieces;
+  },
+  stepbook: function (item, w, h) {
+    const parts = partsOf(item);
+    const step = Math.min(14, 100 / (parts.length + 2)) / 100 * h;
+    const pieces = [];
+    for (let index = 0; index <= parts.length; index += 1) {
+      const height = h - (parts.length - index) * step;
+      const lines = index ? parts[index - 1].split("\n") : [];
+      pieces.push(piece(index ? "Stufe " + index : "Deckblatt", w, height, {
+        marks: [line(w * 0.35, 4, w * 0.65, 4)],
+        texts: index
+          ? [textIn(lines.slice(1).join("\n"), 0, 8, w, height - step - 8), textIn(lines[0], 0, height - step, w, step)]
+          : [textIn(item.text, 0, 8, w, height - 8)]
+      }));
+    }
+    return pieces;
+  },
+  flipflap: function (item, w, h, withText) {
+    const parts = partsOf(item);
+    const spine = w * 0.22;
+    const row = h / parts.length;
+    const rows = parts.map(function (part) { return part.split("\n"); });
+    const cuts = [rectPath(w, h)];
+    for (let index = 1; index < parts.length; index += 1) cuts.push(line(spine, row * index, w, row * index));
+    const pieces = [piece("Klappen", w, h, {
+      cut: cuts,
+      fold: [line(spine, 0, spine, h)],
+      texts: [textIn(item.text, 0, 0, spine, h)].concat(rows.map(function (lines, index) { return textIn(lines[0], spine, row * index, w - spine, row); }))
+    })];
+    if (withText) {
+      pieces.push(piece("Innenblatt (unter die Klappen)", w, h, {
+        glue: [{ x: 0, y: 0, w: spine, h: h }],
+        texts: rows.map(function (lines, index) { return textIn(lines.slice(1).join("\n"), spine, row * index, w - spine, row); })
+      }));
+    }
+    return pieces;
+  },
+  // A middle square with two to four square flaps.
+  foldcross: function (item, w) {
+    const parts = partsOf(item).slice(0, 4);
+    const t = w / 3;
+    const sides = parts.length === 3 ? ["top", "right", "left"] : parts.length === 2 ? ["top", "bottom"] : ["top", "right", "bottom", "left"];
+    const has = function (side) { return sides.includes(side); };
+    const points = [[t, t]];
+    if (has("top")) points.push([t, 0], [2 * t, 0]);
+    points.push([2 * t, t]);
+    if (has("right")) points.push([3 * t, t], [3 * t, 2 * t]);
+    points.push([2 * t, 2 * t]);
+    if (has("bottom")) points.push([2 * t, 3 * t], [t, 3 * t]);
+    points.push([t, 2 * t]);
+    if (has("left")) points.push([0, 2 * t], [0, t]);
+    const folds = { top: line(t, t, 2 * t, t), right: line(2 * t, t, 2 * t, 2 * t), bottom: line(t, 2 * t, 2 * t, 2 * t), left: line(t, t, t, 2 * t) };
+    const spots = { top: [t, 0], right: [2 * t, t], bottom: [t, 2 * t], left: [0, t] };
+    return [piece("Kreuz", w, w, {
+      cut: [polygonPath(points)],
+      fold: sides.map(function (side) { return folds[side]; }),
+      texts: [textIn(item.text, t, t, t, t)].concat(sides.map(function (side, index) { return textIn(parts[index], spots[side][0], spots[side][1], t, t); }))
+    })];
+  },
+  // Two hexagons joined at one edge.
+  hexfold: function (item, w, h, withText) {
+    const parts = partsOf(item);
+    const q = h / 4;
+    const lower = parts.slice(1);
+    const slot = w * 0.8 / Math.max(1, lower.length);
+    const pieces = [piece("Sechsecke", w, h, {
+      cut: [polygonPath([[w * 0.25, 0], [w * 0.75, 0], [w, q], [w * 0.75, 2 * q], [w, 3 * q], [w * 0.75, h], [w * 0.25, h], [0, 3 * q], [w * 0.25, 2 * q], [0, q]])],
+      fold: [line(w * 0.25, 2 * q, w * 0.75, 2 * q)],
+      texts: [textIn(parts[0], w * 0.15, 0, w * 0.7, 2 * q)].concat(lower.map(function (text, index) { return textIn(text, w * 0.1 + slot * index, 2 * q, slot, 2 * q); }))
+    })];
+    if (withText) pieces.push(titleLabel(item, w));
+    return pieces;
+  },
+  // A middle square with a triangle flap on every side; the fifth text is the middle.
+  envelope: function (item, w) {
+    const parts = partsOf(item);
+    const a = w / 4, b = w * 3 / 4, mid = w / 2;
+    const boxes = [[mid - w * 0.12, w * 0.16], [w * 0.74, mid - w * 0.07], [mid - w * 0.12, w * 0.74], [w * 0.02, mid - w * 0.07]];
+    return [piece("Umschlag", w, w, {
+      cut: [polygonPath([[a, a], [mid, 0], [b, a], [w, mid], [b, b], [mid, w], [a, b], [0, mid]])],
+      fold: [polygonPath([[a, a], [b, a], [b, b], [a, b]])],
+      texts: [textIn(item.text, mid - w * 0.12, w * 0.09, w * 0.24, w * 0.08), textIn(parts[4], a, a, mid, mid)]
+        .concat(boxes.map(function (box, index) { return textIn(parts[index], box[0], box[1], w * 0.24, w * (index ? 0.14 : 0.09)); }))
+    })];
+  }
+};
 
 // Returns the pieces to cut out for one element.
 export function templateFor(item, options) {
@@ -86,6 +272,8 @@ export function templateFor(item, options) {
   } else if (item.type === "photo") {
     const caption = String(item.text || "").trim();
     pieces = [piece("Rahmen für dein Bild", w, h, { texts: [textIn(caption, 0, 0, w, h)] })];
+  } else if (Object.hasOwn(folding, item.type)) {
+    pieces = folding[item.type](item, w, h, withText);
   } else {
     return [];
   }

@@ -1,7 +1,7 @@
 // Print view for the cutting patterns: a preview on screen, A4 pages on paper.
 import { state } from "./state.js";
-import { typeName } from "./data.js?v=modules-34";
-import { layoutPages, hasTemplate, wrapLines, PAGE } from "./print-templates.js?v=modules-34";
+import { typeName } from "./data.js?v=modules-35";
+import { layoutPages, hasTemplate, wrapLines, PAGE } from "./print-templates.js?v=modules-35";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const paperNames = {
@@ -93,6 +93,7 @@ function drawPiece(svg, entry) {
   const line = { fill: "none", stroke: "#000", "vector-effect": "non-scaling-stroke" };
   entry.cut.forEach(function (d) { svgNode("path", Object.assign({ d: d, "stroke-width": 1.2 }, line), group); });
   entry.fold.forEach(function (d) { svgNode("path", Object.assign({ d: d, "stroke-width": 0.9, "stroke-dasharray": "6 4" }, line), group); });
+  entry.marks.forEach(function (d) { svgNode("path", Object.assign({ d: d, "stroke-width": 3 }, line), group); });
   entry.texts.forEach(function (box) { drawText(group, box); });
 }
 
@@ -115,7 +116,7 @@ function drawPage(page, index, total) {
   const head = svgNode("text", { x: 0, y: 4, "font-size": 3.5, fill: "#000" }, svg);
   head.textContent = "Seite " + (index + 1) + "/" + total + (page.paper ? " · Papier: " + (paperNames[page.paper] || page.paper) : " · beliebiges Papier");
   const legend = svgNode("text", { x: 0, y: 9.5, "font-size": 3, fill: "#000" }, svg);
-  legend.textContent = "durchgezogen = schneiden · gestrichelt = falten · schraffiert = kleben";
+  legend.textContent = "durchgezogen = schneiden · gestrichelt = falten · schraffiert = kleben · dicker Strich = heften";
   // A ruler to check that the printer did not resize the page.
   svgNode("path", { d: "M140 5H190M140 3V7M190 3V7", stroke: "#000", "stroke-width": 0.3, fill: "none" }, svg);
   const ruler = svgNode("text", { x: 165, y: 11, "font-size": 3, "text-anchor": "middle", fill: "#000" }, svg);
