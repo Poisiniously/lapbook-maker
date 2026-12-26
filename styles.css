@@ -1305,3 +1305,25 @@ kbd { padding: 2px 5px; border: 1px solid var(--border); border-radius: 4px; bac
 .photo-actions { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
 .photo-actions .button { margin-top: 0; }
 .photo-actions #photo-crop-image { margin-bottom: 0; }
+/* Cutting patterns: sidebar buttons and print view. */
+.print-actions { display: flex; flex-direction: column; gap: 8px; padding: 14px 0; border-bottom: 1px solid var(--border-soft); }
+.print-actions .button { justify-content: center; width: 100%; }
+.print-actions .button:disabled { opacity: .45; cursor: not-allowed; }
+.print-view { position: fixed; inset: 0; z-index: 90; overflow: auto; background: #6f6a7c; }
+.print-view[hidden] { display: none; }
+.print-bar { position: sticky; top: 0; left: 0; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 12px 16px; background: var(--panel); color: var(--ink); border-bottom: 1px solid var(--border); font-size: 13px; }
+.print-bar p { margin: 0; flex-basis: 100%; color: var(--muted); font-size: 11px; }
+.print-pages { display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 18px; }
+.print-page { width: min(100%, 210mm); background: #fff; color: #000; padding: 10px; box-shadow: 0 4px 18px #0005; }
+.print-page svg { display: block; width: 100%; height: auto; font-family: Arial, Helvetica, sans-serif; }
+.print-paper-hint { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 13px; font-weight: 700; }
+.print-paper-hint span { width: 18px; height: 18px; border: 1px solid #000; border-radius: 4px; }
+@media print {
+  body.is-printing-templates > *:not(.print-view) { display: none !important; }
+  body.is-printing-templates .print-view { position: static; overflow: visible; background: #fff; }
+  .print-bar, .print-paper-hint { display: none !important; }
+  .print-pages { display: block; padding: 0; }
+  .print-page { width: 190mm; margin: 0; padding: 0; box-shadow: none; break-after: page; }
+  .print-page:last-child { break-after: auto; }
+  .print-page svg { width: 190mm; height: 275mm; }
+}

@@ -1,18 +1,19 @@
 // Entry point: wires the modules together and renders the first view.
-import { typeName } from "./js/data.js?v=modules-32";
+import { typeName } from "./js/data.js?v=modules-33";
 import { state } from "./js/state.js";
-import { MAX_PARTS, escapeHtml, maxPartsFor } from "./js/model.js?v=modules-32";
-import { loadProject, persist, initStorage, resumeLocalStorage } from "./js/storage.js?v=modules-32";
-import { showToast } from "./js/ui.js?v=modules-32";
-import { setHistoryContext, resetHistoryBase } from "./js/history.js?v=modules-32";
-import { renderStage, renderElementById, applyZoom, replayClass, setStageContext } from "./js/stage.js?v=modules-32";
-import { renderInspector, setInspectorContext } from "./js/inspector.js?v=modules-32";
-import { getSelected, addElement, selectElement, bindInspectorActions, updateQuickActions } from "./js/elements.js?v=modules-32";
-import { initCover, renderCover, renderCoverInspector, setClosed, setCoverContext } from "./js/cover.js?v=modules-32";
-import { initToolbar } from "./js/toolbar.js?v=modules-32";
-import { initKeyboard } from "./js/keyboard.js?v=modules-32";
-import { initFileButtons, loadFromImport } from "./js/file.js?v=modules-32";
-import { initCollab } from "./js/collab.js?v=modules-32";
+import { MAX_PARTS, escapeHtml, maxPartsFor } from "./js/model.js?v=modules-33";
+import { loadProject, persist, initStorage, resumeLocalStorage } from "./js/storage.js?v=modules-33";
+import { showToast } from "./js/ui.js?v=modules-33";
+import { setHistoryContext, resetHistoryBase } from "./js/history.js?v=modules-33";
+import { renderStage, renderElementById, applyZoom, replayClass, setStageContext } from "./js/stage.js?v=modules-33";
+import { renderInspector, setInspectorContext } from "./js/inspector.js?v=modules-33";
+import { getSelected, addElement, selectElement, bindInspectorActions, updateQuickActions } from "./js/elements.js?v=modules-33";
+import { initCover, renderCover, renderCoverInspector, setClosed, setCoverContext } from "./js/cover.js?v=modules-33";
+import { initToolbar } from "./js/toolbar.js?v=modules-33";
+import { initKeyboard } from "./js/keyboard.js?v=modules-33";
+import { initFileButtons, loadFromImport } from "./js/file.js?v=modules-33";
+import { initPrintButtons } from "./js/print.js?v=modules-33";
+import { initCollab } from "./js/collab.js?v=modules-33";
 
 setHistoryContext({
   showToast,
@@ -55,6 +56,7 @@ initToolbar();
 initCover();
 initKeyboard();
 bindInspectorActions();
+initPrintButtons(getSelected);
 
 renderStage();
 renderInspector();

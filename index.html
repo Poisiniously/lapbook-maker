@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#f7f4ff">
   <meta name="description" content="Gestalte digitale Lapbooks mit Klappen, Faltbüchern, Taschen, Drehscheiben und vielen Papierformen.">
   <title>Lapbook Maker</title>
-  <link rel="stylesheet" href="styles.css?v=folds-67">
+  <link rel="stylesheet" href="styles.css?v=folds-68">
   <script>
     // Disable pinch and double-tap zoom; the editor handles its own gestures.
     (function () {
@@ -18,7 +18,7 @@
       }, { passive: false });
     })();
   </script>
-  <script type="module" src="app.js?v=modules-32"></script>
+  <script type="module" src="app.js?v=modules-33"></script>
 </head>
 <body>
   <script>
@@ -460,6 +460,10 @@
           <strong>Wähle ein Element aus</strong>
           <p>Klicke auf ein Element auf der Arbeitsfläche, um Text, Größe, Farbe und Form anzupassen.</p>
         </div>
+      </div>
+      <div class="print-actions">
+        <button type="button" class="button" id="print-selected" disabled>Schnittmuster drucken</button>
+        <button type="button" class="button" id="print-all" disabled>Alle Schnittmuster drucken</button>
       </div>
       <div class="paper-settings">
         <label for="paper-color">Papierfarbe</label>

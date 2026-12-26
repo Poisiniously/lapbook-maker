@@ -1,11 +1,11 @@
 // Cut-paper outlines (SVG shapes), star/polygon point maths and text placement inside shapes.
-import { clamp, makeLabel } from "./util.js?v=modules-32";
-import { pointRanges, templates } from "./data.js?v=modules-32";
+import { clamp, makeLabel } from "./util.js?v=modules-33";
+import { pointRanges, templates } from "./data.js?v=modules-33";
 
 // Cut-paper shapes are drawn as SVG so the outline keeps the same width at every size.
 const SVG_NS = "http://www.w3.org/2000/svg";
 export const outlineShapes = new Set(["triangle", "star", "hexagon", "banner", "heart"]);
-const HEART_PATH = "M50 94 C8 62 0 36 11 19 C22 3 44 8 50 27 C56 8 78 3 89 19 C100 36 92 62 50 94 Z";
+export const HEART_PATH = "M50 94 C8 62 0 36 11 19 C22 3 44 8 50 27 C56 8 78 3 89 19 C100 36 92 62 50 94 Z";
 
 const HEX_COLOR_RE = /^#[0-9a-f]{6}$/i;
 

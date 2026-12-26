@@ -7,6 +7,7 @@ import { isOutsideStage, normalizeElement, normalizeCover, migrateType, escapeHt
 import { templates, templateInfo, typeName, squareTypes, multiPartCounts, minPartCounts } from "../js/data.js";
 import { bookletLeafCount, foldFlapTypes } from "../js/render.js";
 import { fitPoints, shapePoints, tintColor, shadeColor, polygonClipPath } from "../js/shapes.js";
+import { templateFor, layoutPages, wrapLines, PAGE, MM } from "../js/print-templates.js";
 import { parseVersionInfo, formatBuildDate } from "../js/version-info.js";
 
 const ROOT = "/app/lapbook-root";
@@ -402,4 +403,19 @@ test("formatBuildDate shows Berlin time and returns empty for invalid input", ()
   assert.equal(formatBuildDate(""), "");
   assert.equal(formatBuildDate("nope"), "");
   assert.equal(formatBuildDate(undefined), "");
+});
+
+test("print templates use real size, omit text by default and fit on A4", () => {
+  const flap = normalizeElement({ type: "flap", w: 190, h: 150 }, true);
+  const [piece] = templateFor(flap);
+  assert.equal(piece.w, 190 * MM);
+  assert.equal(piece.fold.length, 1);
+  assert.deepEqual(piece.texts, []);
+  assert.equal(templateFor(flap, { withText: true }).length, 2);
+  const big = normalizeElement({ type: "banner", w: 600, h: 500 }, true);
+  for (const entry of layoutPages([flap, big], {}).flatMap((page) => page.items)) {
+    assert.ok(entry.x + entry.boxW <= PAGE.w + 0.01);
+    assert.ok(entry.y + entry.boxH + PAGE.label <= PAGE.h + 0.01);
+  }
+  assert.deepEqual(wrapLines("abc def ghi", 7), ["abc def", "ghi"]);
 });
