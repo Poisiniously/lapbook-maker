@@ -1,9 +1,10 @@
 // Undo and redo: snapshots of the project, grouped so quick changes form one step.
-import { t } from "./i18n.js?v=modules-39";
+import { t } from "./i18n.js?v=modules-40";
 import { state } from "./state.js";
-import { historySignature } from "./model.js?v=modules-39";
-import { renderStage } from "./stage.js?v=modules-39";
-import { renderInspector } from "./inspector.js?v=modules-39";
+import { historySignature } from "./model.js?v=modules-40";
+import { packProject, unpackProject, prunePictures } from "./pictures.js?v=modules-40";
+import { renderStage } from "./stage.js?v=modules-40";
+import { renderInspector } from "./inspector.js?v=modules-40";
 
 const app = {};
 const projectTitleInput = document.getElementById("project-title");
@@ -15,8 +16,22 @@ export function setHistoryContext(context) {
 
 export const history = { undo: [], redo: [], last: null, lastTime: 0, restoring: false };
 
+function projectFields() {
+  return { title: state.project.title, paper: state.project.paper, guides: state.project.guides !== false, cover: state.project.cover, elements: state.project.elements };
+}
+
+// The full project as saved to disk.
 export function projectSnapshot() {
-  return JSON.stringify({ title: state.project.title, paper: state.project.paper, guides: state.project.guides !== false, cover: state.project.cover, elements: state.project.elements });
+  return JSON.stringify(projectFields());
+}
+
+// The light version for undo and redo.
+export function historySnapshot() {
+  return packProject(projectFields());
+}
+
+function prune() {
+  prunePictures(history.undo.concat(history.redo, history.last));
 }
 
 // forceStep = true: this change is its own undo step (add, delete, drag, ...).
@@ -25,14 +40,19 @@ export function trackHistory(snapshot, forceStep) {
   if (history.last === null) { history.last = snapshot; return; }
   if (historySignature(snapshot) === historySignature(history.last)) { history.last = snapshot; return; }
   const now = Date.now();
+  let dropped = history.redo.length > 0;
   // Changes in quick succession (typing, sliders) share one undo step.
   if (forceStep || now - history.lastTime > 700 || history.undo.length === 0) {
     history.undo.push(history.last);
-    if (history.undo.length > 60) history.undo.shift();
+    if (history.undo.length > 60) {
+      history.undo.shift();
+      dropped = true;
+    }
   }
   history.lastTime = now;
   history.redo.length = 0;
   history.last = snapshot;
+  if (dropped) prune();
 }
 
 export function updateHistoryButtons() {
@@ -45,8 +65,9 @@ export function updateHistoryButtons() {
 export function resetHistoryBase() {
   history.undo.length = 0;
   history.redo.length = 0;
-  history.last = projectSnapshot();
+  history.last = historySnapshot();
   history.lastTime = 0;
+  prune();
   updateHistoryButtons();
 }
 
@@ -54,14 +75,14 @@ function stepHistory(from, to, emptyMessage) {
   if (!from.length) { app.showToast(emptyMessage); return; }
   const target = from.pop();
   to.push(history.last);
-  const parsed = JSON.parse(target);
+  const parsed = unpackProject(target);
   const selectedId = state.project.selectedId;
   state.project = app.loadFromImport({ title: parsed.title, paper: parsed.paper, guides: parsed.guides, cover: parsed.cover, elements: parsed.elements });
   // Keep ids stable so the selection survives.
   state.project.elements.forEach(function (item, index) { item.id = parsed.elements[index].id; });
   state.project.selectedId = state.project.elements.some(function (item) { return item.id === selectedId; }) ? selectedId : null;
   projectTitleInput.value = state.project.title;
-  history.last = projectSnapshot();
+  history.last = historySnapshot();
   history.lastTime = 0;
   history.restoring = true;
   renderStage();

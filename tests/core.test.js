@@ -1,4 +1,5 @@
 import test from "node:test";
+import { packProject, unpackProject, prunePictures, pictureCount } from "../js/pictures.js";
 import assert from "node:assert/strict";
 import path from "node:path";
 import { resolvePublicAsset } from "../lib/static-policy.js";
@@ -448,4 +449,17 @@ test("every element type has a print pattern", () => {
       assert.ok(entry.w > 0 && entry.h > 0, type);
     }
   }
+});
+
+test("undo snapshots store each picture once and give it back", function () {
+  const picture = "data:image/png;base64," + "A".repeat(1000);
+  const project = { cover: { drawing: picture }, elements: [{ type: "photo", image: picture, text: "img:1" }] };
+  const packed = packProject(project);
+  assert.ok(packed.length < 200);
+  assert.equal(pictureCount(), 1);
+  assert.deepEqual(unpackProject(packed), project);
+  prunePictures([packed]);
+  assert.equal(pictureCount(), 1);
+  prunePictures([]);
+  assert.equal(pictureCount(), 0);
 });

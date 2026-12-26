@@ -1,15 +1,15 @@
 // Export and import of .lapbook.json files.
-import { t } from "./i18n.js?v=modules-39";
-import { shrinkProjectImages } from "./image.js?v=modules-39";
-import { isCollabActive } from "./collab.js?v=modules-39";
+import { t } from "./i18n.js?v=modules-40";
+import { shrinkProjectImages } from "./image.js?v=modules-40";
+import { isCollabActive } from "./collab.js?v=modules-40";
 import { state } from "./state.js";
-import { templates, MAX_ELEMENTS } from "./data.js?v=modules-39";
-import { renderStage } from "./stage.js?v=modules-39";
-import { renderInspector } from "./inspector.js?v=modules-39";
-import { showToast, confirmAction } from "./ui.js?v=modules-39";
-import { defaults, migrateType, normalizeElement, normalizeCover } from "./model.js?v=modules-39";
-import { persist } from "./storage.js?v=modules-39";
-import { sanitizeExportFilename } from "./util.js?v=modules-39";
+import { templates, MAX_ELEMENTS } from "./data.js?v=modules-40";
+import { renderStage } from "./stage.js?v=modules-40";
+import { renderInspector } from "./inspector.js?v=modules-40";
+import { showToast, confirmAction } from "./ui.js?v=modules-40";
+import { defaults, migrateType, normalizeElement, normalizeCover } from "./model.js?v=modules-40";
+import { persist } from "./storage.js?v=modules-40";
+import { sanitizeExportFilename } from "./util.js?v=modules-40";
 
 function download(filename, content, type) {
   const blob = new Blob([content], { type: type });

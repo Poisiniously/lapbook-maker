@@ -1,13 +1,13 @@
 // Keyboard shortcuts: delete, undo/redo, arrow keys, duplicate and deselect.
 import { state } from "./state.js";
-import { clamp, trapModalFocus } from "./util.js?v=modules-39";
-import { isInfoOpen, closeInfo, isConfirmOpen, closeConfirm } from "./ui.js?v=modules-39";
-import { isCollabOpen, closeCollabModal } from "./collab.js?v=modules-39";
-import { undo, redo } from "./history.js?v=modules-39";
-import { isPrintOpen, closePrint, printViewNode } from "./print.js?v=modules-39";
-import { closePocket, stepPocket, applyZoom } from "./stage.js?v=modules-39";
-import { persist } from "./storage.js?v=modules-39";
-import { getSelected, selectElement, deleteSelected, duplicateSelected, copySelected, cutSelected, pasteClipboard } from "./elements.js?v=modules-39";
+import { clamp, trapModalFocus } from "./util.js?v=modules-40";
+import { isInfoOpen, closeInfo, isConfirmOpen, closeConfirm } from "./ui.js?v=modules-40";
+import { isCollabOpen, closeCollabModal } from "./collab.js?v=modules-40";
+import { undo, redo } from "./history.js?v=modules-40";
+import { isPrintOpen, closePrint, printViewNode } from "./print.js?v=modules-40";
+import { closePocket, stepPocket, applyZoom } from "./stage.js?v=modules-40";
+import { persist } from "./storage.js?v=modules-40";
+import { getSelected, selectElement, deleteSelected, duplicateSelected, copySelected, cutSelected, pasteClipboard } from "./elements.js?v=modules-40";
 
 export function initKeyboard() {
   const stageElements = document.getElementById("stage-elements");

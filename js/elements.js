@@ -1,14 +1,14 @@
 // Element actions: add, duplicate, delete and change the stacking order.
-import { t } from "./i18n.js?v=modules-39";
+import { t } from "./i18n.js?v=modules-40";
 import { state } from "./state.js";
-import { clamp } from "./util.js?v=modules-39";
-import { templates, vibrantColors, INK_COLOR, typeName, MAX_ELEMENTS } from "./data.js?v=modules-39";
-import { replayClass, renderStage } from "./stage.js?v=modules-39";
-import { renderInspector } from "./inspector.js?v=modules-39";
-import { showToast } from "./ui.js?v=modules-39";
-import { uid, cloneData, normalizeElement } from "./model.js?v=modules-39";
-import { persist } from "./storage.js?v=modules-39";
-import { notifyCollabSelection } from "./collab.js?v=modules-39";
+import { clamp } from "./util.js?v=modules-40";
+import { templates, vibrantColors, INK_COLOR, typeName, MAX_ELEMENTS } from "./data.js?v=modules-40";
+import { replayClass, renderStage } from "./stage.js?v=modules-40";
+import { renderInspector } from "./inspector.js?v=modules-40";
+import { showToast } from "./ui.js?v=modules-40";
+import { uid, cloneData, normalizeElement } from "./model.js?v=modules-40";
+import { persist } from "./storage.js?v=modules-40";
+import { notifyCollabSelection } from "./collab.js?v=modules-40";
 
 const stageElements = document.getElementById("stage-elements");
 const selectionLabel = document.getElementById("selection-label");

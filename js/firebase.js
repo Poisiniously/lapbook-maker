@@ -1,5 +1,5 @@
 // Zero-build CDN ESM Firebase initialization, Google Auth, startup connectivity check, and structured Firestore error handling.
-import { t } from "./i18n.js?v=modules-39";
+import { t } from "./i18n.js?v=modules-40";
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/11.4.0/firebase-app.js";
 import {
   getAuth,

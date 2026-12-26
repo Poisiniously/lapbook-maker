@@ -1,6 +1,6 @@
 // Pure helpers for the build badge in the header. The shape matches version.json.
 
-import { lang } from "./i18n.js?v=modules-39";
+import { lang } from "./i18n.js?v=modules-40";
 
 const SHA_RE = /^[0-9a-f]{7,40}$/i;
 const BUILD_DATE_FORMAT = new Intl.DateTimeFormat(lang === "en" ? "en-GB" : "de-DE", {

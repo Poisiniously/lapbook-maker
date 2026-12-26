@@ -1,11 +1,11 @@
 // Saving and loading the project in localStorage, plus the warning when another tab changed it.
-import { t } from "./i18n.js?v=modules-39";
-import { templates } from "./data.js?v=modules-39";
-import { defaults, cloneData, migrateType, normalizeElement, normalizeCover, uid } from "./model.js?v=modules-39";
-import { projectSnapshot, trackHistory, updateHistoryButtons } from "./history.js?v=modules-39";
-import { showToast } from "./ui.js?v=modules-39";
-import { isQuotaExceededError, storageErrorLabel } from "./util.js?v=modules-39";
-import { isCollabActive, notifyCollabProjectChanged } from "./collab.js?v=modules-39";
+import { t } from "./i18n.js?v=modules-40";
+import { templates } from "./data.js?v=modules-40";
+import { defaults, cloneData, migrateType, normalizeElement, normalizeCover, uid } from "./model.js?v=modules-40";
+import { projectSnapshot, historySnapshot, trackHistory, updateHistoryButtons } from "./history.js?v=modules-40";
+import { showToast } from "./ui.js?v=modules-40";
+import { isQuotaExceededError, storageErrorLabel } from "./util.js?v=modules-40";
+import { isCollabActive, notifyCollabProjectChanged } from "./collab.js?v=modules-40";
 
 const STORAGE_KEY = "lapbook-maker-project-v1";
 const saveState = document.getElementById("save-state");
@@ -55,7 +55,7 @@ export function loadProject() {
 }
 
 export function initStorage() {
-  trackHistory(projectSnapshot(), false);
+  trackHistory(historySnapshot(), false);
   updateHistoryButtons();
   if (loadError) {
     saveState.classList.add("is-warning");
@@ -67,7 +67,7 @@ export function initStorage() {
 // Undo/redo: snapshots of the state.project, taken whenever it is saved.
 export function persist(forceStep) {
   const snapshot = projectSnapshot();
-  trackHistory(snapshot, forceStep === true);
+  trackHistory(historySnapshot(), forceStep === true);
   updateHistoryButtons();
   if (isCollabActive()) {
     notifyCollabProjectChanged(forceStep === true);
