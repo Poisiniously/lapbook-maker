@@ -1,5 +1,5 @@
 // Small DOM and math helpers shared by the rendering modules.
-import { t } from "./i18n.js?v=modules-40";
+import { t } from "./i18n.js?v=modules-41";
 
 export function clamp(value, min, max) {
   return Math.max(min, Math.min(max, value));

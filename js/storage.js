@@ -1,27 +1,22 @@
-// Saving and loading the project in localStorage, plus the warning when another tab changed it.
-import { t } from "./i18n.js?v=modules-40";
-import { templates } from "./data.js?v=modules-40";
-import { defaults, cloneData, migrateType, normalizeElement, normalizeCover, uid } from "./model.js?v=modules-40";
-import { projectSnapshot, historySnapshot, trackHistory, updateHistoryButtons } from "./history.js?v=modules-40";
-import { showToast } from "./ui.js?v=modules-40";
-import { isQuotaExceededError, storageErrorLabel } from "./util.js?v=modules-40";
-import { isCollabActive, notifyCollabProjectChanged } from "./collab.js?v=modules-40";
+// Saving and loading the project, plus the warning when another tab changed it.
+import { t } from "./i18n.js?v=modules-41";
+import { templates } from "./data.js?v=modules-41";
+import { defaults, cloneData, migrateType, normalizeElement, normalizeCover, uid } from "./model.js?v=modules-41";
+import { openStore } from "./store.js?v=modules-41";
+import { projectSnapshot, historySnapshot, trackHistory, updateHistoryButtons } from "./history.js?v=modules-41";
+import { showToast } from "./ui.js?v=modules-41";
+import { isQuotaExceededError, storageErrorLabel } from "./util.js?v=modules-41";
+import { isCollabActive, notifyCollabProjectChanged } from "./collab.js?v=modules-41";
 
-const STORAGE_KEY = "lapbook-maker-project-v1";
 const saveState = document.getElementById("save-state");
-// Raw text of the last save or load in this tab; used to detect changes from other tabs.
-let lastStored = null;
+let store = null;
 let loadError = false;
 
-function readStored() {
-  try { return localStorage.getItem(STORAGE_KEY); } catch { return null; }
-}
-
-export function loadProject() {
-  loadError = false;
+export async function loadProject() {
+  store = await openStore();
+  loadError = Boolean(store.failed);
   try {
-    const stored = localStorage.getItem(STORAGE_KEY);
-    lastStored = stored;
+    const stored = store.data;
     if (!stored) return cloneData(defaults);
     const parsed = JSON.parse(stored);
     if (!parsed || !Array.isArray(parsed.elements)) {
@@ -57,6 +52,10 @@ export function loadProject() {
 export function initStorage() {
   trackHistory(historySnapshot(), false);
   updateHistoryButtons();
+  // Changes from other tabs: show the banner right away.
+  store.watch(function () {
+    if (!isCollabActive()) showConflict();
+  });
   if (loadError) {
     saveState.classList.add("is-warning");
     saveState.innerHTML = '<span class="save-dot"></span> ' + t("Laden fehlgeschlagen");
@@ -64,37 +63,44 @@ export function initStorage() {
   }
 }
 
+function showUnsaved(label) {
+  saveState.classList.add("is-warning");
+  saveState.innerHTML = '<span class="save-dot"></span> ' + label;
+}
+
+function showConflict() {
+  showUnsaved(t("Nicht gespeichert"));
+  showSyncBanner();
+}
+
+// "force" overwrites what another tab saved.
+function save(data, force) {
+  store.save(data, force).then(function (result) {
+    // Another tab saved in the meantime: keep the work in memory and ask instead of overwriting.
+    if (result === "conflict") {
+      showConflict();
+      return;
+    }
+    saveState.classList.remove("is-warning");
+    saveState.innerHTML = ""; // only problems are shown
+  }).catch(function (error) {
+    showUnsaved(storageErrorLabel(error));
+    console.warn("Could not save lapbook:", error);
+    showToast(isQuotaExceededError(error)
+      ? t("Speicher voll – exportiere dein Lapbook als Datei.")
+      : t("Speichern im Browser blockiert – exportiere dein Lapbook als Datei."));
+  });
+}
+
 // Undo/redo: snapshots of the state.project, taken whenever it is saved.
-export function persist(forceStep) {
-  const snapshot = projectSnapshot();
+export function persist(forceStep, overwrite) {
   trackHistory(historySnapshot(), forceStep === true);
   updateHistoryButtons();
   if (isCollabActive()) {
     notifyCollabProjectChanged(forceStep === true);
     return;
   }
-  // Another tab saved in the meantime: keep the work in memory and ask instead of overwriting.
-  const current = readStored();
-  if (current !== lastStored) {
-    saveState.classList.add("is-warning");
-    saveState.innerHTML = '<span class="save-dot"></span> ' + t("Nicht gespeichert");
-    showSyncBanner();
-    return;
-  }
-  try {
-    localStorage.setItem(STORAGE_KEY, snapshot);
-    lastStored = snapshot;
-    saveState.classList.remove("is-warning");
-    saveState.innerHTML = ""; // only problems are shown
-  } catch (error) {
-    saveState.classList.add("is-warning");
-    const label = storageErrorLabel(error);
-    saveState.innerHTML = '<span class="save-dot"></span> ' + label;
-    console.warn("Could not save lapbook:", error);
-    showToast(isQuotaExceededError(error)
-      ? t("Speicher voll – exportiere dein Lapbook als Datei.")
-      : t("Speichern im Browser blockiert – exportiere dein Lapbook als Datei."));
-  }
+  save(projectSnapshot(), overwrite === true);
 }
 
 const syncBanner = document.getElementById("sync-banner");
@@ -109,25 +115,12 @@ if (syncBanner) {
     location.reload();
   });
   document.getElementById("sync-overwrite").addEventListener("click", function () {
-    // Accept the other tab's version as the base and save this tab's work on top of it.
-    lastStored = readStored();
     syncBanner.hidden = true;
-    persist();
+    persist(false, true);
   });
 }
 
 export function resumeLocalStorage() {
-  lastStored = readStored();
   if (syncBanner) syncBanner.hidden = true;
-  persist(false);
+  persist(false, true);
 }
-
-// Changes from other tabs arrive as storage events; show the banner right away.
-window.addEventListener("storage", function (event) {
-  if (isCollabActive()) return;
-  if (event.key !== null && event.key !== STORAGE_KEY) return;
-  if (event.newValue === lastStored) return;
-  saveState.classList.add("is-warning");
-  saveState.innerHTML = '<span class="save-dot"></span> ' + t("Nicht gespeichert");
-  showSyncBanner();
-});
