@@ -1325,5 +1325,5 @@ kbd { padding: 2px 5px; border: 1px solid var(--border); border-radius: 4px; bac
   .print-pages { display: block; padding: 0; }
   .print-page { width: 190mm; margin: 0; padding: 0; box-shadow: none; break-after: page; }
   .print-page:last-child { break-after: auto; }
-  .print-page svg { width: 190mm; height: 275mm; }
+  .print-page svg { width: 190mm; height: 255mm; }
 }
