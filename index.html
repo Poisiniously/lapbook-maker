@@ -9,7 +9,7 @@
   <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="icons/icon-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="styles.css?v=folds-76">
+  <link rel="stylesheet" href="styles.css?v=folds-77">
   <script>
     // Disable pinch and double-tap zoom; the editor handles its own gestures.
     (function () {
@@ -21,7 +21,7 @@
       }, { passive: false });
     })();
   </script>
-  <script type="module" src="app.js?v=modules-43"></script>
+  <script type="module" src="app.js?v=modules-44"></script>
 </head>
 <body>
   <script>
@@ -69,11 +69,23 @@
       </button>
       <span class="action-divider" aria-hidden="true"></span>
       <button class="button button-icon-only button-danger" id="new-project" type="button" title="Lapbook zurücksetzen" aria-label="Lapbook zurücksetzen"><svg width="17" height="17" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4h11M6 4V2.5h4V4M4 4l.7 9.5h6.6L12 4M6.6 6.5v4.5M9.4 6.5v4.5"/></svg></button>
+      <button class="button button-icon-only" id="library-button" type="button" title="Meine Lapbooks" aria-label="Meine Lapbooks" aria-haspopup="dialog" hidden><svg width="17" height="17" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 2.5v11M6 2.5v11M9 3l3.8 10.3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
       <button class="button button-icon-only" id="import-project" type="button" title="Lapbook importieren" aria-label="Lapbook importieren"><svg width="17" height="17" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v8M4.8 6.8 8 10l3.2-3.2"/><path d="M2.5 10.5v2.5h11v-2.5"/></svg></button>
       <button class="button button-icon-only" id="export-project" type="button" title="Lapbook als Datei exportieren" aria-label="Lapbook als Datei exportieren"><svg width="17" height="17" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 10V2M4.8 5.2 8 2l3.2 3.2"/><path d="M2.5 10.5v2.5h11v-2.5"/></svg></button>
       <input id="import-file" type="file" accept="application/json,.json" hidden>
     </div>
   </header>
+
+  <div class="pocket-modal library-modal" id="library-modal" hidden>
+    <div class="pocket-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="library-title">
+      <div class="pocket-modal-head">
+        <h2 id="library-title">Meine Lapbooks</h2>
+        <button type="button" class="pocket-modal-close" id="library-close" aria-label="Schließen">×</button>
+      </div>
+      <ul class="library-list" id="library-list"></ul>
+      <button type="button" class="button button-accent library-new" id="library-new">＋ Neues Lapbook</button>
+    </div>
+  </div>
 
   <main class="editor-layout">
     <aside class="panel tools-panel" aria-label="Elemente hinzufügen">

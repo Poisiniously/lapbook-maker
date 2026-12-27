@@ -1,5 +1,5 @@
 // Encodes pictures small enough for the sync limits, so none of them gets dropped.
-import { MAX_PHOTO_IMAGE_LEN, MAX_COVER_IMAGE_LEN } from "./collab-schema.js?v=modules-43";
+import { MAX_PHOTO_IMAGE_LEN, MAX_COVER_IMAGE_LEN } from "./collab-schema.js?v=modules-44";
 
 export { MAX_PHOTO_IMAGE_LEN, MAX_COVER_IMAGE_LEN };
 

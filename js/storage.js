@@ -1,12 +1,14 @@
 // Saving and loading the project, plus the warning when another tab changed it.
-import { t } from "./i18n.js?v=modules-43";
-import { templates } from "./data.js?v=modules-43";
-import { defaults, cloneData, migrateType, normalizeElement, normalizeCover, uid } from "./model.js?v=modules-43";
-import { openStore } from "./store.js?v=modules-43";
-import { projectSnapshot, historySnapshot, trackHistory, updateHistoryButtons } from "./history.js?v=modules-43";
-import { showToast } from "./ui.js?v=modules-43";
-import { isQuotaExceededError, storageErrorLabel } from "./util.js?v=modules-43";
-import { isCollabActive, notifyCollabProjectChanged } from "./collab.js?v=modules-43";
+import { t } from "./i18n.js?v=modules-44";
+import { templates } from "./data.js?v=modules-44";
+import { defaults, cloneData, migrateType, normalizeElement, normalizeCover, uid } from "./model.js?v=modules-44";
+import { openStore } from "./store.js?v=modules-44";
+import { projectSnapshot, historySnapshot, trackHistory, updateHistoryButtons } from "./history.js?v=modules-44";
+import { showToast } from "./ui.js?v=modules-44";
+import { isQuotaExceededError, storageErrorLabel } from "./util.js?v=modules-44";
+import { isCollabActive, notifyCollabProjectChanged } from "./collab.js?v=modules-44";
+
+import { state } from "./state.js";
 
 const saveState = document.getElementById("save-state");
 let store = null;
@@ -75,7 +77,7 @@ function showConflict() {
 
 // "force" overwrites what another tab saved.
 function save(data, force) {
-  store.save(data, force).then(function (result) {
+  store.save(data, force, state.project.title).then(function (result) {
     // Another tab saved in the meantime: keep the work in memory and ask instead of overwriting.
     if (result === "conflict") {
       showConflict();
@@ -90,6 +92,27 @@ function save(data, force) {
       ? t("Speicher voll – exportiere dein Lapbook als Datei.")
       : t("Speichern im Browser blockiert – exportiere dein Lapbook als Datei."));
   });
+}
+
+// Saves right now, before switching to another lapbook. Returns "ok", "conflict" or "error".
+export async function flush() {
+  if (loadError) return "ok"; // do not overwrite what could not be read
+  try {
+    const result = await store.save(projectSnapshot(), false, state.project.title);
+    if (result === "conflict") showConflict();
+    return result;
+  } catch (error) {
+    console.warn("Could not save lapbook:", error);
+    showToast(isQuotaExceededError(error)
+      ? t("Speicher voll – exportiere dein Lapbook als Datei.")
+      : t("Speichern im Browser blockiert – exportiere dein Lapbook als Datei."));
+    return "error";
+  }
+}
+
+// The saved lapbooks; "multi" is false where only one can be kept.
+export function getStore() {
+  return store;
 }
 
 // Undo/redo: snapshots of the state.project, taken whenever it is saved.

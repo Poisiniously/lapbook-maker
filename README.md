@@ -44,6 +44,7 @@ Select an element and press **Schnittmuster drucken**, or use **Alle Schnittmust
 ## Saving and sharing
 
 - The project is saved automatically in the browser (IndexedDB, or local storage where that is missing) on the current device.
+- **My lapbooks** (header button) keeps several lapbooks: create, open, duplicate and delete them. Importing a file adds a new one. Needs IndexedDB.
 - **Export** and **Import** (the arrow icons) save and load a JSON file. Use it as a backup or to move to another browser.
 
 ## Collaboration (Zusammen)

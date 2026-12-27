@@ -1,5 +1,14 @@
 // English texts. Keys are the German strings used in the code.
 export const en = {
+  "Meine Lapbooks": "My lapbooks",
+  "＋ Neues Lapbook": "＋ New lapbook",
+  "Ohne Titel": "Untitled",
+  "Gerade geöffnet": "Open now",
+  "Öffnen": "Open",
+  "{title} (Kopie)": "{title} (copy)",
+  "Lapbook löschen?": "Delete lapbook?",
+  "„{title}“ wird dauerhaft gelöscht.": "“{title}” will be permanently deleted.",
+  "Verlasse zuerst den gemeinsamen Raum.": "Leave the shared room first.",
   "Gast": "Guest",
   "Anmeldung abgebrochen.": "Sign-in cancelled.",
   "Das Anmeldefenster wurde vom Browser blockiert. Bitte erlaube Pop-ups für diese Seite.": "The browser blocked the sign-in window. Please allow pop-ups for this page.",

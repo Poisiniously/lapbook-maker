@@ -1345,3 +1345,14 @@ kbd { padding: 2px 5px; border: 1px solid var(--border); border-radius: 4px; bac
 @media (pointer: coarse) {
   .fold-toggle::before { content: ""; position: absolute; inset: -12px; border-radius: 50%; }
 }
+
+/* My lapbooks: below the confirm dialog. */
+.library-modal { z-index: 80; }
+.library-list { margin: 0 0 12px; padding: 0; list-style: none; max-height: 55dvh; overflow-y: auto; }
+.library-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 10px; border: 1px solid var(--border); border-radius: var(--radius-md); }
+.library-row + .library-row { margin-top: 8px; }
+.library-row.is-current { border-color: var(--purple); box-shadow: inset 3px 0 0 var(--purple); }
+.library-name { flex: 1 1 150px; min-width: 0; overflow-wrap: anywhere; font-weight: 700; color: var(--ink); }
+.library-date { display: block; font-size: 11px; font-weight: 500; opacity: .7; }
+.library-actions { display: flex; gap: 6px; margin-left: auto; }
+.library-new { width: 100%; }
