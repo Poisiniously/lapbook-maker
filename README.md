@@ -47,6 +47,10 @@ Select an element and press **Schnittmuster drucken**, or use **Alle Schnittmust
 - **My lapbooks** (header button) keeps several lapbooks: create, open, duplicate and delete them. Importing a file adds a new one. Needs IndexedDB.
 - **Export** and **Import** (the arrow icons) save and load a JSON file. Use it as a backup or to move to another browser.
 
+## Offline use
+
+After one visit with internet the app also starts offline (`sw.js` keeps a copy). Editing, saving, My lapbooks, printing, import and export work; Zusammen and Google sign-in need a connection. Online you always get the newest version. It depends on browser support for service workers.
+
 ## Collaboration (Zusammen)
 
 Live editing in rooms, using Firebase (Google sign-in and Firestore). If you run your own copy:

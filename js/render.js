@@ -1,9 +1,9 @@
 // Builds the DOM for every element type (folds, cards, shapes, booklets, wheels).
-import { t } from "./i18n.js?v=modules-44";
-import { clamp, makeLabel } from "./util.js?v=modules-44";
-import { shadeColor, tintColor, polygonClipPath, makeShape, outlineShapes } from "./shapes.js?v=modules-44";
-import { catalogTypes, multiPartCounts, squareTypes, typeName } from "./data.js?v=modules-44";
-import { maxPartsFor, defaultPartLabel } from "./model.js?v=modules-44";
+import { t } from "./i18n.js?v=modules-45";
+import { clamp, makeLabel } from "./util.js?v=modules-45";
+import { shadeColor, tintColor, polygonClipPath, makeShape, outlineShapes } from "./shapes.js?v=modules-45";
+import { catalogTypes, multiPartCounts, squareTypes, typeName } from "./data.js?v=modules-45";
+import { maxPartsFor, defaultPartLabel } from "./model.js?v=modules-45";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 

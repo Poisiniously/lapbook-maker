@@ -1,10 +1,10 @@
 // Properties panel: field markup, part editors and the bindings that write changes back.
-import { t, translateDom } from "./i18n.js?v=modules-44";
-import { clamp } from "./util.js?v=modules-44";
-import { getPanelTexts, syncParts, bookletLeafCount, foldFlapTypes, fitPhotoFrame } from "./render.js?v=modules-44";
-import { multiPartCounts, minPartCounts, pointRanges, templates, templateInfo, squareTypes } from "./data.js?v=modules-44";
-import { defaultPartLabel } from "./model.js?v=modules-44";
-import { openCropDialog } from "./crop.js?v=modules-44";
+import { t, translateDom } from "./i18n.js?v=modules-45";
+import { clamp } from "./util.js?v=modules-45";
+import { getPanelTexts, syncParts, bookletLeafCount, foldFlapTypes, fitPhotoFrame } from "./render.js?v=modules-45";
+import { multiPartCounts, minPartCounts, pointRanges, templates, templateInfo, squareTypes } from "./data.js?v=modules-45";
+import { defaultPartLabel } from "./model.js?v=modules-45";
+import { openCropDialog } from "./crop.js?v=modules-45";
 
 const app = {};
 const inspector = document.getElementById("inspector-content");

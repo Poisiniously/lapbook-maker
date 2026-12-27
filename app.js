@@ -1,21 +1,21 @@
 // Entry point: wires the modules together and renders the first view.
-import { typeName } from "./js/data.js?v=modules-44";
+import { typeName } from "./js/data.js?v=modules-45";
 import { state } from "./js/state.js";
-import { MAX_PARTS, escapeHtml, maxPartsFor } from "./js/model.js?v=modules-44";
-import { loadProject, persist, initStorage, resumeLocalStorage } from "./js/storage.js?v=modules-44";
-import { showToast } from "./js/ui.js?v=modules-44";
-import { setHistoryContext, resetHistoryBase } from "./js/history.js?v=modules-44";
-import { renderStage, renderElementById, applyZoom, replayClass, setStageContext } from "./js/stage.js?v=modules-44";
-import { renderInspector, setInspectorContext } from "./js/inspector.js?v=modules-44";
-import { getSelected, addElement, selectElement, bindInspectorActions, updateQuickActions } from "./js/elements.js?v=modules-44";
-import { initCover, renderCover, renderCoverInspector, setClosed, setCoverContext } from "./js/cover.js?v=modules-44";
-import { initToolbar } from "./js/toolbar.js?v=modules-44";
-import { initKeyboard } from "./js/keyboard.js?v=modules-44";
-import { initFileButtons, loadFromImport } from "./js/file.js?v=modules-44";
-import { initPinchZoom } from "./js/pinch.js?v=modules-44";
-import { initLibrary } from "./js/library.js?v=modules-44";
-import { initPrintButtons } from "./js/print.js?v=modules-44";
-import { initCollab } from "./js/collab.js?v=modules-44";
+import { MAX_PARTS, escapeHtml, maxPartsFor } from "./js/model.js?v=modules-45";
+import { loadProject, persist, initStorage, resumeLocalStorage } from "./js/storage.js?v=modules-45";
+import { showToast } from "./js/ui.js?v=modules-45";
+import { setHistoryContext, resetHistoryBase } from "./js/history.js?v=modules-45";
+import { renderStage, renderElementById, applyZoom, replayClass, setStageContext } from "./js/stage.js?v=modules-45";
+import { renderInspector, setInspectorContext } from "./js/inspector.js?v=modules-45";
+import { getSelected, addElement, selectElement, bindInspectorActions, updateQuickActions } from "./js/elements.js?v=modules-45";
+import { initCover, renderCover, renderCoverInspector, setClosed, setCoverContext } from "./js/cover.js?v=modules-45";
+import { initToolbar } from "./js/toolbar.js?v=modules-45";
+import { initKeyboard } from "./js/keyboard.js?v=modules-45";
+import { initFileButtons, loadFromImport } from "./js/file.js?v=modules-45";
+import { initPinchZoom } from "./js/pinch.js?v=modules-45";
+import { initLibrary } from "./js/library.js?v=modules-45";
+import { initPrintButtons } from "./js/print.js?v=modules-45";
+import { initCollab } from "./js/collab.js?v=modules-45";
 
 setHistoryContext({
   showToast,
@@ -74,3 +74,10 @@ initCollab({
   resetHistoryBase,
   resumeLocalStorage
 });
+
+// Keeps a copy of the app for offline use.
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("./sw.js").catch((error) => {
+    console.warn("Offline copy not available:", error);
+  });
+}

@@ -1,6 +1,7 @@
 import test from "node:test";
 import { packProject, unpackProject, prunePictures, pictureCount } from "../js/pictures.js";
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import path from "node:path";
 import { resolvePublicAsset } from "../lib/static-policy.js";
 import { clamp, sanitizeExportFilename, isQuotaExceededError, storageErrorLabel } from "../js/util.js";
@@ -462,4 +463,27 @@ test("undo snapshots store each picture once and give it back", function () {
   assert.equal(pictureCount(), 1);
   prunePictures([]);
   assert.equal(pictureCount(), 0);
+});
+
+test("the service worker stores every file the app needs", () => {
+  const root = new URL("../", import.meta.url);
+  const read = (file) => fs.readFileSync(new URL(file, root), "utf8");
+  const sw = read("sw.js");
+  const files = [
+    "styles.css",
+    "app.js",
+    "firebase-applet-config.json",
+    ...fs.readdirSync(new URL("js", root)).map((name) => `js/${name}`),
+    ...fs.readdirSync(new URL("icons", root)).map((name) => `icons/${name}`),
+    ...fs.readdirSync(new URL("fonts", root)).filter((name) => name.endsWith(".woff2")).map((name) => `fonts/${name}`)
+  ];
+  for (const file of files) {
+    assert.ok(sw.includes(`"${file}"`), `${file} is missing from sw.js`);
+  }
+
+  const imports = [...read("js/firebase.js").matchAll(/"(https:\/\/www\.gstatic\.com\/[^"]+)"/g)];
+  for (const [, url] of imports) {
+    assert.ok(sw.includes(`"${url.slice(url.lastIndexOf("/") + 1)}"`), `${url} is missing from sw.js`);
+    assert.ok(sw.includes(`"${url.slice(0, url.lastIndexOf("/") + 1)}"`), `sw.js uses another Firebase version`);
+  }
 });

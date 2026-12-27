@@ -12,6 +12,11 @@ export default [
     languageOptions: { sourceType: "module", globals: globals.browser }
   },
   {
+    files: ["sw.js"],
+    ...js.configs.recommended,
+    languageOptions: { sourceType: "script", globals: globals.serviceworker }
+  },
+  {
     files: ["server.js", "lib/**/*.js", "tests/**/*.js"],
     ...js.configs.recommended,
     languageOptions: { sourceType: "module", globals: globals.node }
