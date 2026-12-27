@@ -1,7 +1,7 @@
 // Service worker: keeps a copy of the app so it also starts without internet.
 // Own files come from the network when possible; the Firebase files are
 // versioned by their URL, so the stored copy is used first.
-const CACHE = "lapbook-maker-v4";
+const CACHE = "lapbook-maker-v5";
 const FIREBASE = "https://www.gstatic.com/firebasejs/11.4.0/";
 
 // Every file the app needs (tests/core.test.js checks this list).

@@ -1360,3 +1360,6 @@ kbd { padding: 2px 5px; border: 1px solid var(--border); border-radius: 4px; bac
 
 /* Headlines in the logo colour */
 .panel-heading h1, .panel-heading h2, .brand-light, .section-toggle, .group-heading h3, .paper-settings label, .canvas-label strong, .pocket-modal-head h2, .count-pill, .element-kind, .inspector-symbol { color: var(--brand); }
+
+/* Icon-only buttons: no padding, so the icon sits exactly in the middle. */
+.button-icon-only, .icon-button, .quick-action-btn, .fold-toggle, .pocket-modal-close, .pocket-modal-nav, .info-button, .part-remove { padding: 0 !important; place-content: center; place-items: center; }
