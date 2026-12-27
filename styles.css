@@ -4,6 +4,12 @@
   --outline-thin: .75px;
   color-scheme: light;
   --on-accent: #ffffff;
+  /* Logo colours: icons and headlines; everything else stays black and white. */
+  --icon-main: #7c5cd0;
+  --icon-light: #cdbbf5;
+  --icon-coral: #ff7a7a;
+  --icon-yellow: #ffc857;
+  --brand: #6a48c4;
   --ink: #0a0a0a;
   --muted: #636363;
   --line: #e8e8e8;
@@ -49,6 +55,7 @@
 :root[data-theme="dark"] {
   color-scheme: dark;
   --on-accent: #0a0a0a;
+  --brand: #b39df0;
   --ink: #fafafa;
   --muted: #9a9a9a;
   --line: #262626;
@@ -1350,3 +1357,6 @@ kbd { padding: 2px 5px; border: 1px solid var(--border); border-radius: 4px; bac
 .with-plus::before { content: ""; display: inline-block; width: .9em; height: .9em; margin-right: .4em; vertical-align: -.05em; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' stroke='black' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' stroke='black' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E") center / contain no-repeat; }
 .info-button { display: inline-grid; place-items: center; }
 .confirm-actions .button-danger { color: var(--on-accent); background: var(--accent); border-color: var(--accent); }
+
+/* Headlines in the logo colour */
+.panel-heading h1, .panel-heading h2, .brand-light, .section-toggle, .group-heading h3, .paper-settings label, .canvas-label strong, .pocket-modal-head h2, .count-pill, .element-kind, .inspector-symbol { color: var(--brand); }
