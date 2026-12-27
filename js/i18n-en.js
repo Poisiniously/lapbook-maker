@@ -1,7 +1,7 @@
 // English texts. Keys are the German strings used in the code.
 export const en = {
   "Meine Lapbooks": "My lapbooks",
-  "＋ Neues Lapbook": "＋ New lapbook",
+  "Neues Lapbook": "New lapbook",
   "Ohne Titel": "Untitled",
   "Gerade geöffnet": "Open now",
   "Öffnen": "Open",
@@ -136,7 +136,7 @@ export const en = {
   "Mitte": "Center",
   "{label} entfernen": "Remove {label}",
   "Teil entfernen": "Remove part",
-  "＋ Teil hinzufügen": "＋ Add part",
+  "Teil hinzufügen": "Add part",
   "Jeder Teil hat ein eigenes Textfeld. Du kannst bis zu {n} Teile verwenden.": "Every part has its own text field. You can use up to {n} parts.",
   "Das erste Feld ist die Innenseite des Deckels (links beim Öffnen), Seite 1 liegt rechts daneben usw.": "The first field is the inside of the cover (on the left when opened), page 1 is to its right, and so on.",
   "Erste Zeile = Überschrift auf der Stufe. Weitere Zeilen = Text auf dem Blatt.": "First line = heading on the step. Further lines = text on the sheet.",
@@ -278,7 +278,7 @@ export const en = {
   "Klappe schließen": "Close flap",
   "Klappe öffnen": "Open flap",
   "Hochgeladenes Bild": "Uploaded picture",
-  "＋ Bild hochladen": "＋ Upload picture",
+  "Bild hochladen": "Upload picture",
   "Klicken zum Zurückblättern": "Click to turn back",
   "Klicken zum Umblättern": "Click to turn the page",
   "Klicken, um eine Karte herauszuziehen": "Click to pull out a card",

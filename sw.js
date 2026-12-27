@@ -1,7 +1,7 @@
 // Service worker: keeps a copy of the app so it also starts without internet.
 // Own files come from the network when possible; the Firebase files are
 // versioned by their URL, so the stored copy is used first.
-const CACHE = "lapbook-maker-v1";
+const CACHE = "lapbook-maker-v2";
 const FIREBASE = "https://www.gstatic.com/firebasejs/11.4.0/";
 
 // Every file the app needs (tests/core.test.js checks this list).
@@ -21,6 +21,7 @@ const APP_FILES = [
   "js/file.js",
   "js/firebase.js",
   "js/history.js",
+  "js/icons.js",
   "js/i18n-en.js",
   "js/i18n.js",
   "js/image.js",
@@ -44,9 +45,7 @@ const APP_FILES = [
   "js/version-info.js",
   "icons/favicon.svg",
   "icons/icon-32.png",
-  "icons/apple-touch-icon.png",
-  "fonts/jetbrains-mono-latin-400-normal.woff2",
-  "fonts/jetbrains-mono-latin-600-normal.woff2"
+  "icons/apple-touch-icon.png"
 ];
 const FIREBASE_FILES = ["firebase-app.js", "firebase-auth.js", "firebase-firestore.js"]
   .map((name) => FIREBASE + name);

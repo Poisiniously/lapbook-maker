@@ -1,10 +1,11 @@
 // Properties panel: field markup, part editors and the bindings that write changes back.
-import { t, translateDom } from "./i18n.js?v=modules-45";
-import { clamp } from "./util.js?v=modules-45";
-import { getPanelTexts, syncParts, bookletLeafCount, foldFlapTypes, fitPhotoFrame } from "./render.js?v=modules-45";
-import { multiPartCounts, minPartCounts, pointRanges, templates, templateInfo, squareTypes } from "./data.js?v=modules-45";
-import { defaultPartLabel } from "./model.js?v=modules-45";
-import { openCropDialog } from "./crop.js?v=modules-45";
+import { iconMarkup } from "./icons.js?v=modules-46";
+import { t, translateDom } from "./i18n.js?v=modules-46";
+import { clamp } from "./util.js?v=modules-46";
+import { getPanelTexts, syncParts, bookletLeafCount, foldFlapTypes, fitPhotoFrame } from "./render.js?v=modules-46";
+import { multiPartCounts, minPartCounts, pointRanges, templates, templateInfo, squareTypes } from "./data.js?v=modules-46";
+import { defaultPartLabel } from "./model.js?v=modules-46";
+import { openCropDialog } from "./crop.js?v=modules-46";
 
 const app = {};
 const inspector = document.getElementById("inspector-content");
@@ -34,11 +35,11 @@ function renderPartFields(item) {
         ? (index === 0 ? t("Innenseite Deckel") : t("Seite {n}", { n: index }))
         : item.type === "envelope" && index === 4 ? t("Mitte") : (partName + " " + (index + 1));
     html += '<div class="part-field-row"><label class="field"><span class="field-label">' + label + '</span><textarea data-part-index="' + index + '" aria-label="' + label + '" maxlength="500" rows="2">' + app.escapeHtml(part) + '</textarea></label>';
-    if (!fixed) html += '<button type="button" class="part-remove" data-part-remove="' + index + '" aria-label="' + t("{label} entfernen", { label: label }) + '" title="Teil entfernen"' + (parts.length <= (minPartCounts[item.type] || 1) ? ' disabled' : '') + '>−</button>';
+    if (!fixed) html += '<button type="button" class="part-remove" data-part-remove="' + index + '" aria-label="' + t("{label} entfernen", { label: label }) + '" title="Teil entfernen"' + (parts.length <= (minPartCounts[item.type] || 1) ? ' disabled' : '') + '>' + iconMarkup("minus") + '</button>';
     html += '</div>';
   });
   if (!fixed) {
-    html += '<button type="button" class="part-add" data-part-add' + (parts.length >= maxParts ? ' disabled' : '') + '>＋ Teil hinzufügen</button>';
+    html += '<button type="button" class="part-add with-plus" data-part-add' + (parts.length >= maxParts ? ' disabled' : '') + '>Teil hinzufügen</button>';
     html += '<p class="field-help">' + t("Jeder Teil hat ein eigenes Textfeld. Du kannst bis zu {n} Teile verwenden.", { n: maxParts }) + '</p>';
   }
   if (item.type === "booklet") html += '<p class="field-help">Das erste Feld ist die Innenseite des Deckels (links beim Öffnen), Seite 1 liegt rechts daneben usw.</p>';
@@ -115,7 +116,7 @@ export function renderInspector() {
   }
   const item = app.getSelected();
   if (!item) {
-    inspector.innerHTML = '<div class="inspector-empty"><div class="empty-selection-icon">＋</div><strong>Wähle ein Element aus</strong><p>Klicke auf ein Element auf der Arbeitsfläche, um Text, Größe, Farbe und Form anzupassen.</p></div>';
+    inspector.innerHTML = '<div class="inspector-empty"><div class="empty-selection-icon">' + iconMarkup("plus") + '</div><strong>Wähle ein Element aus</strong><p>Klicke auf ein Element auf der Arbeitsfläche, um Text, Größe, Farbe und Form anzupassen.</p></div>';
     translateDom(inspector);
     return;
   }
@@ -133,7 +134,7 @@ export function renderInspector() {
     flap: t("Text auf der Innenseite"), matchbook: t("Text auf der Innenseite")
   };
 
-  let html = '<section class="inspector-group"><div class="group-heading"><h3>Inhalt</h3><span class="element-kind">' + app.typeName(item.type) + '</span>' + (templateInfo[item.type] ? '<button type="button" class="info-button" data-info-type="' + item.type + '" aria-label="Info und Bastelanleitung" title="Info und Bastelanleitung">ⓘ</button>' : '') + '</div>';
+  let html = '<section class="inspector-group"><div class="group-heading"><h3>Inhalt</h3><span class="element-kind">' + app.typeName(item.type) + '</span>' + (templateInfo[item.type] ? '<button type="button" class="info-button" data-info-type="' + item.type + '" aria-label="Info und Bastelanleitung" title="Info und Bastelanleitung">' + iconMarkup("info") + '</button>' : '') + '</div>';
 
   if (item.type === "photo") {
     html += '<div class="photo-actions">';

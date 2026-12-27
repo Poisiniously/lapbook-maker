@@ -1,9 +1,10 @@
 // Builds the DOM for every element type (folds, cards, shapes, booklets, wheels).
-import { t } from "./i18n.js?v=modules-45";
-import { clamp, makeLabel } from "./util.js?v=modules-45";
-import { shadeColor, tintColor, polygonClipPath, makeShape, outlineShapes } from "./shapes.js?v=modules-45";
-import { catalogTypes, multiPartCounts, squareTypes, typeName } from "./data.js?v=modules-45";
-import { maxPartsFor, defaultPartLabel } from "./model.js?v=modules-45";
+import { setIcon } from "./icons.js?v=modules-46";
+import { t } from "./i18n.js?v=modules-46";
+import { clamp, makeLabel } from "./util.js?v=modules-46";
+import { shadeColor, tintColor, polygonClipPath, makeShape, outlineShapes } from "./shapes.js?v=modules-46";
+import { catalogTypes, multiPartCounts, squareTypes, typeName } from "./data.js?v=modules-46";
+import { maxPartsFor, defaultPartLabel } from "./model.js?v=modules-46";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
@@ -119,13 +120,13 @@ export function syncToggleButton(node, item) {
     return;
   }
   if (item.type === "wheel") {
-    button.textContent = "↻";
+    setIcon(button, "rotate");
     button.title = t("Drehscheibe weiterdrehen");
   } else if (item.type === "pocket") {
-    button.textContent = "↗";
+    setIcon(button, "open");
     button.title = t("Alle Karten ansehen");
   } else {
-    button.textContent = item.open ? "↶" : "↗";
+    setIcon(button, item.open ? "undo" : "open");
     button.title = item.open ? t("Zuklappen") : t("Aufklappen");
   }
   button.setAttribute("aria-label", button.title);
@@ -134,13 +135,13 @@ export function syncToggleButton(node, item) {
 export function syncBookletToggle(button, page, total) {
   if (!button) return;
   if (page <= 0) {
-    button.textContent = "↗";
+    setIcon(button, "open");
     button.title = t("Buch öffnen");
   } else if (page < total) {
-    button.textContent = "→";
+    setIcon(button, "next");
     button.title = t("Weiterblättern");
   } else {
-    button.textContent = "↶";
+    setIcon(button, "undo");
     button.title = t("Buch schließen");
   }
   button.setAttribute("aria-label", button.title);
@@ -153,7 +154,7 @@ function makeToggle(item, label) {
   button.dataset.action = "toggle";
   button.setAttribute("aria-label", label);
   button.title = label;
-  button.textContent = item.type === "wheel" ? "↻" : (item.open ? "↶" : "↗");
+  setIcon(button, item.type === "wheel" ? "rotate" : (item.open ? "undo" : "open"));
   return button;
 }
 
@@ -429,7 +430,7 @@ function renderStepbook(layout, item, labels) {
 // The arrow turns one sheet at a time and only points back once the last page is open.
 function syncStepToggle(button, item) {
   const done = (item.page || 0) >= getPanelTexts(item, 4).length;
-  button.textContent = done ? "↶" : "↗";
+  setIcon(button, done ? "undo" : "open");
   const pull = item.type === "pullstrip";
   button.title = done ? (pull ? t("Zurückschieben") : t("Zuklappen")) : (pull ? t("Weiter ziehen") : t("Umblättern"));
   button.setAttribute("aria-label", button.title);
@@ -479,7 +480,7 @@ function renderPullstrip(layout, item, labels) {
   strip.style.color = item.color;
   const tab = document.createElement("div");
   tab.className = "pull-tab";
-  tab.textContent = "▲";
+  setIcon(tab, "triangle");
   tab.style.backgroundColor = shadeColor(item.bg, 0.14);
   strip.append(tab);
   labels.forEach(function (label) {
@@ -1075,7 +1076,8 @@ export function renderElement(item, index, selected) {
       uploadBtn.type = "button";
       uploadBtn.className = "photo-upload-btn";
       uploadBtn.dataset.action = "photo-upload";
-      uploadBtn.textContent = t("＋ Bild hochladen");
+      uploadBtn.textContent = t("Bild hochladen");
+      uploadBtn.classList.add("with-plus");
       placeholder.append(uploadBtn);
       frame.append(placeholder);
     }

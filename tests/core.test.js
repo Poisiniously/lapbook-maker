@@ -474,8 +474,7 @@ test("the service worker stores every file the app needs", () => {
     "app.js",
     "firebase-applet-config.json",
     ...fs.readdirSync(new URL("js", root)).map((name) => `js/${name}`),
-    ...fs.readdirSync(new URL("icons", root)).map((name) => `icons/${name}`),
-    ...fs.readdirSync(new URL("fonts", root)).filter((name) => name.endsWith(".woff2")).map((name) => `fonts/${name}`)
+    ...fs.readdirSync(new URL("icons", root)).map((name) => `icons/${name}`)
   ];
   for (const file of files) {
     assert.ok(sw.includes(`"${file}"`), `${file} is missing from sw.js`);

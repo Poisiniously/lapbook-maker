@@ -1,21 +1,21 @@
 // Entry point: wires the modules together and renders the first view.
-import { typeName } from "./js/data.js?v=modules-45";
+import { typeName } from "./js/data.js?v=modules-46";
 import { state } from "./js/state.js";
-import { MAX_PARTS, escapeHtml, maxPartsFor } from "./js/model.js?v=modules-45";
-import { loadProject, persist, initStorage, resumeLocalStorage } from "./js/storage.js?v=modules-45";
-import { showToast } from "./js/ui.js?v=modules-45";
-import { setHistoryContext, resetHistoryBase } from "./js/history.js?v=modules-45";
-import { renderStage, renderElementById, applyZoom, replayClass, setStageContext } from "./js/stage.js?v=modules-45";
-import { renderInspector, setInspectorContext } from "./js/inspector.js?v=modules-45";
-import { getSelected, addElement, selectElement, bindInspectorActions, updateQuickActions } from "./js/elements.js?v=modules-45";
-import { initCover, renderCover, renderCoverInspector, setClosed, setCoverContext } from "./js/cover.js?v=modules-45";
-import { initToolbar } from "./js/toolbar.js?v=modules-45";
-import { initKeyboard } from "./js/keyboard.js?v=modules-45";
-import { initFileButtons, loadFromImport } from "./js/file.js?v=modules-45";
-import { initPinchZoom } from "./js/pinch.js?v=modules-45";
-import { initLibrary } from "./js/library.js?v=modules-45";
-import { initPrintButtons } from "./js/print.js?v=modules-45";
-import { initCollab } from "./js/collab.js?v=modules-45";
+import { MAX_PARTS, escapeHtml, maxPartsFor } from "./js/model.js?v=modules-46";
+import { loadProject, persist, initStorage, resumeLocalStorage } from "./js/storage.js?v=modules-46";
+import { showToast } from "./js/ui.js?v=modules-46";
+import { setHistoryContext, resetHistoryBase } from "./js/history.js?v=modules-46";
+import { renderStage, renderElementById, applyZoom, replayClass, setStageContext } from "./js/stage.js?v=modules-46";
+import { renderInspector, setInspectorContext } from "./js/inspector.js?v=modules-46";
+import { getSelected, addElement, selectElement, bindInspectorActions, updateQuickActions } from "./js/elements.js?v=modules-46";
+import { initCover, renderCover, renderCoverInspector, setClosed, setCoverContext } from "./js/cover.js?v=modules-46";
+import { initToolbar } from "./js/toolbar.js?v=modules-46";
+import { initKeyboard } from "./js/keyboard.js?v=modules-46";
+import { initFileButtons, loadFromImport } from "./js/file.js?v=modules-46";
+import { initPinchZoom } from "./js/pinch.js?v=modules-46";
+import { initLibrary } from "./js/library.js?v=modules-46";
+import { initPrintButtons } from "./js/print.js?v=modules-46";
+import { initCollab } from "./js/collab.js?v=modules-46";
 
 setHistoryContext({
   showToast,

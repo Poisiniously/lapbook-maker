@@ -1,8 +1,9 @@
 // Toast, info popup, theme toggle and the build version shown in the header.
-import { t, lang, switchLanguage } from "./i18n.js?v=modules-45";
-import { templateInfo, typeName } from "./data.js?v=modules-45";
-import { escapeHtml } from "./model.js?v=modules-45";
-import { parseVersionInfo, formatBuildDate } from "./version-info.js?v=modules-45";
+import { setIcon } from "./icons.js?v=modules-46";
+import { t, lang, switchLanguage } from "./i18n.js?v=modules-46";
+import { templateInfo, typeName } from "./data.js?v=modules-46";
+import { escapeHtml } from "./model.js?v=modules-46";
+import { parseVersionInfo, formatBuildDate } from "./version-info.js?v=modules-46";
 
 const toast = document.getElementById("toast");
 const inspectorPanel = document.getElementById("inspector-content");
@@ -139,7 +140,7 @@ function setTheme(next) {
 function syncThemeButton() {
   const dark = document.documentElement.dataset.theme === "dark";
   if (themeToggle) {
-    themeToggle.textContent = dark ? "☀" : "☾";
+    setIcon(themeToggle, dark ? "sun" : "moon");
     themeToggle.setAttribute("aria-pressed", String(dark));
     themeToggle.title = dark ? t("Helles Design aktivieren") : t("Dunkles Design aktivieren");
     themeToggle.setAttribute("aria-label", themeToggle.title);

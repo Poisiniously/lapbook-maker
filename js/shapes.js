@@ -1,6 +1,6 @@
 // Cut-paper outlines (SVG shapes), star/polygon point maths and text placement inside shapes.
-import { clamp, makeLabel } from "./util.js?v=modules-45";
-import { pointRanges, templates } from "./data.js?v=modules-45";
+import { clamp, makeLabel } from "./util.js?v=modules-46";
+import { pointRanges, templates } from "./data.js?v=modules-46";
 
 // Cut-paper shapes are drawn as SVG so the outline keeps the same width at every size.
 const SVG_NS = "http://www.w3.org/2000/svg";
