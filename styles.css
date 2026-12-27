@@ -211,6 +211,12 @@ button { cursor: pointer; }
 .guides-off .construction-guide,
 .guides-off .fold-line { display: none !important; }
 .guide-circle { inset: 3%; border-radius: 50%; }
+.match-crease, .match-strip-crease { left: 0; right: 0; border-top-width: 1.5px; }
+.match-crease { top: 7%; }
+.match-strip-crease { bottom: 14%; }
+.pull-crease-left, .pull-crease-right { top: 0; bottom: 0; border-left-width: 1.5px; }
+.pull-crease-left { left: 7%; }
+.pull-crease-right { right: 7%; }
 .type-booklet { perspective: 900px; }
 .booklet-leaf { position: absolute; inset: 0; transform-origin: left center; transform-style: preserve-3d; transition: transform .6s ease, z-index 0s .3s; }
 .booklet-leaf.is-turned { transform: rotateY(-176deg); }

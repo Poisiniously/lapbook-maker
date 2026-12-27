@@ -1,5 +1,5 @@
 // Language handling. German strings stay in the code and double as dictionary keys.
-import { en } from "./i18n-en.js?v=modules-42";
+import { en } from "./i18n-en.js?v=modules-43";
 
 const STORAGE_KEY = "lapbook-lang";
 const inBrowser = typeof document !== "undefined";

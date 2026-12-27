@@ -1,9 +1,9 @@
 // Builds the DOM for every element type (folds, cards, shapes, booklets, wheels).
-import { t } from "./i18n.js?v=modules-42";
-import { clamp, makeLabel } from "./util.js?v=modules-42";
-import { shadeColor, tintColor, polygonClipPath, makeShape, outlineShapes } from "./shapes.js?v=modules-42";
-import { catalogTypes, multiPartCounts, squareTypes, typeName } from "./data.js?v=modules-42";
-import { maxPartsFor, defaultPartLabel } from "./model.js?v=modules-42";
+import { t } from "./i18n.js?v=modules-43";
+import { clamp, makeLabel } from "./util.js?v=modules-43";
+import { shadeColor, tintColor, polygonClipPath, makeShape, outlineShapes } from "./shapes.js?v=modules-43";
+import { catalogTypes, multiPartCounts, squareTypes, typeName } from "./data.js?v=modules-43";
+import { maxPartsFor, defaultPartLabel } from "./model.js?v=modules-43";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
@@ -460,6 +460,8 @@ function renderMatchbook(layout, item) {
   strip.style.backgroundColor = shadeColor(item.bg, 0.16);
 
   [inside, front].forEach(function (part) { part.style.color = item.color; });
+  addConstructionGuide(front, "guide-fold match-crease");
+  addConstructionGuide(strip, "guide-fold match-strip-crease");
   layout.append(inside, cover, strip, makeToggle(item, t("Deckel auf- oder zuklappen")));
 }
 
@@ -492,6 +494,8 @@ function renderPullstrip(layout, item, labels) {
   sleeve.textContent = item.text;
   sleeve.style.color = item.color;
   sleeve.style.backgroundColor = item.bg;
+  addConstructionGuide(sleeve, "guide-fold pull-crease-left");
+  addConstructionGuide(sleeve, "guide-fold pull-crease-right");
   const toggle = makeToggle(item, t("Streifen ziehen"));
   syncStepToggle(toggle, item);
   layout.append(strip, sleeve, toggle);
