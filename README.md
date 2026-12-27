@@ -67,7 +67,7 @@ npm run build   # syntax check only
 ```
 
 - UI texts are written in German and wrapped in `t()` (`js/i18n.js`); add the English version to `js/i18n-en.js`. `npm test` reports missing ones.
-- Pushing to `main` publishes the site through GitHub Pages.
+- Pushing to `main` runs the tests and, if they pass, publishes the site to GitHub Pages (repository setting: Pages source "GitHub Actions").
 - When you change a JS or CSS file, raise the `?v=` cache number in `index.html`, `app.js` and `js/`.
 - A new shape also needs entries in `firestore.rules`, `firebase-blueprint.json` and a print pattern in `js/print-templates.js`.
 

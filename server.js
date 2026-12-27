@@ -22,14 +22,14 @@ function readPackageVersion() {
 
 const PACKAGE_VERSION = readPackageVersion();
 
-// version.json is written by the CI workflow on every push and is the only build info source.
+// version.json is created by the deploy workflow and is the only build info source.
 // It is read per request, so a new deploy shows up without restarting the server.
 async function readVersionInfo() {
   let parsed = null;
   try {
     parsed = JSON.parse(await fs.promises.readFile(path.join(__dirname, "version.json"), "utf8"));
   } catch {
-    // Missing or unreadable, e.g. local dev before the workflow has run.
+    // Missing or unreadable, e.g. in local development.
   }
   const data = parsed && typeof parsed === "object" ? parsed : {};
   const text = (value) => (typeof value === "string" && value.trim() ? value.trim() : null);

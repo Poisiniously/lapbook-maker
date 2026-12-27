@@ -1,1 +1,4 @@
 node_modules/
+
+# Created while deploying
+version.json

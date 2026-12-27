@@ -185,7 +185,7 @@ if (langToggle) {
 
 const REPO_URL = "https://github.com/Poisiniously/lapbook-maker";
 
-// Shows the commit the site was built from. A workflow writes version.json on every push.
+// Shows the commit the site was built from. The deploy workflow creates version.json.
 function showVersion() {
   const node = document.getElementById("app-version");
   if (!node) return;
