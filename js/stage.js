@@ -1,14 +1,14 @@
 // Stage: element rendering on the paper, selection, dragging, zoom and the card popup.
-import { t } from "./i18n.js?v=modules-41";
+import { t } from "./i18n.js?v=modules-42";
 import { state } from "./state.js";
-import { clamp } from "./util.js?v=modules-41";
-import { isOutsideStage } from "./model.js?v=modules-41";
-import { tintColor } from "./shapes.js?v=modules-41";
-import { renderElement, getPanelTexts, syncToggleButton, syncBookletToggle, foldFlapTypes, bookletLeafCount, bladeAngles, pocketCards, fitPhotoFrame, syncStepbook, syncPullstrip } from "./render.js?v=modules-41";
-import { compressImageFile } from "./cover.js?v=modules-41";
-import { MAX_PHOTO_IMAGE_LEN } from "./image.js?v=modules-41";
-import { showToast } from "./ui.js?v=modules-41";
-import { renderRemoteSelections } from "./collab.js?v=modules-41";
+import { clamp } from "./util.js?v=modules-42";
+import { isOutsideStage } from "./model.js?v=modules-42";
+import { tintColor } from "./shapes.js?v=modules-42";
+import { renderElement, getPanelTexts, syncToggleButton, syncBookletToggle, foldFlapTypes, bookletLeafCount, bladeAngles, pocketCards, fitPhotoFrame, syncStepbook, syncPullstrip, applyReach } from "./render.js?v=modules-42";
+import { compressImageFile } from "./cover.js?v=modules-42";
+import { MAX_PHOTO_IMAGE_LEN } from "./image.js?v=modules-42";
+import { showToast } from "./ui.js?v=modules-42";
+import { renderRemoteSelections } from "./collab.js?v=modules-42";
 
 let suppressNextClick = false;
 let suppressClickTimer = null;
@@ -260,6 +260,7 @@ stage.addEventListener("pointermove", function (event) {
     node.classList.toggle("is-outside-delete", isOutsideStage(item));
     node.style.left = (item.x / 10) + "%";
     node.style.top = (item.y / 7) + "%";
+    applyReach(node, item);
   }
 });
 
@@ -372,6 +373,7 @@ function snapStrip(id, pull) {
   node.classList.toggle("is-open", item.open);
   syncPullstrip(pull.strip.parentElement, item);
   syncToggleButton(node, item);
+  applyReach(node, item);
   app.persist();
 }
 
@@ -509,6 +511,7 @@ function turnBooklet(item, node, direction) {
       leaf.style.zIndex = String(index < next ? 10 + index : 10 + total - index);
     });
     syncBookletToggle(node.querySelector(".fold-toggle"), next, total);
+    applyReach(node, item);
   }
   app.persist();
 }
@@ -530,6 +533,7 @@ function flipStepbook(item, node, direction) {
     layout.classList.toggle("is-open", item.open);
     syncStepbook(layout, item);
     syncToggleButton(node, item);
+    applyReach(node, item);
   }
   app.persist();
 }
@@ -573,6 +577,7 @@ function toggleItem(item, direction) {
       node.classList.toggle("is-open", item.open);
       syncPullstrip(layout, item);
       syncToggleButton(node, item);
+      applyReach(node, item);
     }
     app.persist();
     return;
@@ -621,6 +626,7 @@ function toggleItem(item, direction) {
     const layout = node.querySelector(".catalog-layout");
     if (layout) layout.classList.toggle("is-open", item.open);
     syncToggleButton(node, item);
+    applyReach(node, item);
   }
   app.persist();
 }
