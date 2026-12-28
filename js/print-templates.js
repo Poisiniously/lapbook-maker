@@ -385,7 +385,7 @@ const multi = {
   },
   // One strip per blade, joined at the hole.
   fan1: function (item, w, h) {
-    const length = w * 0.84, height = h * 0.26;
+    const length = w * 0.92, height = h * 0.31;
     const radius = num(Math.min(6, height / 3));
     return partsOf(item).map(function (part, index) {
       return piece(t("Blatt {n}##blade", { n: index + 1 }), length, height, {

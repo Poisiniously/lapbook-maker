@@ -385,9 +385,9 @@ kbd { padding: 2px 5px; border: 1px solid var(--border); border-radius: 4px; bac
 .wheel-pin { position: absolute; z-index: 4; left: 50%; top: 50%; width: 9%; height: 9%; transform: translate(-50%, -50%); border: var(--outline-w) solid var(--outline); border-radius: 50%; background: #fffdf7; pointer-events: none; }
 .wheel-layout .fold-toggle { right: 2%; bottom: 2%; }
 
-.fan1-blade { left: 8%; top: 37%; width: 84%; height: 26%; transform-origin: 7% 50%; border-radius: 10px 8px 8px 10px; justify-content: flex-end; padding: 4px 10px 4px 18%; transform: rotate(0deg); transition: transform .42s cubic-bezier(.3, .8, .3, 1) calc(var(--i, 0) * 35ms), box-shadow .2s ease, filter .2s ease; }
+.fan1-blade { left: 4%; top: 34.5%; width: 92%; height: 31%; transform-origin: 7% 50%; border-radius: 10px 8px 8px 10px; justify-content: flex-end; padding: 4px 10px 4px 18%; transform: rotate(0deg); transition: transform .42s cubic-bezier(.3, .8, .3, 1) calc(var(--i, 0) * 35ms), box-shadow .2s ease, filter .2s ease; }
 .fan1-layout.is-open .fan1-blade { transform: rotate(var(--fan-angle, 0deg)); box-shadow: 0 2px 5px #281e3214; }
-.fan-pivot { position: absolute; z-index: 16; left: 13.88%; top: 50%; width: 12px; height: 12px; transform: translate(-50%, -50%); border: var(--outline-w) solid var(--outline); border-radius: 50%; box-shadow: inset 0 1px 2px #ffffff99, 0 1px 3px #281e322e; cursor: pointer; }
+.fan-pivot { position: absolute; z-index: 16; left: 10.44%; top: 50%; width: 12px; height: 12px; transform: translate(-50%, -50%); border: var(--outline-w) solid var(--outline); border-radius: 50%; box-shadow: inset 0 1px 2px #ffffff99, 0 1px 3px #281e322e; cursor: pointer; }
 
 /* Faltbuch (zigzag fold): pages stack at the start edge when closed and unfold down (strip-v)
    or to the right (strip-h) one after another. */
