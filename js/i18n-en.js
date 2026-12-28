@@ -11,7 +11,6 @@ export const en = {
   "Verlasse zuerst den gemeinsamen Raum.": "Leave the shared room first.",
   "Gast": "Guest",
   "Datenschutz": "Privacy",
-  "Impressum": "Legal notice",
   "Zum Zusammenarbeiten werden Daten an Google Firebase übertragen.": "Working together sends data to Google Firebase.",
   "Raum löschen": "Delete room",
   "Raum löschen?": "Delete room?",

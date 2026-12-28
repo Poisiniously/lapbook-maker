@@ -472,7 +472,6 @@ test("the service worker stores every file the app needs", () => {
   const files = [
     "styles.css",
     "datenschutz.html",
-    "impressum.html",
     "app.js",
     "firebase-applet-config.json",
     ...fs.readdirSync(new URL("js", root)).map((name) => `js/${name}`),
