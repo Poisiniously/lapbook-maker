@@ -11,6 +11,8 @@ const APP_FILES = [
   "app.js",
   "firebase-applet-config.json",
   "version.json",
+  "fonts/recursive-casual-latin.woff2",
+  "fonts/recursive-casual-latin-ext.woff2",
   "js/collab-diff.js",
   "js/collab-schema.js",
   "js/collab.js",
