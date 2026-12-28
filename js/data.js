@@ -1,6 +1,6 @@
 // Static project data: templates, catalog groups, part counts, info texts and colors.
-import { t, lang } from "./i18n.js?v=modules-46";
-import { guidesEn } from "./i18n-en.js?v=modules-46";
+import { t, lang } from "./i18n.js?v=modules-47";
+import { guidesEn } from "./i18n-en.js?v=modules-47";
 
 // Star spikes / polygon corners per type: [min, max].
 export const pointRanges = { star: [4, 12], hexagon: [3, 12] };
@@ -40,6 +40,37 @@ export const vibrantColors = [
   "#ffa502", "#badc58", "#00cec9", "#74b9ff", "#fd79a8"
 ];
 export const INK_COLOR = "#2b2540";
+
+// One name per color, shared by the color swatches and the print view.
+export const colorNames = {
+  "#ff6b6b": t("Koralle"),
+  "#ff9f43": t("Orange"),
+  "#feca57": t("Sonnengelb"),
+  "#9be15d": t("Hellgrün"),
+  "#2ed573": t("Grün"),
+  "#1dd1a1": t("Smaragd"),
+  "#00d2d3": t("Türkis"),
+  "#48dbfb": t("Hellblau"),
+  "#54a0ff": t("Azurblau"),
+  "#5f7cff": t("Blau"),
+  "#8c7ae6": t("Violett"),
+  "#c56cf0": t("Lila"),
+  "#f368e0": t("Pink"),
+  "#ff6b9d": t("Rosa"),
+  "#ff5e57": t("Rot"),
+  "#ffa502": t("Dunkelorange"),
+  "#badc58": t("Limette"),
+  "#00cec9": t("Petrol"),
+  "#74b9ff": t("Himmelblau"),
+  "#fd79a8": t("Altrosa"),
+  "#e7dafa": t("Lavendel"),
+  "#f8d3df": t("Rosé"),
+  "#ffe7ae": t("Pastellgelb"),
+  "#d5e9df": t("Mintgrün"),
+  "#d9e7f7": t("Pastellblau"),
+  "#fff3cf": t("Creme"),
+  "#ffffff": t("Weiß")
+};
 
 export const FOLDSTRIP_MAX = 10;
 export const MAX_ELEMENTS = 500;

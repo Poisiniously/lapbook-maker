@@ -1,9 +1,9 @@
 // "My lapbooks": create, open, duplicate and delete. Switching reloads the page.
-import { t, lang } from "./i18n.js?v=modules-46";
-import { defaults, cloneData } from "./model.js?v=modules-46";
-import { flush, getStore } from "./storage.js?v=modules-46";
-import { isCollabActive } from "./collab.js?v=modules-46";
-import { showToast, confirmAction } from "./ui.js?v=modules-46";
+import { t, lang } from "./i18n.js?v=modules-47";
+import { defaults, cloneData } from "./model.js?v=modules-47";
+import { flush, getStore } from "./storage.js?v=modules-47";
+import { isCollabActive } from "./collab.js?v=modules-47";
+import { showToast, confirmAction } from "./ui.js?v=modules-47";
 
 const modal = document.getElementById("library-modal");
 const listElement = document.getElementById("library-list");
@@ -41,6 +41,26 @@ function freeTitle(books) {
 export async function addLapbook(project) {
   if (await flush() !== "ok") return;
   switchTo(await getStore().create(JSON.stringify(project), project.title));
+}
+
+// After visiting a room: offers to keep the room's lapbook as well.
+export async function keepRoomCopy(room) {
+  const multi = Boolean(getStore().multi);
+  const ok = await confirmAction({
+    title: t("Raum-Lapbook behalten?"),
+    message: multi
+      ? t("Dein eigenes Lapbook ist wieder da. Soll der Stand aus dem Raum als neues Lapbook gespeichert werden?")
+      : t("Dein eigenes Lapbook ist wieder da. Soll es durch den Stand aus dem Raum ersetzt werden?"),
+    confirmLabel: multi ? t("Speichern") : t("Ersetzen"),
+    cancelLabel: t("Verwerfen"),
+    danger: !multi
+  });
+  if (!ok) return false;
+  if (multi) {
+    await addLapbook(room);
+    return false;
+  }
+  return true;
 }
 
 async function createNew() {

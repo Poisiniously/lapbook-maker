@@ -1,40 +1,10 @@
 // Print view for the cutting patterns: a preview on screen, A4 pages on paper.
-import { t, translateDom } from "./i18n.js?v=modules-46";
+import { t, translateDom } from "./i18n.js?v=modules-47";
 import { state } from "./state.js";
-import { typeName } from "./data.js?v=modules-46";
-import { layoutPages, hasTemplate, wrapLines, PAGE } from "./print-templates.js?v=modules-46";
+import { typeName, colorNames } from "./data.js?v=modules-47";
+import { layoutPages, hasTemplate, wrapLines, PAGE } from "./print-templates.js?v=modules-47";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
-const paperNames = {
-  "#ff6b6b": t("Koralle"),
-  "#ff9f43": t("Orange"),
-  "#feca57": t("Sonnengelb"),
-  "#9be15d": t("Hellgrün"),
-  "#2ed573": t("Grün"),
-  "#1dd1a1": t("Smaragd"),
-  "#00d2d3": t("Türkis"),
-  "#48dbfb": t("Hellblau"),
-  "#54a0ff": t("Azurblau"),
-  "#5f7cff": t("Blau"),
-  "#8c7ae6": t("Violett"),
-  "#c56cf0": t("Lila"),
-  "#f368e0": t("Pink"),
-  "#ff6b9d": t("Rosa"),
-  "#ff5e57": t("Rot"),
-  "#ffa502": t("Dunkelorange"),
-  "#badc58": t("Limette"),
-  "#00cec9": t("Petrol"),
-  "#74b9ff": t("Himmelblau"),
-  "#fd79a8": t("Altrosa"),
-  "#e7dafa": t("Lavendel"),
-  "#f8d3df": t("Rosé"),
-  "#ffe7ae": t("Pastellgelb"),
-  "#d5e9df": t("Mintgrün"),
-  "#d9e7f7": t("Pastellblau"),
-  "#fff3cf": t("Creme"),
-  "#ffffff": t("Weiß")
-};
-
 let view = null;
 let current = [];
 let returnFocus = null;
@@ -110,7 +80,7 @@ function drawPage(page, index, total) {
     hint.className = "print-paper-hint";
     const swatch = document.createElement("span");
     swatch.style.background = page.paper;
-    hint.append(swatch, " " + t("Seite {n}: {color} einlegen", { n: index + 1, color: paperNames[page.paper] || page.paper }));
+    hint.append(swatch, " " + t("Seite {n}: {color} einlegen", { n: index + 1, color: colorNames[page.paper] || page.paper }));
     wrap.append(hint);
   }
   const svg = svgNode("svg", { viewBox: "0 0 " + PAGE.w + " " + PAGE.h, width: PAGE.w + "mm", height: PAGE.h + "mm" });
@@ -119,7 +89,7 @@ function drawPage(page, index, total) {
   svgNode("line", { x1: 0, y1: 0, x2: 0, y2: 2.5, stroke: "#999", "stroke-width": 0.3 }, hatch);
 
   const head = svgNode("text", { x: 0, y: 4, "font-size": 3.5, fill: "#000" }, svg);
-  const paper = page.paper ? t("Papier: {color}", { color: paperNames[page.paper] || page.paper }) : t("beliebiges Papier");
+  const paper = page.paper ? t("Papier: {color}", { color: colorNames[page.paper] || page.paper }) : t("beliebiges Papier");
   head.textContent = t("Seite {n}/{total}", { n: index + 1, total: total }) + " · " + paper;
   const legend = svgNode("text", { x: 0, y: 9.5, "font-size": 3, fill: "#000" }, svg);
   legend.textContent = t("durchgezogen = schneiden · gestrichelt = falten · schraffiert = kleben · dicker Strich = heften");

@@ -12,6 +12,52 @@ export function rebaseForRetries(base, next, retryIds) {
   return Object.assign({}, base, { elements: kept.concat(stubs) });
 }
 
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+// Remote fields, overridden by the ones changed locally since "base".
+function mergeFields(base, local, remote) {
+  const out = Object.assign({}, remote);
+  for (const key of new Set([...Object.keys(base), ...Object.keys(local)])) {
+    if (!same(base[key], local[key])) out[key] = local[key];
+  }
+  return out;
+}
+
+// Applies the local edits that are not sent yet on top of a remote project.
+export function mergePending(base, local, remote) {
+  if (!base) return remote;
+  const byId = (list) => new Map(list.map((el) => [el.id, el]));
+  const baseById = byId(base.elements);
+  const localById = byId(local.elements);
+  const remoteById = byId(remote.elements);
+  const merged = new Map();
+  for (const el of remote.elements) {
+    const before = baseById.get(el.id);
+    const mine = localById.get(el.id);
+    if (before && !mine) continue; // deleted here
+    merged.set(el.id, before ? mergeFields(before, mine, el) : el);
+  }
+  for (const el of local.elements) {
+    // Added here, or edited here while someone else deleted it (the deletion wins).
+    if (!baseById.has(el.id) && !remoteById.has(el.id)) merged.set(el.id, el);
+  }
+
+  // Keep the local layer order only if it was changed here.
+  const common = (list, other) => list.filter((el) => other.has(el.id)).map((el) => el.id);
+  const reordered = !same(common(base.elements, localById), common(local.elements, baseById));
+  const first = reordered ? local.elements : remote.elements;
+  const second = reordered ? remote.elements : local.elements;
+  const ids = first.map((el) => el.id).filter((id) => merged.has(id));
+  second.forEach((el, index) => {
+    if (merged.has(el.id) && !ids.includes(el.id)) ids.splice(index, 0, el.id);
+  });
+
+  const cover = mergeFields(base.cover || {}, local.cover || {}, remote.cover || {});
+  // Title, paper and guides; cover and elements are merged above.
+  const meta = (project) => ({ title: project.title, paper: project.paper, guides: project.guides });
+  return Object.assign(mergeFields(meta(base), meta(local), meta(remote)), { cover, elements: ids.map((id) => merged.get(id)) });
+}
+
 export function diffProjectChanges(prev, next) {
   if (!next || typeof next !== "object") return [];
   if (!prev || typeof prev !== "object") {

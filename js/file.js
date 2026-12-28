@@ -1,16 +1,16 @@
 // Export and import of .lapbook.json files.
-import { t } from "./i18n.js?v=modules-46";
-import { shrinkProjectImages } from "./image.js?v=modules-46";
-import { isCollabActive } from "./collab.js?v=modules-46";
+import { t } from "./i18n.js?v=modules-47";
+import { shrinkProjectImages } from "./image.js?v=modules-47";
+import { isCollabActive } from "./collab.js?v=modules-47";
 import { state } from "./state.js";
-import { templates, MAX_ELEMENTS } from "./data.js?v=modules-46";
-import { renderStage } from "./stage.js?v=modules-46";
-import { renderInspector } from "./inspector.js?v=modules-46";
-import { showToast, confirmAction } from "./ui.js?v=modules-46";
-import { defaults, migrateType, normalizeElement, normalizeCover } from "./model.js?v=modules-46";
-import { canAddLapbook, addLapbook } from "./library.js?v=modules-46";
-import { persist } from "./storage.js?v=modules-46";
-import { sanitizeExportFilename } from "./util.js?v=modules-46";
+import { templates, MAX_ELEMENTS } from "./data.js?v=modules-47";
+import { renderStage } from "./stage.js?v=modules-47";
+import { renderInspector } from "./inspector.js?v=modules-47";
+import { showToast, confirmAction } from "./ui.js?v=modules-47";
+import { defaults, migrateType, normalizeElement, normalizeCover } from "./model.js?v=modules-47";
+import { canAddLapbook, addLapbook } from "./library.js?v=modules-47";
+import { persist, loadFailed } from "./storage.js?v=modules-47";
+import { sanitizeExportFilename } from "./util.js?v=modules-47";
 
 function download(filename, content, type) {
   const blob = new Blob([content], { type: type });
@@ -64,7 +64,7 @@ export function initFileButtons() {
         const hasCover = Boolean(state.project.cover && (state.project.cover.drawing || state.project.cover.image));
         const hasCurrentProject = state.project.elements.length > 0 || hasCover || state.project.title !== defaults.title || state.project.paper !== defaults.paper || state.project.guides !== defaults.guides;
         // With several lapbooks the file becomes a new one, so nothing is replaced.
-        if (hasCurrentProject && canAddLapbook()) {
+        if ((hasCurrentProject || loadFailed()) && canAddLapbook()) {
           const data = loadFromImport(next);
           delete data.selectedId;
           await addLapbook(data);

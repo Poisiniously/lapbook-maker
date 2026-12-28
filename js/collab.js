@@ -1,9 +1,9 @@
 // Real-time collaboration client backed by Firebase Auth (Google) and Firestore.
-import { t } from "./i18n.js?v=modules-46";
-import { shrinkProjectImages } from "./image.js?v=modules-46";
+import { t } from "./i18n.js?v=modules-47";
+import { shrinkProjectImages } from "./image.js?v=modules-47";
 import { state } from "./state.js";
-import { cloneData, normalizeCover } from "./model.js?v=modules-46";
-import { diffProjectChanges, rebaseForRetries } from "./collab-diff.js?v=modules-46";
+import { cloneData, normalizeCover } from "./model.js?v=modules-47";
+import { diffProjectChanges, rebaseForRetries, mergePending } from "./collab-diff.js?v=modules-47";
 import {
   COLLAB_COLORS,
   VALID_ID_RE,
@@ -21,7 +21,7 @@ import {
   serializeElementCreatePayload,
   serializeElementUpdatePayload,
   deserializeRoomProject
-} from "./collab-schema.js?v=modules-46";
+} from "./collab-schema.js?v=modules-47";
 import {
   initFirebase,
   getFirebaseServices,
@@ -42,8 +42,8 @@ import {
   writeBatch,
   onSnapshot,
   serverTimestamp
-} from "./firebase.js?v=modules-46";
-import { showToast } from "./ui.js?v=modules-46";
+} from "./firebase.js?v=modules-47";
+import { showToast } from "./ui.js?v=modules-47";
 
 const PROFILE_KEY = "lapbook-collab-profile-v1";
 const SYNC_DEBOUNCE_MS = 1000;
@@ -75,6 +75,10 @@ const session = {
   pendingRetry: new Set(), // element ids whose last write failed
   needsFullResync: false, // a meta/cover/replace write failed
   lastSentSelectedId: null,
+  ownProject: null, // the local lapbook while visiting a room
+  seenDocs: new Map(), // path id -> JSON, to spot changes by others
+  ownDeletes: new Set(),
+  foreignChange: false,
   unsubscribers: []
 };
 
@@ -386,39 +390,44 @@ function isInspectorFocused() {
 
 function applyRemoteSnapshotToState(resetHistory) {
   if (!session.roomData) return;
-  const projectData = deserializeRoomProject(session.roomData, session.elementDocs);
-
-  // Preserve live dragged coordinates while the local user is mid-drag.
-  if (state.drag && state.drag.id) {
-    const localDragged = state.project.elements.find(function (el) { return el.id === state.drag.id; });
-    const remoteMatch = projectData.elements.find(function (el) { return el.id === state.drag.id; });
-    if (localDragged && remoteMatch) {
-      remoteMatch.x = localDragged.x;
-      remoteMatch.y = localDragged.y;
-    }
-  }
+  const remote = extractProjectData(deserializeRoomProject(session.roomData, session.elementDocs));
+  const merged = session.lastSyncedProject
+    ? mergePending(session.lastSyncedProject, extractProjectData(state.project), remote)
+    : remote;
 
   const prevSelected = state.project.selectedId;
-  const keepSelection = projectData.elements.some(function (el) { return el.id === prevSelected; });
+  const keepSelection = merged.elements.some(function (el) { return el.id === prevSelected; });
+  const reset = resetHistory || session.foreignChange;
+  session.foreignChange = false;
+
+  // Update existing objects in place: open inspector fields still point at them.
+  const existing = new Map(state.project.elements.map(function (el) { return [el.id, el]; }));
+  const elements = merged.elements.map(function (el) {
+    const current = existing.get(el.id);
+    return current ? Object.assign(current, cloneData(el)) : cloneData(el);
+  });
+  const cover = Object.assign(state.project.cover || {}, merged.cover);
 
   isApplyingRemote = true;
   try {
     state.project = {
-      title: projectData.title,
-      paper: projectData.paper,
-      guides: projectData.guides,
-      cover: projectData.cover,
-      elements: projectData.elements,
+      title: merged.title,
+      paper: merged.paper,
+      guides: merged.guides,
+      cover: cover,
+      elements: elements,
       selectedId: keepSelection ? prevSelected : null
     };
     const titleInput = document.getElementById("project-title");
     if (titleInput && document.activeElement !== titleInput) {
       titleInput.value = state.project.title;
     }
-    session.lastSyncedProject = extractProjectData(state.project);
+    // The baseline is what the server has, so unsent edits still go out.
+    session.lastSyncedProject = remote;
     session.pendingRetry.clear();
     session.needsFullResync = false;
-    if (resetHistory && app.resetHistoryBase) {
+    // Undo must not revert what others did.
+    if (reset && app.resetHistoryBase) {
       app.resetHistoryBase();
     }
     if (app.renderStage) app.renderStage();
@@ -428,6 +437,23 @@ function applyRemoteSnapshotToState(resetHistory) {
   } finally {
     isApplyingRemote = false;
   }
+}
+
+// Remembers the documents and flags changes that did not come from this user.
+function trackForeignChanges(docs, prefix) {
+  const ids = new Set();
+  docs.forEach(function (entry) {
+    const key = prefix + entry.id;
+    const json = JSON.stringify(entry.data);
+    ids.add(key);
+    if (session.seenDocs.get(key) !== json && entry.data.updatedBy !== session.uid) session.foreignChange = true;
+    session.seenDocs.set(key, json);
+  });
+  Array.from(session.seenDocs.keys()).forEach(function (key) {
+    if (!key.startsWith(prefix) || ids.has(key)) return;
+    session.seenDocs.delete(key);
+    if (!session.ownDeletes.has(key.slice(prefix.length))) session.foreignChange = true;
+  });
 }
 
 function detachListeners() {
@@ -457,8 +483,32 @@ function resetSessionState() {
   session.pendingRetry.clear();
   session.needsFullResync = false;
   session.lastSentSelectedId = null;
+  session.ownProject = null;
+  session.seenDocs.clear();
+  session.ownDeletes.clear();
+  session.foreignChange = false;
   syncRoomUrl(null);
   renderRemoteSelections();
+}
+
+// Ends the session. A visitor gets their own lapbook back; returns the room copy to offer.
+function endRoom() {
+  const own = session.ownProject;
+  const room = own && session.hasElementsSnapshot && session.roomData ? extractProjectData(state.project) : null;
+  resetSessionState();
+  if (!own) {
+    if (app.resumeLocalStorage) app.resumeLocalStorage();
+    return null;
+  }
+  if (app.restoreOwnProject) app.restoreOwnProject(own);
+  return room && JSON.stringify(room) !== JSON.stringify(extractProjectData(own)) ? room : null;
+}
+
+function offerRoomCopy(room) {
+  if (room && app.keepRoomCopy) {
+    closeCollabModal(); // it would cover the dialog
+    app.keepRoomCopy(room).catch(function (err) { console.warn("Could not keep the room copy:", err); });
+  }
 }
 
 function handleListenerFailure(error, opType, path, fallbackMessage) {
@@ -477,6 +527,12 @@ function attachRoomListeners(code, isNewlyCreated) {
   if (!db || !isVerifiedUser()) return;
 
   detachListeners();
+  // Visitors keep their own lapbook aside; the creator's lapbook is the room.
+  session.ownProject = isNewlyCreated ? null : cloneData(state.project);
+  session.lastSyncedProject = null;
+  session.seenDocs.clear();
+  session.ownDeletes.clear();
+  session.foreignChange = false;
   session.active = true;
   session.status = "connecting";
   session.code = code;
@@ -505,12 +561,13 @@ function attachRoomListeners(code, isNewlyCreated) {
       if (!session.active || session.code !== code) return;
       if (!snap.exists()) {
         showToast(t("Der gemeinsame Raum wurde geschlossen."));
-        resetSessionState();
-        if (app.resumeLocalStorage) app.resumeLocalStorage();
+        const room = endRoom();
         renderCollabUi();
+        offerRoomCopy(room);
         return;
       }
       session.roomData = snap.data();
+      trackForeignChanges([{ id: code, data: session.roomData }], "room:");
       session.hasRoomSnapshot = true;
       session.status = syncHasProblem() ? "error" : "connected";
       if (session.hasElementsSnapshot) {
@@ -578,14 +635,17 @@ function attachRoomListeners(code, isNewlyCreated) {
     function (snap) {
       if (!session.active || session.code !== code) return;
       const docs = [];
+      const tracked = [];
       const ids = new Set();
       snap.forEach(function (docSnap) {
         const data = docSnap.data();
         if (data) {
           docs.push(data);
+          tracked.push({ id: docSnap.id, data: data });
           ids.add(docSnap.id);
         }
       });
+      trackForeignChanges(tracked, "element:");
       session.elementDocs = docs;
       session.knownElementIds = ids;
       session.hasElementsSnapshot = true;
@@ -804,27 +864,29 @@ export async function leaveRoom(silent) {
   const code = session.code;
   const uid = session.uid;
   const { db } = getFirebaseServices();
+  const visiting = Boolean(session.ownProject);
 
-  resetSessionState();
-  if (app.resumeLocalStorage) app.resumeLocalStorage();
+  const room = endRoom();
   renderCollabUi();
 
   if (db && code && uid && isVerifiedUser()) {
     const memberPath = "rooms/" + code + "/members/" + uid;
-    try {
-      await deleteDoc(doc(db, "rooms", code, "members", uid));
-    } catch (err) {
+    const removal = deleteDoc(doc(db, "rooms", code, "members", uid)).catch(function (err) {
       try {
         handleFirestoreError(err, OperationType.DELETE, memberPath);
       } catch {
         // Ignore cleanup errors when leaving
       }
-    }
+    });
+    // Offline the delete never settles, so do not wait forever.
+    await Promise.race([removal, new Promise(function (resolve) { setTimeout(resolve, 3000); })]);
   }
 
   if (!silent) {
-    showToast(t("Raum verlassen – Änderungen bleiben lokal erhalten"));
+    showToast(visiting ? t("Raum verlassen") : t("Raum verlassen – Änderungen bleiben lokal erhalten"));
   }
+  // Not awaited: signing out must not wait for the dialog.
+  offerRoomCopy(room);
 }
 
 export function isCollabActive() {
@@ -939,6 +1001,7 @@ async function commitProjectDiffToFirestore(prevSnapshot, nextSnapshot) {
       if (!VALID_ID_RE.test(id)) continue;
       const path = "rooms/" + code + "/elements/" + id;
       try {
+        session.ownDeletes.add(id);
         await deleteDoc(doc(db, "rooms", code, "elements", id));
         session.knownElementIds.delete(id);
         session.pendingRetry.delete(id);
@@ -1028,6 +1091,7 @@ async function commitProjectDiffToFirestore(prevSnapshot, nextSnapshot) {
         const batch = writeBatch(db);
         const chunk = toDelete.slice(i, i + BATCH_CHUNK_LIMIT);
         chunk.forEach(function (id) {
+          session.ownDeletes.add(id);
           batch.delete(doc(db, "rooms", code, "elements", id));
         });
         try {
@@ -1351,12 +1415,10 @@ export function initCollab(context) {
       if (nameInput) nameInput.value = profile.name;
     }
 
-    if (wasVerified && !isVerifiedUser() && session.active) {
-      resetSessionState();
-      if (app.resumeLocalStorage) app.resumeLocalStorage();
-    }
+    const lostRoom = wasVerified && !isVerifiedUser() && session.active ? endRoom() : null;
 
     renderCollabUi();
+    offerRoomCopy(lostRoom);
   });
 
   // Boot Firebase asynchronously so solo editing stays instant even offline.

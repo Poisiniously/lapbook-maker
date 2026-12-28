@@ -15,7 +15,7 @@ import {
   serializeElementUpdatePayload,
   deserializeRoomProject
 } from "../js/collab-schema.js";
-import { diffProjectChanges, rebaseForRetries } from "../js/collab-diff.js";
+import { diffProjectChanges, rebaseForRetries, mergePending } from "../js/collab-diff.js";
 import { normalizeElement, defaults } from "../js/model.js";
 
 const FAKE_TS = "__SERVER_TIMESTAMP__";
@@ -234,4 +234,22 @@ test("rebaseForRetries returns the baseline unchanged without retries", () => {
   const base = { title: "T", paper: "#fffdf7", guides: true, cover: null, elements: [{ id: "a" }] };
   assert.equal(rebaseForRetries(base, base, new Set()), base);
   assert.equal(rebaseForRetries(null, base, new Set(["a"])), null);
+});
+
+test("mergePending keeps unsent local edits on top of remote changes", () => {
+  const project = (elements, paper = "#ffffff") => ({ title: "T", paper, guides: true, cover: {}, elements });
+  const el = (id, text = "", x = 0) => ({ id, text, x });
+  const base = project([el("a"), el("b"), el("c")]);
+  const local = project([el("a", "mine"), el("c"), el("new")]);
+  const remote = project([el("a", "", 50), el("b"), el("c", "theirs"), el("friend")], "#000000");
+  const merged = mergePending(base, local, remote);
+  assert.equal(merged.paper, "#000000");
+  assert.deepEqual(merged.elements.slice().sort((p, q) => p.id.localeCompare(q.id)), [
+    el("a", "mine", 50), el("c", "theirs"), el("friend"), el("new")
+  ]);
+  // A remote reorder wins unless the order was changed here.
+  const moved = mergePending(base, base, project([el("c"), el("a"), el("b")]));
+  assert.deepEqual(moved.elements.map((e) => e.id), ["c", "a", "b"]);
+  const mine = mergePending(base, project([el("b"), el("a"), el("c")]), base);
+  assert.deepEqual(mine.elements.map((e) => e.id), ["b", "a", "c"]);
 });

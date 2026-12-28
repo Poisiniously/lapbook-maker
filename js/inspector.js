@@ -1,11 +1,11 @@
 // Properties panel: field markup, part editors and the bindings that write changes back.
-import { iconMarkup } from "./icons.js?v=modules-46";
-import { t, translateDom } from "./i18n.js?v=modules-46";
-import { clamp } from "./util.js?v=modules-46";
-import { getPanelTexts, syncParts, bookletLeafCount, foldFlapTypes, fitPhotoFrame } from "./render.js?v=modules-46";
-import { multiPartCounts, minPartCounts, pointRanges, templates, templateInfo, squareTypes } from "./data.js?v=modules-46";
-import { defaultPartLabel } from "./model.js?v=modules-46";
-import { openCropDialog } from "./crop.js?v=modules-46";
+import { iconMarkup } from "./icons.js?v=modules-47";
+import { t, translateDom } from "./i18n.js?v=modules-47";
+import { clamp } from "./util.js?v=modules-47";
+import { getPanelTexts, syncParts, bookletLeafCount, foldFlapTypes, fitPhotoFrame } from "./render.js?v=modules-47";
+import { multiPartCounts, minPartCounts, pointRanges, templates, templateInfo, squareTypes, colorNames } from "./data.js?v=modules-47";
+import { defaultPartLabel } from "./model.js?v=modules-47";
+import { openCropDialog } from "./crop.js?v=modules-47";
 
 const app = {};
 const inspector = document.getElementById("inspector-content");
@@ -50,16 +50,8 @@ function renderPartFields(item) {
   return html;
 }
 
-const elementSwatches = [
-  { hex: "#e7dafa", label: t("Lavendel") },
-  { hex: "#f8d3df", label: t("Rosé") },
-  { hex: "#ffe7ae", label: t("Sonnengelb") },
-  { hex: "#d5e9df", label: t("Mintgrün") },
-  { hex: "#d9e7f7", label: t("Himmelblau") },
-  { hex: "#ff9f43", label: t("Orange") },
-  { hex: "#ff6b6b", label: t("Koralle") },
-  { hex: "#54a0ff", label: t("Azurblau") }
-];
+const elementSwatches = ["#e7dafa", "#f8d3df", "#ffe7ae", "#d5e9df", "#d9e7f7", "#ff9f43", "#ff6b6b", "#54a0ff"]
+  .map(function (hex) { return { hex: hex, label: colorNames[hex] }; });
 
 function fieldMarkup(label, id, value, options) {
   options = options || {};

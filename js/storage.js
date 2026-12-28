@@ -1,12 +1,12 @@
 // Saving and loading the project, plus the warning when another tab changed it.
-import { t } from "./i18n.js?v=modules-46";
-import { templates } from "./data.js?v=modules-46";
-import { defaults, cloneData, migrateType, normalizeElement, normalizeCover, uid } from "./model.js?v=modules-46";
-import { openStore } from "./store.js?v=modules-46";
-import { projectSnapshot, historySnapshot, trackHistory, updateHistoryButtons } from "./history.js?v=modules-46";
-import { showToast } from "./ui.js?v=modules-46";
-import { isQuotaExceededError, storageErrorLabel } from "./util.js?v=modules-46";
-import { isCollabActive, notifyCollabProjectChanged } from "./collab.js?v=modules-46";
+import { t } from "./i18n.js?v=modules-47";
+import { templates } from "./data.js?v=modules-47";
+import { defaults, cloneData, migrateType, normalizeElement, normalizeCover, uid } from "./model.js?v=modules-47";
+import { openStore } from "./store.js?v=modules-47";
+import { projectSnapshot, historySnapshot, trackHistory, updateHistoryButtons } from "./history.js?v=modules-47";
+import { showToast } from "./ui.js?v=modules-47";
+import { isQuotaExceededError, storageErrorLabel } from "./util.js?v=modules-47";
+import { isCollabActive, notifyCollabProjectChanged } from "./collab.js?v=modules-47";
 
 import { state } from "./state.js";
 
@@ -61,7 +61,7 @@ export function initStorage() {
   if (loadError) {
     saveState.classList.add("is-warning");
     saveState.innerHTML = '<span class="save-dot"></span> ' + t("Laden fehlgeschlagen");
-    showToast(t("Gespeichertes Lapbook konnte nicht geladen werden."));
+    showToast(t("Gespeichertes Lapbook konnte nicht geladen werden. Es wird nicht überschrieben."));
   }
 }
 
@@ -110,6 +110,10 @@ export async function flush() {
   }
 }
 
+export function loadFailed() {
+  return loadError;
+}
+
 // The saved lapbooks; "multi" is false where only one can be kept.
 export function getStore() {
   return store;
@@ -123,6 +127,7 @@ export function persist(forceStep, overwrite) {
     notifyCollabProjectChanged(forceStep === true);
     return;
   }
+  if (loadError) return; // keep the unreadable data
   save(projectSnapshot(), overwrite === true);
 }
 

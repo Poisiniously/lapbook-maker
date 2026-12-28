@@ -1,15 +1,15 @@
 // Keyboard shortcuts: delete, undo/redo, arrow keys, duplicate and deselect.
-import { isLibraryOpen, closeLibrary } from "./library.js?v=modules-46";
-import { applyReach } from "./render.js?v=modules-46";
+import { isLibraryOpen, closeLibrary } from "./library.js?v=modules-47";
+import { applyReach } from "./render.js?v=modules-47";
 import { state } from "./state.js";
-import { clamp, trapModalFocus } from "./util.js?v=modules-46";
-import { isInfoOpen, closeInfo, isConfirmOpen, closeConfirm } from "./ui.js?v=modules-46";
-import { isCollabOpen, closeCollabModal } from "./collab.js?v=modules-46";
-import { undo, redo } from "./history.js?v=modules-46";
-import { isPrintOpen, closePrint, printViewNode } from "./print.js?v=modules-46";
-import { closePocket, stepPocket, applyZoom } from "./stage.js?v=modules-46";
-import { persist } from "./storage.js?v=modules-46";
-import { getSelected, selectElement, deleteSelected, duplicateSelected, copySelected, cutSelected, pasteClipboard } from "./elements.js?v=modules-46";
+import { clamp, trapModalFocus } from "./util.js?v=modules-47";
+import { isInfoOpen, closeInfo, isConfirmOpen, closeConfirm } from "./ui.js?v=modules-47";
+import { isCollabOpen, closeCollabModal } from "./collab.js?v=modules-47";
+import { undo, redo } from "./history.js?v=modules-47";
+import { isPrintOpen, closePrint, printViewNode } from "./print.js?v=modules-47";
+import { closePocket, stepPocket, applyZoom } from "./stage.js?v=modules-47";
+import { persist } from "./storage.js?v=modules-47";
+import { getSelected, selectElement, deleteSelected, duplicateSelected, copySelected, cutSelected, pasteClipboard } from "./elements.js?v=modules-47";
 
 export function initKeyboard() {
   const stageElements = document.getElementById("stage-elements");

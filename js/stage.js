@@ -1,14 +1,14 @@
 // Stage: element rendering on the paper, selection, dragging, zoom and the card popup.
-import { t } from "./i18n.js?v=modules-46";
+import { t } from "./i18n.js?v=modules-47";
 import { state } from "./state.js";
-import { clamp } from "./util.js?v=modules-46";
-import { isOutsideStage } from "./model.js?v=modules-46";
-import { tintColor } from "./shapes.js?v=modules-46";
-import { renderElement, getPanelTexts, syncToggleButton, syncBookletToggle, foldFlapTypes, bookletLeafCount, bladeAngles, pocketCards, fitPhotoFrame, syncStepbook, syncPullstrip, applyReach } from "./render.js?v=modules-46";
-import { compressImageFile } from "./cover.js?v=modules-46";
-import { MAX_PHOTO_IMAGE_LEN } from "./image.js?v=modules-46";
-import { showToast } from "./ui.js?v=modules-46";
-import { renderRemoteSelections } from "./collab.js?v=modules-46";
+import { clamp } from "./util.js?v=modules-47";
+import { isOutsideStage } from "./model.js?v=modules-47";
+import { tintColor } from "./shapes.js?v=modules-47";
+import { renderElement, getPanelTexts, syncToggleButton, syncBookletToggle, foldFlapTypes, bookletLeafCount, bladeAngles, pocketCards, fitPhotoFrame, syncStepbook, syncPullstrip, applyReach } from "./render.js?v=modules-47";
+import { compressImageFile } from "./cover.js?v=modules-47";
+import { MAX_PHOTO_IMAGE_LEN } from "./image.js?v=modules-47";
+import { showToast } from "./ui.js?v=modules-47";
+import { renderRemoteSelections } from "./collab.js?v=modules-47";
 
 let suppressNextClick = false;
 let suppressClickTimer = null;
