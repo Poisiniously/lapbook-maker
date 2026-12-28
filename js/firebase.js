@@ -1,30 +1,22 @@
 // Zero-build CDN ESM Firebase initialization, Google Auth, startup connectivity check, and structured Firestore error handling.
-import { t } from "./i18n.js?v=modules-47";
-import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/11.4.0/firebase-app.js";
-import {
-  getAuth,
-  GoogleAuthProvider,
-  onAuthStateChanged,
-  signInWithPopup,
-  signOut
-} from "https://www.gstatic.com/firebasejs/11.4.0/firebase-auth.js";
-import {
-  getFirestore,
-  doc,
-  collection,
-  query,
-  where,
-  limit,
-  getDoc,
-  getDocFromServer,
-  getDocs,
-  setDoc,
-  updateDoc,
-  deleteDoc,
-  writeBatch,
-  onSnapshot,
-  serverTimestamp
-} from "https://www.gstatic.com/firebasejs/11.4.0/firebase-firestore.js";
+import { t } from "./i18n.js?v=modules-48";
+// The SDK is only loaded when someone opens collaboration, so nothing is sent to Google before that.
+const SDK = [
+  "https://www.gstatic.com/firebasejs/11.4.0/firebase-app.js",
+  "https://www.gstatic.com/firebasejs/11.4.0/firebase-auth.js",
+  "https://www.gstatic.com/firebasejs/11.4.0/firebase-firestore.js"
+];
+
+let initializeApp, getApps, getApp;
+let getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signInAnonymously, deleteUser, signOut;
+let getFirestore, doc, collection, query, where, limit, getDoc, getDocs, setDoc, updateDoc, deleteDoc, writeBatch, onSnapshot, serverTimestamp;
+
+async function loadSdk() {
+  const [appSdk, authSdk, storeSdk] = await Promise.all(SDK.map((url) => import(url)));
+  ({ initializeApp, getApps, getApp } = appSdk);
+  ({ getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signInAnonymously, deleteUser, signOut } = authSdk);
+  ({ getFirestore, doc, collection, query, where, limit, getDoc, getDocs, setDoc, updateDoc, deleteDoc, writeBatch, onSnapshot, serverTimestamp } = storeSdk);
+}
 
 export const OperationType = Object.freeze({
   CREATE: "create",
@@ -56,19 +48,10 @@ function notifyAuthListeners() {
   });
 }
 
-async function testConnection(db) {
-  try {
-    await getDocFromServer(doc(db, "test", "connection"));
-  } catch (error) {
-    if (error instanceof Error && error.message.includes("the client is offline")) {
-      console.error("Please check your Firebase configuration.");
-    }
-  }
-}
-
 export function initFirebase() {
   if (initPromise) return initPromise;
   initPromise = (async () => {
+    initError = null;
     try {
       const response = await fetch("./firebase-applet-config.json", { cache: "no-store" });
       if (!response.ok) {
@@ -78,6 +61,7 @@ export function initFirebase() {
       if (!cfg || !cfg.apiKey || !cfg.projectId || !cfg.firestoreDatabaseId) {
         throw new Error(t("Unvollständige Firebase-Konfiguration."));
       }
+      await loadSdk();
       firebaseApp = getApps().length ? getApp() : initializeApp(cfg);
       firebaseAuth = getAuth(firebaseApp);
       // CRITICAL: Always pass cfg.firestoreDatabaseId (never default to '(default)')
@@ -91,13 +75,10 @@ export function initFirebase() {
         notifyAuthListeners();
       });
 
-      if (typeof window !== "undefined") {
-        testConnection(firestoreDb);
-      }
-
       return { ready: true, app: firebaseApp, auth: firebaseAuth, db: firestoreDb };
     } catch (error) {
       initError = error instanceof Error ? error.message : String(error);
+      initPromise = null; // opening the window again retries
       authReady = true;
       console.error("Firebase initialization failed:", error);
       notifyAuthListeners();
@@ -129,6 +110,22 @@ export async function signInWithGoogle() {
     throw new Error(result.error || t("Firebase ist nicht verfügbar."));
   }
   return signInWithPopup(firebaseAuth, googleProvider);
+}
+
+// Guests get a random ID, no name or login.
+export async function signInGuest() {
+  const result = await initFirebase();
+  if (!result.ready || !firebaseAuth) {
+    throw new Error(result.error || t("Firebase ist nicht verfügbar."));
+  }
+  await firebaseAuth.authStateReady();
+  if (firebaseAuth.currentUser) return firebaseAuth.currentUser;
+  return (await signInAnonymously(firebaseAuth)).user;
+}
+
+export async function deleteGuest() {
+  const user = firebaseAuth ? firebaseAuth.currentUser : null;
+  if (user && user.isAnonymous) await deleteUser(user);
 }
 
 export async function signOutUser() {

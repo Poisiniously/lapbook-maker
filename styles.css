@@ -1367,3 +1367,7 @@ kbd { padding: 2px 5px; border: 1px solid var(--border); border-radius: 4px; bac
 
 /* Icon-only buttons: no padding, so the icon sits exactly in the middle. */
 .button-icon-only, .icon-button, .quick-action-btn, .fold-toggle, .pocket-modal-close, .pocket-modal-nav, .info-button, .part-remove { padding: 0 !important; place-content: center; place-items: center; }
+
+.workspace-footer a, .collab-auth-footnote a { color: inherit; }
+.collab-active-footer { display: flex; flex-direction: column; gap: 8px; }
+.collab-active-footer [hidden], #collab-setup-view [hidden] { display: none; }

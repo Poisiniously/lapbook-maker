@@ -9,7 +9,7 @@
   <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="icons/icon-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="styles.css?v=folds-82">
+  <link rel="stylesheet" href="styles.css?v=folds-83">
   <script>
     // Disable pinch and double-tap zoom; the editor handles its own gestures.
     (function () {
@@ -21,7 +21,7 @@
       }, { passive: false });
     })();
   </script>
-  <script type="module" src="app.js?v=modules-47"></script>
+  <script type="module" src="app.js?v=modules-48"></script>
 </head>
 <body>
   <script>
@@ -376,6 +376,7 @@
         <span><kbd>Strg</kbd> + <kbd>D</kbd> Duplizieren</span>
         <span><kbd>Strg</kbd> + <kbd>Z</kbd> Rückgängig</span>
         <span><kbd>↑↓←→</kbd> Feinverschieben</span>
+        <span><a href="datenschutz.html" target="_blank" rel="noopener">Datenschutz</a> · <a href="impressum.html" target="_blank" rel="noopener">Impressum</a></span>
       </div>
     </section>
 
@@ -468,23 +469,6 @@
         <button type="button" class="pocket-modal-close" id="collab-modal-close" aria-label="Schließen"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
       </header>
       <p class="collab-error" id="collab-error" role="alert" hidden></p>
-      <div id="collab-auth-view" class="collab-body">
-        <div class="collab-auth-card">
-          <h3>Live zusammenarbeiten</h3>
-          <p class="collab-copy">Melde dich mit deinem Google-Konto an, um einen gemeinsamen Lapbook-Raum zu erstellen oder per Code beizutreten.</p>
-          <p class="collab-invite-note" id="collab-auth-invite" hidden></p>
-          <button type="button" class="button collab-google-btn" id="collab-google-signin">
-            <svg class="collab-google-icon" width="16" height="16" viewBox="0 0 18 18" aria-hidden="true">
-              <path fill="#4285F4" d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84a4.14 4.14 0 0 1-1.8 2.72v2.26h2.92c1.71-1.57 2.68-3.89 2.68-6.62Z"/>
-              <path fill="#34A853" d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.92-2.26c-.8.54-1.84.86-3.04.86-2.34 0-4.32-1.58-5.03-3.7H.96v2.33A9 9 0 0 0 9 18Z"/>
-              <path fill="#FBBC05" d="M3.97 10.72a5.41 5.41 0 0 1 0-3.44V4.95H.96a9 9 0 0 0 0 8.1l3.01-2.33Z"/>
-              <path fill="#EA4335" d="M9 3.58c1.32 0 2.51.45 3.44 1.35l2.58-2.58C13.46.89 11.43 0 9 0A9 9 0 0 0 .96 4.95l3.01 2.33C4.68 5.16 6.66 3.58 9 3.58Z"/>
-            </svg>
-            <span>Mit Google anmelden</span>
-          </button>
-          <p class="collab-auth-footnote">Dein lokales Lapbook funktioniert auch ohne Anmeldung wie gewohnt.</p>
-        </div>
-      </div>
       <div class="collab-account-bar" id="collab-account-bar" hidden>
         <div class="collab-account-info">
           <span class="collab-avatar" id="collab-account-avatar" aria-hidden="true">G</span>
@@ -493,7 +477,7 @@
         <button type="button" class="button collab-signout-btn" id="collab-signout-btn">Abmelden</button>
       </div>
       <div id="collab-setup-view" class="collab-body" hidden>
-        <div class="collab-profile-box">
+        <div class="collab-profile-box" id="collab-profile-box">
           <label class="collab-label" for="collab-name">Dein Name im Raum</label>
           <input id="collab-name" class="collab-input" type="text" maxlength="24" placeholder="z. B. Anna" autocomplete="nickname">
           <div class="collab-color-row">
@@ -508,7 +492,20 @@
             </div>
           </div>
         </div>
-        <div class="collab-card">
+        <div class="collab-auth-card" id="collab-auth-view">
+          <h3>Neuen Raum starten</h3>
+          <p class="collab-copy">Zum Erstellen eines Raums meldest du dich mit Google an. Beitreten geht ohne Anmeldung.</p>
+          <button type="button" class="button collab-google-btn" id="collab-google-signin">
+            <svg class="collab-google-icon" width="16" height="16" viewBox="0 0 18 18" aria-hidden="true">
+              <path fill="#4285F4" d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84a4.14 4.14 0 0 1-1.8 2.72v2.26h2.92c1.71-1.57 2.68-3.89 2.68-6.62Z"/>
+              <path fill="#34A853" d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.92-2.26c-.8.54-1.84.86-3.04.86-2.34 0-4.32-1.58-5.03-3.7H.96v2.33A9 9 0 0 0 9 18Z"/>
+              <path fill="#FBBC05" d="M3.97 10.72a5.41 5.41 0 0 1 0-3.44V4.95H.96a9 9 0 0 0 0 8.1l3.01-2.33Z"/>
+              <path fill="#EA4335" d="M9 3.58c1.32 0 2.51.45 3.44 1.35l2.58-2.58C13.46.89 11.43 0 9 0A9 9 0 0 0 .96 4.95l3.01 2.33C4.68 5.16 6.66 3.58 9 3.58Z"/>
+            </svg>
+            <span>Mit Google anmelden</span>
+          </button>
+        </div>
+        <div class="collab-card" id="collab-create-card">
           <h3>Neuen Raum starten</h3>
           <p class="collab-copy">Teile dein aktuelles Lapbook per Code oder Link und bearbeitet es live zusammen.</p>
           <button type="button" class="button button-accent collab-full-btn" id="collab-create-btn">Raum erstellen</button>
@@ -516,12 +513,14 @@
         <form class="collab-card" id="collab-join-form" novalidate>
           <h3>Einem Raum beitreten</h3>
           <p class="collab-copy">Gib den 6-stelligen Raumcode deiner Gruppe ein.</p>
+          <p class="collab-invite-note" id="collab-auth-invite" hidden></p>
           <div class="collab-join-row">
             <label class="sr-only" for="collab-join-code">Raumcode</label>
             <input id="collab-join-code" class="collab-input collab-code-input" type="text" maxlength="6" placeholder="K4M9QP" autocomplete="off" spellcheck="false">
             <button type="submit" class="button" id="collab-join-btn">Beitreten</button>
           </div>
         </form>
+        <p class="collab-auth-footnote">Zum Zusammenarbeiten werden Daten an Google Firebase übertragen. <a href="datenschutz.html" target="_blank" rel="noopener">Datenschutz</a></p>
       </div>
       <div id="collab-active-view" class="collab-body" hidden>
         <div class="collab-room-banner">
@@ -544,6 +543,7 @@
         </div>
         <div class="collab-active-footer">
           <button type="button" class="button button-danger collab-full-btn" id="collab-leave-btn">Raum verlassen</button>
+          <button type="button" class="button button-danger collab-full-btn" id="collab-delete-btn" hidden>Raum löschen</button>
         </div>
       </div>
     </div>

@@ -2,7 +2,7 @@
 
 ## 1. Data Invariants
 
-1. **Verified Authentication Required**: Every Firestore read and write requires a signed-in Firebase Auth user with `request.auth.token.email_verified == true`.
+1. **Verified Authentication Required**: Creating and deleting a room requires a user with `request.auth.token.email_verified == true`. Everything else requires a signed-in user (anonymous guests included) who joined with the room code.
 2. **No Room Enumeration**: Listing `/rooms` is strictly forbidden (`allow list: if false`). Users may only `get` a specific `/rooms/{roomId}` when they know its valid 6-character code (`^[A-Z2-9]{6}$`).
 3. **Atomic Room Creation**: Creating `/rooms/{roomId}` requires `ownerId == request.auth.uid`, `code == roomId`, server timestamps (`request.time`), and atomic creation of the owner's `/rooms/{roomId}/members/{uid}` record in the same write batch (`existsAfter`).
 4. **Master Gate Membership**: Reading, listing, creating, updating, or deleting `/rooms/{roomId}/elements/{elementId}` and reading/listing `/rooms/{roomId}/members/{memberId}` strictly requires an existing `/rooms/{roomId}/members/{request.auth.uid}` document. Leaving a room (deleting one's own member document) instantaneously revokes all subcollection access.

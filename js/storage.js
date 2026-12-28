@@ -1,12 +1,12 @@
 // Saving and loading the project, plus the warning when another tab changed it.
-import { t } from "./i18n.js?v=modules-47";
-import { templates } from "./data.js?v=modules-47";
-import { defaults, cloneData, migrateType, normalizeElement, normalizeCover, uid } from "./model.js?v=modules-47";
-import { openStore } from "./store.js?v=modules-47";
-import { projectSnapshot, historySnapshot, trackHistory, updateHistoryButtons } from "./history.js?v=modules-47";
-import { showToast } from "./ui.js?v=modules-47";
-import { isQuotaExceededError, storageErrorLabel } from "./util.js?v=modules-47";
-import { isCollabActive, notifyCollabProjectChanged } from "./collab.js?v=modules-47";
+import { t } from "./i18n.js?v=modules-48";
+import { templates } from "./data.js?v=modules-48";
+import { defaults, cloneData, migrateType, normalizeElement, normalizeCover, uid } from "./model.js?v=modules-48";
+import { openStore } from "./store.js?v=modules-48";
+import { projectSnapshot, historySnapshot, trackHistory, updateHistoryButtons } from "./history.js?v=modules-48";
+import { showToast } from "./ui.js?v=modules-48";
+import { isQuotaExceededError, storageErrorLabel } from "./util.js?v=modules-48";
+import { isCollabActive, notifyCollabProjectChanged } from "./collab.js?v=modules-48";
 
 import { state } from "./state.js";
 

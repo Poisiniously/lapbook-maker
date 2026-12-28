@@ -1,9 +1,9 @@
-// Real-time collaboration client backed by Firebase Auth (Google) and Firestore.
-import { t } from "./i18n.js?v=modules-47";
-import { shrinkProjectImages } from "./image.js?v=modules-47";
+// Real-time collaboration client backed by Firebase Auth (Google host, anonymous guests) and Firestore.
+import { t } from "./i18n.js?v=modules-48";
+import { shrinkProjectImages } from "./image.js?v=modules-48";
 import { state } from "./state.js";
-import { cloneData, normalizeCover } from "./model.js?v=modules-47";
-import { diffProjectChanges, rebaseForRetries, mergePending } from "./collab-diff.js?v=modules-47";
+import { cloneData, normalizeCover } from "./model.js?v=modules-48";
+import { diffProjectChanges, rebaseForRetries, mergePending } from "./collab-diff.js?v=modules-48";
 import {
   COLLAB_COLORS,
   VALID_ID_RE,
@@ -21,12 +21,14 @@ import {
   serializeElementCreatePayload,
   serializeElementUpdatePayload,
   deserializeRoomProject
-} from "./collab-schema.js?v=modules-47";
+} from "./collab-schema.js?v=modules-48";
 import {
   initFirebase,
   getFirebaseServices,
   subscribeAuth,
   signInWithGoogle,
+  signInGuest,
+  deleteGuest,
   signOutUser,
   OperationType,
   handleFirestoreError,
@@ -36,14 +38,15 @@ import {
   where,
   limit,
   getDoc,
+  getDocs,
   setDoc,
   updateDoc,
   deleteDoc,
   writeBatch,
   onSnapshot,
   serverTimestamp
-} from "./firebase.js?v=modules-47";
-import { showToast } from "./ui.js?v=modules-47";
+} from "./firebase.js?v=modules-48";
+import { showToast, confirmAction } from "./ui.js?v=modules-48";
 
 const PROFILE_KEY = "lapbook-collab-profile-v1";
 const SYNC_DEBOUNCE_MS = 1000;
@@ -79,6 +82,8 @@ const session = {
   seenDocs: new Map(), // path id -> JSON, to spot changes by others
   ownDeletes: new Set(),
   foreignChange: false,
+  closing: false, // the host is deleting the room
+  beforeRemoval: null, // { project, at }: copy from just before elements disappeared
   unsubscribers: []
 };
 
@@ -117,13 +122,19 @@ function saveProfile() {
   }
 }
 
+// Verified Google users may create rooms.
 function isVerifiedUser() {
   return Boolean(authState.ready && authState.user && authState.user.emailVerified);
 }
 
+// Anonymous guests may join them.
+function isSignedIn() {
+  return Boolean(authState.ready && authState.user && (authState.user.isAnonymous || authState.user.emailVerified));
+}
+
 function canWriteFirestore() {
   const { db } = getFirebaseServices();
-  return Boolean(db && session.active && session.code && session.uid && isVerifiedUser());
+  return Boolean(db && session.active && session.code && session.uid && !session.closing && isSignedIn());
 }
 
 function extractProjectData(project) {
@@ -151,6 +162,13 @@ function syncRoomUrl(code) {
   } catch {
     // Ignore history restrictions in sandboxed environments
   }
+}
+
+// Guests are stored as "#1", "#2", … so everyone sees the number in their own language.
+function memberName(raw) {
+  const match = /^#(\d+)$/.exec(raw || "");
+  if (!match) return sanitizeDisplayName(raw);
+  return match[1] === "0" ? t("Gast") : t("Gast") + " " + match[1];
 }
 
 function initialsFor(name) {
@@ -208,6 +226,9 @@ function renderCollabUi() {
   const collabLabel = document.getElementById("collab-button-label");
   const avatarsBar = document.getElementById("collab-avatars");
   const authView = document.getElementById("collab-auth-view");
+  const profileBox = document.getElementById("collab-profile-box");
+  const createCard = document.getElementById("collab-create-card");
+  const deleteBtn = document.getElementById("collab-delete-btn");
   const accountBar = document.getElementById("collab-account-bar");
   const accountName = document.getElementById("collab-account-name");
   const accountAvatar = document.getElementById("collab-account-avatar");
@@ -266,8 +287,14 @@ function renderCollabUi() {
 
   if (authView) authView.hidden = verified;
   if (accountBar) accountBar.hidden = !verified;
-  if (setupView) setupView.hidden = !verified || session.active;
-  if (activeView) activeView.hidden = !verified || !session.active;
+  if (profileBox) profileBox.hidden = !verified;
+  if (createCard) createCard.hidden = !verified;
+  if (setupView) setupView.hidden = session.active;
+  if (activeView) activeView.hidden = !session.active;
+  if (deleteBtn) {
+    deleteBtn.hidden = !isRoomOwner();
+    deleteBtn.disabled = session.busy;
+  }
 
   if (signInBtn) {
     signInBtn.disabled = authState.signingIn || Boolean(authState.error);
@@ -278,8 +305,8 @@ function renderCollabUi() {
   }
 
   if (inviteNote) {
-    if (!verified && pendingInviteCode) {
-      inviteNote.textContent = t("Einladung für Raum {code} erkannt. Nach der Anmeldung kannst du direkt beitreten.", { code: pendingInviteCode });
+    if (pendingInviteCode) {
+      inviteNote.textContent = t("Einladung für Raum {code} erkannt. Tippe auf Beitreten.", { code: pendingInviteCode });
       inviteNote.hidden = false;
     } else {
       inviteNote.hidden = true;
@@ -296,7 +323,7 @@ function renderCollabUi() {
   }
 
   if (createBtn) createBtn.disabled = session.busy || !verified;
-  if (joinBtn) joinBtn.disabled = session.busy || !verified;
+  if (joinBtn) joinBtn.disabled = session.busy || Boolean(authState.error);
 
   if (session.active) {
     if (codeDisplay) codeDisplay.textContent = session.code || "------";
@@ -487,6 +514,8 @@ function resetSessionState() {
   session.seenDocs.clear();
   session.ownDeletes.clear();
   session.foreignChange = false;
+  session.closing = false;
+  session.beforeRemoval = null;
   syncRoomUrl(null);
   renderRemoteSelections();
 }
@@ -524,7 +553,7 @@ function handleListenerFailure(error, opType, path, fallbackMessage) {
 
 function attachRoomListeners(code, isNewlyCreated) {
   const { db } = getFirebaseServices();
-  if (!db || !isVerifiedUser()) return;
+  if (!db || !isSignedIn()) return;
 
   detachListeners();
   // Visitors keep their own lapbook aside; the creator's lapbook is the room.
@@ -559,11 +588,16 @@ function attachRoomListeners(code, isNewlyCreated) {
     doc(db, "rooms", code),
     function (snap) {
       if (!session.active || session.code !== code) return;
+      if (session.closing) return;
       if (!snap.exists()) {
+        // Snapshots from our own cache may not know the room yet.
+        if (snap.metadata && snap.metadata.fromCache) return;
         showToast(t("Der gemeinsame Raum wurde geschlossen."));
+        restoreBeforeRemoval();
         const room = endRoom();
         renderCollabUi();
         offerRoomCopy(room);
+        dropGuest();
         return;
       }
       session.roomData = snap.data();
@@ -598,7 +632,7 @@ function attachRoomListeners(code, isNewlyCreated) {
         if (!data || !data.uid) return;
         session.users.set(data.uid, {
           uid: data.uid,
-          name: sanitizeDisplayName(data.name),
+          name: memberName(data.name),
           color: sanitizeColor(data.color),
           selectedId: typeof data.selectedId === "string" && data.selectedId ? data.selectedId : null
         });
@@ -617,6 +651,7 @@ function attachRoomListeners(code, isNewlyCreated) {
         });
       }
       session.hasMembersSnapshot = true;
+      numberGuest(snap);
       renderCollabUi();
       renderRemoteSelections();
     },
@@ -633,7 +668,7 @@ function attachRoomListeners(code, isNewlyCreated) {
   const unsubElements = onSnapshot(
     elementsQuery,
     function (snap) {
-      if (!session.active || session.code !== code) return;
+      if (!session.active || session.code !== code || session.closing) return;
       const docs = [];
       const tracked = [];
       const ids = new Set();
@@ -645,6 +680,11 @@ function attachRoomListeners(code, isNewlyCreated) {
           ids.add(docSnap.id);
         }
       });
+      // A deleted room empties the list before we learn it is gone.
+      const removed = Array.from(session.knownElementIds).some(function (id) { return !ids.has(id); });
+      if (removed && (!session.beforeRemoval || Date.now() - session.beforeRemoval.at > 5000)) {
+        session.beforeRemoval = { project: extractProjectData(state.project), at: Date.now() };
+      }
       trackForeignChanges(tracked, "element:");
       session.elementDocs = docs;
       session.knownElementIds = ids;
@@ -673,6 +713,96 @@ function readNameFromInput() {
   }
   const fallback = authState.user && authState.user.displayName ? authState.user.displayName : t("Gast");
   return sanitizeDisplayName(profile.name, sanitizeDisplayName(fallback));
+}
+
+// Gives a new guest the lowest free number.
+function numberGuest(snap) {
+  const names = [];
+  let own = null;
+  snap.forEach(function (docSnap) {
+    const data = docSnap.data();
+    if (data.uid === session.uid) own = data.name;
+    else names.push(data.name);
+  });
+  if (own !== "#0" || !canWriteFirestore()) return;
+  let number = 1;
+  while (names.includes("#" + number)) number += 1;
+  const { db } = getFirebaseServices();
+  const path = "rooms/" + session.code + "/members/" + session.uid;
+  updateDoc(
+    doc(db, "rooms", session.code, "members", session.uid),
+    serializeMemberProfileUpdate({ name: "#" + number, color: profile.color, timestamp: serverTimestamp() })
+  ).catch(function (err) { logWriteError(err, OperationType.UPDATE, path); });
+}
+
+// Guest accounts are not kept after leaving.
+function dropGuest() {
+  deleteGuest().catch(function (err) { console.warn("Could not delete the guest account:", err); });
+}
+
+function isRoomOwner() {
+  return Boolean(session.active && session.roomData && session.roomData.ownerId === session.uid && isVerifiedUser());
+}
+
+// Puts back what a deleted room had before its elements vanished.
+function restoreBeforeRemoval() {
+  const backup = session.beforeRemoval;
+  if (!backup || Date.now() - backup.at > 5000) return;
+  state.project = Object.assign(cloneData(backup.project), { selectedId: null });
+  if (app.resetHistoryBase) app.resetHistoryBase();
+  if (app.renderStage) app.renderStage();
+  if (app.renderInspector) app.renderInspector();
+}
+
+// Removes the room with all its contents from the database.
+async function deleteRoom() {
+  if (!isRoomOwner()) return;
+  const code = session.code;
+  const uid = session.uid;
+  closeCollabModal(); // it would cover the dialog
+  const ok = await confirmAction({
+    title: t("Raum löschen?"),
+    message: t("Der Raum und sein Inhalt werden für alle dauerhaft aus der Datenbank gelöscht."),
+    confirmLabel: t("Löschen"),
+    danger: true
+  });
+  if (!ok || session.code !== code) return;
+
+  const { db } = getFirebaseServices();
+  session.busy = true;
+  session.closing = true;
+  clearTimeout(syncDebounceTimer);
+  renderCollabUi();
+
+  try {
+    await syncChain;
+    const found = await Promise.all(["elements", "members"].map(function (name) {
+      return getDocs(query(collection(db, "rooms", code, name), where("roomId", "==", code), limit(500)));
+    }));
+    const refs = [];
+    found.forEach(function (snap) {
+      snap.forEach(function (docSnap) { refs.push(docSnap.ref); });
+    });
+    refs.push(doc(db, "rooms", code));
+    // The room goes in the last batch; the rules need it for deleting the rest.
+    for (let i = 0; i < refs.length; i += BATCH_CHUNK_LIMIT) {
+      const batch = writeBatch(db);
+      refs.slice(i, i + BATCH_CHUNK_LIMIT).forEach(function (ref) { batch.delete(ref); });
+      await batch.commit();
+    }
+    if (session.code !== code || session.uid !== uid) return;
+    const room = endRoom();
+    session.busy = false;
+    renderCollabUi();
+    showToast(t("Raum gelöscht"));
+    offerRoomCopy(room);
+  } catch (err) {
+    logWriteError(err, OperationType.DELETE, "rooms/" + code);
+    session.busy = false;
+    session.closing = false;
+    openCollabModal();
+    showCollabError(t("Raum konnte nicht gelöscht werden. Bitte versuche es erneut."));
+  }
 }
 
 async function startNewRoom() {
@@ -774,12 +904,6 @@ async function startNewRoom() {
 
 async function joinExistingRoom(rawCode) {
   showCollabError("");
-  const { db } = getFirebaseServices();
-  if (!db || !isVerifiedUser()) {
-    showCollabError(t("Bitte melde dich zuerst mit Google an."));
-    return;
-  }
-
   const code = sanitizeRoomCode(rawCode);
   if (!code) {
     showCollabError(t("Bitte gib einen 6-stelligen Raumcode ein (z. B. K4M9QP)."));
@@ -790,12 +914,17 @@ async function joinExistingRoom(rawCode) {
 
   session.busy = true;
   renderCollabUi();
-  const uid = authState.user.uid;
-  const name = readNameFromInput();
   const roomPath = "rooms/" + code;
-  const memberPath = "rooms/" + code + "/members/" + uid;
 
   try {
+    if (!isSignedIn()) {
+      authState.user = await signInGuest();
+      authState.ready = true;
+    }
+    const { db } = getFirebaseServices();
+    const uid = authState.user.uid;
+    const name = authState.user.isAnonymous ? "#0" : readNameFromInput();
+    const memberPath = "rooms/" + code + "/members/" + uid;
     let roomSnap;
     try {
       roomSnap = await getDoc(doc(db, "rooms", code));
@@ -869,7 +998,7 @@ export async function leaveRoom(silent) {
   const room = endRoom();
   renderCollabUi();
 
-  if (db && code && uid && isVerifiedUser()) {
+  if (db && code && uid && isSignedIn()) {
     const memberPath = "rooms/" + code + "/members/" + uid;
     const removal = deleteDoc(doc(db, "rooms", code, "members", uid)).catch(function (err) {
       try {
@@ -881,6 +1010,7 @@ export async function leaveRoom(silent) {
     // Offline the delete never settles, so do not wait forever.
     await Promise.race([removal, new Promise(function (resolve) { setTimeout(resolve, 3000); })]);
   }
+  dropGuest();
 
   if (!silent) {
     showToast(visiting ? t("Raum verlassen") : t("Raum verlassen – Änderungen bleiben lokal erhalten"));
@@ -1207,7 +1337,7 @@ export function notifyCollabSelection(selectedId) {
 }
 
 function syncProfileToActiveRoom() {
-  if (!canWriteFirestore()) return;
+  if (!canWriteFirestore() || !isVerifiedUser()) return;
   const { db } = getFirebaseServices();
   const path = "rooms/" + session.code + "/members/" + session.uid;
   updateDoc(
@@ -1241,10 +1371,11 @@ export function openCollabModal(prefillCode) {
   renderCollabUi();
   collabReturnFocus = document.activeElement;
   modal.hidden = false;
+  initFirebase().then(renderCollabUi);
 
-  if (!isVerifiedUser()) {
-    const signInBtn = document.getElementById("collab-google-signin");
-    if (signInBtn) signInBtn.focus();
+  if (!isVerifiedUser() && !session.active) {
+    if (prefillCode) document.getElementById("collab-join-btn").focus();
+    else if (codeInput) codeInput.focus();
   } else if (session.active) {
     const closeBtn = document.getElementById("collab-modal-close");
     if (closeBtn) closeBtn.focus();
@@ -1401,10 +1532,12 @@ export function initCollab(context) {
       if (session.code) copyText(buildInviteUrl(session.code), t("Einladungslink kopiert"));
     });
   }
+  const deleteBtn = document.getElementById("collab-delete-btn");
+  if (deleteBtn) deleteBtn.addEventListener("click", function () { deleteRoom(); });
   if (leaveBtn) leaveBtn.addEventListener("click", function () { leaveRoom(false); });
 
   subscribeAuth(function (nextAuth) {
-    const wasVerified = isVerifiedUser();
+    const wasSignedIn = isSignedIn();
     authState.ready = nextAuth.authReady;
     authState.user = nextAuth.user;
     authState.error = nextAuth.error;
@@ -1415,14 +1548,13 @@ export function initCollab(context) {
       if (nameInput) nameInput.value = profile.name;
     }
 
-    const lostRoom = wasVerified && !isVerifiedUser() && session.active ? endRoom() : null;
+    const lostRoom = session.active && wasSignedIn && (!isSignedIn() || authState.user.uid !== session.uid) ? endRoom() : null;
 
     renderCollabUi();
     offerRoomCopy(lostRoom);
   });
 
-  // Boot Firebase asynchronously so solo editing stays instant even offline.
-  initFirebase();
+  // Firebase is loaded when the dialog opens, not before.
   renderCollabUi();
 
   // If opened with ?room=XXXXXX, prefill and open the collaboration dialog so the user can join immediately.

@@ -94,6 +94,12 @@ export async function runDirtyDozenSuite() {
     // Owner creates valid element
     await assertSucceeds(setDoc(doc(ownerDb, "rooms", ROOM_CODE, "elements", "el-1"), validElementPayload(OWNER_UID, "el-1")));
 
+    // Anonymous guests may join and edit, but not create rooms
+    const guestDb = testEnv.authenticatedContext("guest_1", { firebase: { sign_in_provider: "anonymous" } }).firestore();
+    await assertSucceeds(setDoc(doc(guestDb, "rooms", ROOM_CODE, "members", "guest_1"), validMemberPayload("guest_1")));
+    await assertSucceeds(setDoc(doc(guestDb, "rooms", ROOM_CODE, "elements", "el-guest"), validElementPayload("guest_1", "el-guest")));
+    await assertFails(setDoc(doc(guestDb, "rooms", "ABCDEF"), validRoomPayload("guest_1")));
+
     // 1. Unverified email bypass
     await assertFails(setDoc(doc(unverifiedDb, "rooms", "ABCDEF"), validRoomPayload("user_unverified")));
 

@@ -1,16 +1,16 @@
 // Export and import of .lapbook.json files.
-import { t } from "./i18n.js?v=modules-47";
-import { shrinkProjectImages } from "./image.js?v=modules-47";
-import { isCollabActive } from "./collab.js?v=modules-47";
+import { t } from "./i18n.js?v=modules-48";
+import { shrinkProjectImages } from "./image.js?v=modules-48";
+import { isCollabActive } from "./collab.js?v=modules-48";
 import { state } from "./state.js";
-import { templates, MAX_ELEMENTS } from "./data.js?v=modules-47";
-import { renderStage } from "./stage.js?v=modules-47";
-import { renderInspector } from "./inspector.js?v=modules-47";
-import { showToast, confirmAction } from "./ui.js?v=modules-47";
-import { defaults, migrateType, normalizeElement, normalizeCover } from "./model.js?v=modules-47";
-import { canAddLapbook, addLapbook } from "./library.js?v=modules-47";
-import { persist, loadFailed } from "./storage.js?v=modules-47";
-import { sanitizeExportFilename } from "./util.js?v=modules-47";
+import { templates, MAX_ELEMENTS } from "./data.js?v=modules-48";
+import { renderStage } from "./stage.js?v=modules-48";
+import { renderInspector } from "./inspector.js?v=modules-48";
+import { showToast, confirmAction } from "./ui.js?v=modules-48";
+import { defaults, migrateType, normalizeElement, normalizeCover } from "./model.js?v=modules-48";
+import { canAddLapbook, addLapbook } from "./library.js?v=modules-48";
+import { persist, loadFailed } from "./storage.js?v=modules-48";
+import { sanitizeExportFilename } from "./util.js?v=modules-48";
 
 function download(filename, content, type) {
   const blob = new Blob([content], { type: type });

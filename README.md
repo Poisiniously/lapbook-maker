@@ -49,14 +49,14 @@ Select an element and press **Schnittmuster drucken**, or use **Alle Schnittmust
 
 ## Offline use
 
-After one visit with internet the app also starts offline (`sw.js` keeps a copy). Editing, saving, My lapbooks, printing, import and export work; Zusammen and Google sign-in need a connection. Online you always get the newest version. It depends on browser support for service workers.
+After one visit with internet the app also starts offline (`sw.js` keeps a copy). Editing, saving, My lapbooks, printing, import and export work; Zusammen needs a connection. Online you always get the newest version. It depends on browser support for service workers.
 
 ## Collaboration (Zusammen)
 
-Live editing in rooms, using Firebase (Google sign-in and Firestore). If you run your own copy:
+Live editing in rooms, using Firebase. A Google user creates a room; anyone with the code joins as an anonymous guest. If you run your own copy:
 
 1. Create a Firebase project and put its config in `firebase-applet-config.json`.
-2. Enable Google sign-in and add your domain to the authorized domains.
+2. Enable Google and Anonymous sign-in and add your domain to the authorized domains.
 3. Publish `firestore.rules`. Do this again whenever the file changes, for example after a new shape was added. Pushing to GitHub does not deploy the rules.
 
 ## Development

@@ -177,7 +177,7 @@ service cloud.firestore {
     // ---------------------------------------------------------
     match /rooms/{roomId} {
       // Allow single-document lookup by known 6-char room code; forbid collection enumeration.
-      allow get: if isVerified() && isRoomCode(roomId);
+      allow get: if isSignedIn() && isRoomCode(roomId);
       allow list: if false;
 
       // Creating a room requires strict schema, owner identity, server timestamp, and atomic owner membership.
@@ -189,7 +189,7 @@ service cloud.firestore {
         && ownerMemberExistsAfter(roomId);
 
       // Action-based updates wrapped in validation helper + Master Gate membership check.
-      allow update: if isVerified()
+      allow update: if isSignedIn()
         && isRoomCode(roomId)
         && isValidRoom(incoming(), roomId)
         && incoming().code == existing().code
@@ -213,18 +213,18 @@ service cloud.firestore {
       // Subcollection: /rooms/{roomId}/members/{memberId}
       // ---------------------------------------------------------
       match /members/{memberId} {
-        allow get: if isVerified()
+        allow get: if isSignedIn()
           && isRoomCode(roomId)
           && isValidId(memberId)
           && isMember(roomId);
 
-        allow list: if isVerified()
+        allow list: if isSignedIn()
           && isRoomCode(roomId)
           && resource.data.roomId == roomId
           && isMember(roomId);
 
-        // Verified user may join an existing (or same-batch created) room under their own UID only.
-        allow create: if isVerified()
+        // Signed-in user (including anonymous guests) may join an existing (or same-batch created) room under their own UID only.
+        allow create: if isSignedIn()
           && isRoomCode(roomId)
           && isValidId(memberId)
           && memberId == request.auth.uid
@@ -233,7 +233,7 @@ service cloud.firestore {
           && roomExistsAfter(roomId);
 
         // Member may only update their own presence profile or active selection.
-        allow update: if isVerified()
+        allow update: if isSignedIn()
           && isRoomCode(roomId)
           && isValidId(memberId)
           && memberId == request.auth.uid
@@ -252,7 +252,7 @@ service cloud.firestore {
           );
 
         // Member may leave (delete own record), or room owner may remove a member.
-        allow delete: if isVerified()
+        allow delete: if isSignedIn()
           && isRoomCode(roomId)
           && isValidId(memberId)
           && (
@@ -265,17 +265,17 @@ service cloud.firestore {
       // Subcollection: /rooms/{roomId}/elements/{elementId}
       // ---------------------------------------------------------
       match /elements/{elementId} {
-        allow get: if isVerified()
+        allow get: if isSignedIn()
           && isRoomCode(roomId)
           && isValidElementId(elementId)
           && isMember(roomId);
 
-        allow list: if isVerified()
+        allow list: if isSignedIn()
           && isRoomCode(roomId)
           && resource.data.roomId == roomId
           && isMember(roomId);
 
-        allow create: if isVerified()
+        allow create: if isSignedIn()
           && isRoomCode(roomId)
           && isValidElementId(elementId)
           && isValidElement(incoming(), roomId, elementId)
@@ -284,7 +284,7 @@ service cloud.firestore {
           && roomExists(roomId)
           && isMember(roomId);
 
-        allow update: if isVerified()
+        allow update: if isSignedIn()
           && isRoomCode(roomId)
           && isValidElementId(elementId)
           && isValidElement(incoming(), roomId, elementId)
@@ -311,7 +311,7 @@ service cloud.firestore {
             ])
           );
 
-        allow delete: if isVerified()
+        allow delete: if isSignedIn()
           && isRoomCode(roomId)
           && isValidElementId(elementId)
           && roomExists(roomId)

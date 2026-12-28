@@ -1,13 +1,15 @@
 // Service worker: keeps a copy of the app so it also starts without internet.
 // Own files come from the network when possible; the Firebase files are
 // versioned by their URL, so the stored copy is used first.
-const CACHE = "lapbook-maker-v5";
+const CACHE = "lapbook-maker-v6";
 const FIREBASE = "https://www.gstatic.com/firebasejs/11.4.0/";
 
 // Every file the app needs (tests/core.test.js checks this list).
 const APP_FILES = [
   "./",
   "styles.css",
+  "datenschutz.html",
+  "impressum.html",
   "app.js",
   "firebase-applet-config.json",
   "version.json",
@@ -49,9 +51,6 @@ const APP_FILES = [
   "icons/icon-32.png",
   "icons/apple-touch-icon.png"
 ];
-const FIREBASE_FILES = ["firebase-app.js", "firebase-auth.js", "firebase-firestore.js"]
-  .map((name) => FIREBASE + name);
-
 // One entry per file: "?v=…" is dropped and index.html is the same as "./".
 function cacheKey(url) {
   const key = new URL(url);
@@ -73,7 +72,7 @@ async function stored(url) {
 
 self.addEventListener("install", (event) => {
   event.waitUntil((async () => {
-    const urls = APP_FILES.map((file) => new URL(file, self.location).href).concat(FIREBASE_FILES);
+    const urls = APP_FILES.map((file) => new URL(file, self.location).href);
     await Promise.all(urls.map(async (url) => {
       const response = await fetch(url, { cache: "no-cache" });
       if (!response.ok) throw new Error(`Could not store ${url} (${response.status})`);
