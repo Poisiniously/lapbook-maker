@@ -1,9 +1,9 @@
 // Toast, info popup, theme toggle and the build version shown in the header.
-import { setIcon } from "./icons.js?v=modules-48";
-import { t, lang, switchLanguage } from "./i18n.js?v=modules-48";
-import { templateInfo, typeName } from "./data.js?v=modules-48";
-import { escapeHtml } from "./model.js?v=modules-48";
-import { parseVersionInfo, formatBuildDate } from "./version-info.js?v=modules-48";
+import { setIcon } from "./icons.js?v=modules-49";
+import { t, lang, switchLanguage } from "./i18n.js?v=modules-49";
+import { templateInfo, typeName } from "./data.js?v=modules-49";
+import { escapeHtml } from "./model.js?v=modules-49";
+import { parseVersionInfo, formatBuildDate } from "./version-info.js?v=modules-49";
 
 const toast = document.getElementById("toast");
 const inspectorPanel = document.getElementById("inspector-content");
@@ -162,10 +162,16 @@ document.querySelectorAll("[data-theme-choice]").forEach(function (button) {
   button.addEventListener("click", function () { setTheme(button.dataset.themeChoice); });
 });
 
-// Language toggle: shows the current language; switching reloads the page.
+// Flags drawn as SVG: flag emojis show up as letters on Windows.
+const FLAGS = {
+  de: '<svg class="flag" viewBox="0 0 60 36" aria-hidden="true"><path fill="#000" d="M0 0h60v12H0z"/><path fill="#d00" d="M0 12h60v12H0z"/><path fill="#ffce00" d="M0 24h60v12H0z"/></svg>',
+  en: '<svg class="flag" viewBox="0 0 60 36" preserveAspectRatio="none" aria-hidden="true"><path fill="#012169" d="M0 0h60v36H0z"/><path stroke="#fff" stroke-width="7.2" d="M0 0l60 36M60 0L0 36"/><path fill="#c8102e" d="M0 0l30 18h-4L0 2.400zM60 0L34 15.600h-4L56 0zM60 36L30 18h4l26 15.600zM0 36l26-15.600h4L4 36z"/><path stroke="#fff" stroke-width="12" d="M30 0v36M0 18h60"/><path stroke="#c8102e" stroke-width="7.2" d="M30 0v36M0 18h60"/></svg>'
+};
+
+// Language toggle: shows the flag of the current language; switching reloads the page.
 const langToggle = document.getElementById("lang-toggle");
 if (langToggle) {
-  langToggle.textContent = lang.toUpperCase();
+  langToggle.innerHTML = FLAGS[lang];
   langToggle.title = lang === "de" ? "Switch to English" : "Auf Deutsch umschalten";
   langToggle.setAttribute("aria-label", langToggle.title);
   langToggle.addEventListener("click", async function () {

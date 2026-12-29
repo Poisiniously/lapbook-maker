@@ -1,6 +1,6 @@
 // Crop dialog for photo elements: drag the box or its corners, then keep only that part.
-import { translateDom } from "./i18n.js?v=modules-48";
-import { encodeWithinLimit, MAX_PHOTO_IMAGE_LEN } from "./image.js?v=modules-48";
+import { translateDom } from "./i18n.js?v=modules-49";
+import { encodeWithinLimit, MAX_PHOTO_IMAGE_LEN } from "./image.js?v=modules-49";
 
 const MIN = 0.08; // smallest box side, as a fraction of the picture
 

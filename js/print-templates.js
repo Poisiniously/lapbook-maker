@@ -1,10 +1,10 @@
 // Cutting patterns for printing: outlines only, measured in millimetres.
 // solid = cut, dashed = fold, hatched = glue. Pure functions, no DOM.
-import { t } from "./i18n.js?v=modules-48";
-import { squareTypes } from "./data.js?v=modules-48";
-import { defaultPartLabel } from "./model.js?v=modules-48";
-import { petalShape, HEART_EDGE, HEART_SPOTS } from "./render.js?v=modules-48";
-import { shapePoints, shapeTextBox, outlineShapes, HEART_PATH } from "./shapes.js?v=modules-48";
+import { t } from "./i18n.js?v=modules-49";
+import { squareTypes } from "./data.js?v=modules-49";
+import { defaultPartLabel } from "./model.js?v=modules-49";
+import { petalShape, HEART_EDGE, HEART_SPOTS } from "./render.js?v=modules-49";
+import { shapePoints, shapeTextBox, outlineShapes, HEART_PATH } from "./shapes.js?v=modules-49";
 
 export const MM = 0.6; // 1 lapbook unit in millimetres (the open lapbook is about A2)
 export const PAGE = { w: 190, h: 255, head: 16, label: 6, gap: 6 }; // fits A4 even with the larger margins iOS adds

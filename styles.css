@@ -1379,3 +1379,4 @@ kbd { padding: 2px 5px; border: 1px solid var(--border); border-radius: 4px; bac
 .workspace-footer a, .collab-auth-footnote a { color: inherit; }
 .collab-active-footer { display: flex; flex-direction: column; gap: 8px; }
 .collab-active-footer [hidden], #collab-setup-view [hidden] { display: none; }
+.flag { display: block; width: 20px; height: 12px; margin: auto; border-radius: 2px; box-shadow: 0 0 0 1px var(--border); }
