@@ -1398,3 +1398,13 @@ kbd { padding: 2px 5px; border: 1px solid var(--border); border-radius: 4px; bac
 .stage-elements .template-panel { padding: min(5px, .7cqw); }
 .stage-elements :is(.flip-face, .flip-back) { padding: min(5px, .7cqw) min(8px, 1cqw); }
 .stage-elements .booklet-page { padding: min(8px, 1cqw) min(8px, 1cqw) min(8px, 1cqw) calc(9% + min(6px, .8cqw)); }
+
+/* Flip-flaps cover their slot completely, with one line between two of them. */
+.flipflap-panel { border-width: 0; }
+.flipflap-panel > :is(.flip-face, .flip-back) { top: 0; bottom: 0; }
+.flipflap-panel:has(~ .flipflap-panel) > :is(.flip-face, .flip-back) { border-bottom-width: 0; }
+/* Open fold-out book: only the fold line between two pages. */
+.foldstrip-layout.strip-v.is-open .strip-panel:has(> .strip-panel) > .strip-face { border-bottom-width: 0; }
+.foldstrip-layout.strip-v.is-open .strip-panel .strip-panel > .strip-face { border-top-width: 0; }
+.foldstrip-layout.strip-h.is-open .strip-panel:has(> .strip-panel) > .strip-face { border-right-width: 0; }
+.foldstrip-layout.strip-h.is-open .strip-panel .strip-panel > .strip-face { border-left-width: 0; }
