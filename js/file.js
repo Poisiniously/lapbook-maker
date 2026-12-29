@@ -1,16 +1,16 @@
-// Export and import of .lapbook.json files.
-import { t } from "./i18n.js?v=modules-53";
-import { shrinkProjectImages } from "./image.js?v=modules-53";
-import { isCollabActive } from "./collab.js?v=modules-53";
+// Export and import of .lapbook files (JSON inside).
+import { t } from "./i18n.js?v=modules-54";
+import { shrinkProjectImages } from "./image.js?v=modules-54";
+import { isCollabActive } from "./collab.js?v=modules-54";
 import { state } from "./state.js";
-import { templates, MAX_ELEMENTS } from "./data.js?v=modules-53";
-import { renderStage } from "./stage.js?v=modules-53";
-import { renderInspector } from "./inspector.js?v=modules-53";
-import { showToast, confirmAction } from "./ui.js?v=modules-53";
-import { defaults, migrateType, normalizeElement, normalizeCover } from "./model.js?v=modules-53";
-import { canAddLapbook, addLapbook } from "./library.js?v=modules-53";
-import { persist, loadFailed } from "./storage.js?v=modules-53";
-import { sanitizeExportFilename } from "./util.js?v=modules-53";
+import { templates, MAX_ELEMENTS } from "./data.js?v=modules-54";
+import { renderStage } from "./stage.js?v=modules-54";
+import { renderInspector } from "./inspector.js?v=modules-54";
+import { showToast, confirmAction } from "./ui.js?v=modules-54";
+import { defaults, migrateType, normalizeElement, normalizeCover } from "./model.js?v=modules-54";
+import { canAddLapbook, addLapbook } from "./library.js?v=modules-54";
+import { persist, loadFailed } from "./storage.js?v=modules-54";
+import { sanitizeExportFilename } from "./util.js?v=modules-54";
 
 function download(filename, content, type) {
   const blob = new Blob([content], { type: type });
@@ -40,7 +40,7 @@ export function initFileButtons() {
   const projectTitle = document.getElementById("project-title");
   document.getElementById("export-project").addEventListener("click", function () {
     const safeName = sanitizeExportFilename(state.project.title);
-    download(safeName + ".lapbook.json", JSON.stringify({ format: "lapbook-maker", version: 2, title: state.project.title, paper: state.project.paper, guides: state.project.guides !== false, cover: normalizeCover(state.project.cover), elements: state.project.elements }, null, 2), "application/json");
+    download(safeName + ".lapbook", JSON.stringify({ format: "lapbook-maker", version: 2, title: state.project.title, paper: state.project.paper, guides: state.project.guides !== false, cover: normalizeCover(state.project.cover), elements: state.project.elements }, null, 2), "application/octet-stream");
     showToast(t("Lapbook exportiert"));
   });
 
