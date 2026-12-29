@@ -1,6 +1,6 @@
 // Static project data: templates, catalog groups, part counts, info texts and colors.
-import { t, lang } from "./i18n.js?v=modules-51";
-import { guidesEn } from "./i18n-en.js?v=modules-51";
+import { t, lang } from "./i18n.js?v=modules-52";
+import { guidesEn } from "./i18n-en.js?v=modules-52";
 
 // Star spikes / polygon corners per type: [min, max].
 export const pointRanges = { star: [4, 12], hexagon: [3, 12] };

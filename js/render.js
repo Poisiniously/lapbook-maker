@@ -1,10 +1,10 @@
 // Builds the DOM for every element type (folds, cards, shapes, booklets, wheels).
-import { setIcon } from "./icons.js?v=modules-51";
-import { t } from "./i18n.js?v=modules-51";
-import { clamp, makeLabel } from "./util.js?v=modules-51";
-import { shadeColor, tintColor, polygonClipPath, makeShape, outlineShapes } from "./shapes.js?v=modules-51";
-import { catalogTypes, multiPartCounts, squareTypes, typeName } from "./data.js?v=modules-51";
-import { maxPartsFor, defaultPartLabel } from "./model.js?v=modules-51";
+import { setIcon } from "./icons.js?v=modules-52";
+import { t } from "./i18n.js?v=modules-52";
+import { clamp, makeLabel } from "./util.js?v=modules-52";
+import { shadeColor, tintColor, polygonClipPath, makeShape, outlineShapes } from "./shapes.js?v=modules-52";
+import { catalogTypes, multiPartCounts, squareTypes, typeName } from "./data.js?v=modules-52";
+import { maxPartsFor, defaultPartLabel } from "./model.js?v=modules-52";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
@@ -314,7 +314,10 @@ function heartSvg(color, turn, edgesOnly) {
       shape.setAttribute("stroke-width", "1.25");
       shape.setAttribute("stroke-linejoin", "round");
       shape.setAttribute("vector-effect", "non-scaling-stroke");
-      if (dash) shape.setAttribute("stroke-dasharray", "4 3");
+      if (dash) {
+        shape.setAttribute("stroke-dasharray", "4 3");
+        shape.classList.add("fold-mark");
+      }
     }
     group.append(shape);
   }
@@ -737,7 +740,10 @@ function renderCatalogElement(item, node) {
     // With one petal per side it is one piece of paper: dashed creases, no cut line.
     const onePiece = sides === count;
     centerPoly.setAttribute("stroke", onePiece ? "#655d7099" : "var(--outline, #7a7385)");
-    if (onePiece) centerPoly.setAttribute("stroke-dasharray", "4 3");
+    if (onePiece) {
+      centerPoly.setAttribute("stroke-dasharray", "4 3");
+      centerPoly.classList.add("fold-mark");
+    }
     centerPoly.setAttribute("stroke-width", "1.25");
     centerPoly.setAttribute("stroke-linejoin", "round");
     centerPoly.setAttribute("vector-effect", "non-scaling-stroke");

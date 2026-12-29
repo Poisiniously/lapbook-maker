@@ -1,8 +1,8 @@
 // Project data model: defaults, element normalization, type migration and ids.
-import { t } from "./i18n.js?v=modules-51";
-import { pointRanges, templates, FOLDSTRIP_MAX, multiPartCounts, minPartCounts, squareTypes } from "./data.js?v=modules-51";
-import { clamp } from "./util.js?v=modules-51";
-import { bookletLeafCount, foldFlapTypes } from "./render.js?v=modules-51";
+import { t } from "./i18n.js?v=modules-52";
+import { pointRanges, templates, FOLDSTRIP_MAX, multiPartCounts, minPartCounts, squareTypes } from "./data.js?v=modules-52";
+import { clamp } from "./util.js?v=modules-52";
+import { bookletLeafCount, foldFlapTypes } from "./render.js?v=modules-52";
 
 export const MAX_PARTS = 12;
 

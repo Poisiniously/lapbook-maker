@@ -1,9 +1,9 @@
 // "My lapbooks": create, open, duplicate and delete. Switching reloads the page.
-import { t, lang } from "./i18n.js?v=modules-51";
-import { defaults, cloneData } from "./model.js?v=modules-51";
-import { flush, getStore } from "./storage.js?v=modules-51";
-import { isCollabActive } from "./collab.js?v=modules-51";
-import { showToast, confirmAction } from "./ui.js?v=modules-51";
+import { t, lang } from "./i18n.js?v=modules-52";
+import { defaults, cloneData } from "./model.js?v=modules-52";
+import { flush, getStore } from "./storage.js?v=modules-52";
+import { isCollabActive } from "./collab.js?v=modules-52";
+import { showToast, confirmAction } from "./ui.js?v=modules-52";
 
 const modal = document.getElementById("library-modal");
 const listElement = document.getElementById("library-list");
