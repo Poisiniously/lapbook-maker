@@ -1,10 +1,10 @@
 // Closed lapbook cover: freehand drawing canvas and picture upload for the front page.
-import { t, translateDom } from "./i18n.js?v=modules-49";
+import { t, translateDom } from "./i18n.js?v=modules-50";
 import { state } from "./state.js";
-import { normalizeCover } from "./model.js?v=modules-49";
-import { showToast } from "./ui.js?v=modules-49";
-import { persist } from "./storage.js?v=modules-49";
-import { encodeWithinLimit, MAX_COVER_IMAGE_LEN } from "./image.js?v=modules-49";
+import { normalizeCover } from "./model.js?v=modules-50";
+import { showToast } from "./ui.js?v=modules-50";
+import { persist } from "./storage.js?v=modules-50";
+import { encodeWithinLimit, MAX_COVER_IMAGE_LEN } from "./image.js?v=modules-50";
 
 const app = {};
 const brush = { tool: "pen", color: "#2b2540", size: 6 };
