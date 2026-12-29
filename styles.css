@@ -435,8 +435,8 @@ kbd { padding: 2px 5px; border: 1px solid var(--border); border-radius: 4px; bac
 .catalog-layout:not(.is-open) .strip-crease,
 .catalog-layout:not(.is-open) > .strip-cut { opacity: 0; }
 .foldstrip-layout .fold-toggle { right: 4px; bottom: 4px; transition: top .4s ease, left .4s ease; }
-.foldstrip-layout.strip-v:not(.is-open) .fold-toggle { bottom: auto; top: max(4px, calc(25% - 26px)); }
-.foldstrip-layout.strip-h:not(.is-open) .fold-toggle { right: auto; left: max(4px, calc(25% - 26px)); }
+.foldstrip-layout.strip-v:not(.is-open) .fold-toggle { bottom: auto; top: max(4px, calc(25% - var(--toggle) - 3px)); }
+.foldstrip-layout.strip-h:not(.is-open) .fold-toggle { right: auto; left: max(4px, calc(25% - var(--toggle) - 3px)); }
 
 .foldcross-layout { overflow: visible; }
 .cross-center { position: absolute; left: 33.33%; top: 33.33%; width: 33.34%; height: 33.34%; display: grid; place-items: center; padding: 4px; z-index: 2; border: var(--outline-thin) solid var(--outline); font-size: .7em; font-weight: 750; overflow: hidden; }
@@ -1274,8 +1274,8 @@ kbd { padding: 2px 5px; border: 1px solid var(--border); border-radius: 4px; bac
 .element.type-foldstrip.strip-dir-h.selected::before { inset: -5px calc(100% - var(--len) - 5px) -5px -5px; }
 .element.type-foldstrip.strip-dir-h.selected::after { inset: -7px calc(100% - var(--len) - 7px) -7px -7px; }
 /* Open, the arrow sits at the end of the strip. */
-.foldstrip-layout.strip-v.is-open .fold-toggle { bottom: auto; top: calc(var(--n, 4) * 25% - 26px); }
-.foldstrip-layout.strip-h.is-open .fold-toggle { right: auto; left: calc(var(--n, 4) * 25% - 26px); }
+.foldstrip-layout.strip-v.is-open .fold-toggle { bottom: auto; top: calc(var(--n, 4) * 25% - var(--toggle) - 3px); }
+.foldstrip-layout.strip-h.is-open .fold-toggle { right: auto; left: calc(var(--n, 4) * 25% - var(--toggle) - 3px); }
 
 /* Icon-only header buttons */
 .collab-btn.button-icon-only { position: relative; justify-content: center; }
@@ -1386,3 +1386,15 @@ kbd { padding: 2px 5px; border: 1px solid var(--border); border-radius: 4px; bac
 .collab-active-footer { display: flex; flex-direction: column; gap: 8px; }
 .collab-active-footer [hidden], #collab-setup-view [hidden] { display: none; }
 .flag { display: block; width: 20px; height: 12px; margin: auto; border-radius: 2px; box-shadow: 0 0 0 1px var(--border); }
+
+/* Buttons and inner spacing shrink with the lapbook, so small screens keep their text. */
+.stage-elements { --toggle: clamp(13px, 3.2cqw, 23px); }
+.stage-elements .fold-toggle { width: var(--toggle); height: var(--toggle); }
+.stage-elements .fold-toggle .icon { width: 57%; height: 57%; }
+.stage-elements :is(.flap-face, .flap-back) { padding: min(8px, 1cqw); }
+.stage-elements :is(.strip-face, .pocket-card) { padding: min(7px, .9cqw); }
+.stage-elements .pull-sleeve { padding: min(8px, 1cqw); }
+.stage-elements .pull-row { padding: min(2px, .3cqw) min(5px, .7cqw); }
+.stage-elements .template-panel { padding: min(5px, .7cqw); }
+.stage-elements :is(.flip-face, .flip-back) { padding: min(5px, .7cqw) min(8px, 1cqw); }
+.stage-elements .booklet-page { padding: min(8px, 1cqw) min(8px, 1cqw) min(8px, 1cqw) calc(9% + min(6px, .8cqw)); }
