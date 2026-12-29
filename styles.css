@@ -221,7 +221,7 @@ button { cursor: pointer; }
 .guides-off .fold-line { display: none !important; }
 .guides-off .fold-mark { stroke: none; }
 .guides-off .envelope-folds { display: none; }
-.guides-off .pull-row { border-top-color: transparent; border-bottom-color: transparent; }
+.guides-off .pull-row + .pull-row::before { display: none; }
 .guide-circle { inset: 3%; border-radius: 50%; }
 .match-crease, .match-strip-crease { left: 0; right: 0; border-top-width: 1.5px; }
 .match-crease { top: 7%; }
@@ -1311,7 +1311,10 @@ kbd { padding: 2px 5px; border: 1px solid var(--border); border-radius: 4px; bac
 /* Pull strip */
 .pull-strip { position: absolute; z-index: 1; left: 8%; top: 0; width: 84%; height: 100%; display: flex; flex-direction: column; transition: transform .4s ease; cursor: ns-resize; }
 .pull-tab { flex: 0 0 12%; display: flex; align-items: center; justify-content: center; font-size: .6em; border: 1px solid var(--outline, #7a7385); border-radius: 8px 8px 0 0; pointer-events: auto; }
-.pull-row { flex: 1 1 0; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 2px 5px; background: #fffaf0; border: 1px solid var(--outline, #7a7385); border-top-style: dashed; text-align: center; font-size: .72em; line-height: 1.2; overflow: hidden; white-space: pre-wrap; overflow-wrap: anywhere; pointer-events: auto; }
+.pull-row { flex: 1 1 0; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 2px 5px; background: #fffaf0; position: relative; border: solid var(--outline, #7a7385); border-width: 0 1px; text-align: center; font-size: .72em; line-height: 1.2; overflow: hidden; white-space: pre-wrap; overflow-wrap: anywhere; pointer-events: auto; }
+/* One line between two sections; the sides stay unbroken. */
+.pull-row + .pull-row::before { content: ""; position: absolute; top: 0; left: 0; right: 0; border-top: 1px dashed var(--outline, #7a7385); }
+.pull-row:last-child { border-bottom-width: 1px; }
 .pull-sleeve { position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; height: 88%; display: flex; align-items: center; justify-content: center; padding: 8px; border: 1px solid var(--outline, #7a7385); border-radius: 2px 2px 8px 8px; box-shadow: 0 2px 6px #24193822; font-weight: 750; font-size: .86em; text-align: center; overflow: hidden; white-space: pre-wrap; overflow-wrap: anywhere; cursor: pointer; pointer-events: auto; }
 /* Sidebar: same spacing for every shape. */
 .parts-editor.is-fixed .part-field-row { grid-template-columns: minmax(0, 1fr); }
