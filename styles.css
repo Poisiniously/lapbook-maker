@@ -1269,7 +1269,6 @@ kbd { padding: 2px 5px; border: 1px solid var(--border); border-radius: 4px; bac
 /* Faltbuch: the element only takes clicks and shows its selection where paper is. */
 .element.type-foldstrip { --len: 25%; outline: none !important; pointer-events: none; transform-origin: 50% 12.5%; }
 .element.type-foldstrip.strip-dir-h { transform-origin: 12.5% 50%; }
-.element.type-foldstrip.is-open { --len: calc(var(--n, 4) * 25%); }
 .element.type-foldstrip .strip-face, .element.type-foldstrip .fold-toggle { pointer-events: auto; }
 .element.type-foldstrip.selected::before { content: ""; position: absolute; inset: -5px -5px calc(100% - var(--len) - 5px) -5px; border: 2px solid #0a0a0a; pointer-events: none; }
 .element.type-foldstrip.selected::after { inset: -7px -7px calc(100% - var(--len) - 7px) -7px; }
