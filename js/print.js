@@ -1,8 +1,8 @@
 // Print view for the cutting patterns: a preview on screen, A4 pages on paper.
-import { t, translateDom } from "./i18n.js?v=modules-50";
+import { t, translateDom } from "./i18n.js?v=modules-51";
 import { state } from "./state.js";
-import { typeName, colorNames } from "./data.js?v=modules-50";
-import { layoutPages, hasTemplate, wrapLines, PAGE } from "./print-templates.js?v=modules-50";
+import { typeName, colorNames } from "./data.js?v=modules-51";
+import { layoutPages, hasTemplate, wrapLines, PAGE } from "./print-templates.js?v=modules-51";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 let view = null;

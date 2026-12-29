@@ -196,7 +196,7 @@ button { cursor: pointer; }
 .stage-empty-title { margin: 0 0 6px; color: #222222; font-size: clamp(13px, 1.8cqw, 16px); font-weight: 700; }
 .stage-empty-copy { margin: 0; color: #756b84; font-size: clamp(10px, 1.3cqw, 12px); line-height: 1.5; }
 .stage-elements { position: absolute; inset: 0; z-index: 2; }
-.element { position: absolute; display: flex; align-items: center; justify-content: center; text-align: center; user-select: none; cursor: grab; color: #51445e; font-size: max(6px, 1.9cqw); line-height: 1.25; font-weight: 650; touch-action: none; transform-origin: center; overflow: visible; transition: filter .15s ease, translate .4s ease; }
+.element { position: absolute; display: flex; align-items: center; justify-content: center; text-align: center; user-select: none; cursor: grab; color: #51445e; font-size: max(6px, 1.9cqw); line-height: 1.25; font-weight: 650; touch-action: none; transform-origin: center; overflow: visible; transition: filter .15s ease; }
 .element.is-dragging { transition: none; }
 .element:hover:not(.selected) { outline: 1.5px solid #0a0a0a59; outline-offset: 2px; }
 .element:active, .element.is-dragging { cursor: grabbing; }

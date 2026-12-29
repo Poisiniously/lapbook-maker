@@ -1,10 +1,10 @@
 // Builds the DOM for every element type (folds, cards, shapes, booklets, wheels).
-import { setIcon } from "./icons.js?v=modules-50";
-import { t } from "./i18n.js?v=modules-50";
-import { clamp, makeLabel } from "./util.js?v=modules-50";
-import { shadeColor, tintColor, polygonClipPath, makeShape, outlineShapes } from "./shapes.js?v=modules-50";
-import { catalogTypes, multiPartCounts, squareTypes, typeName } from "./data.js?v=modules-50";
-import { maxPartsFor, defaultPartLabel } from "./model.js?v=modules-50";
+import { setIcon } from "./icons.js?v=modules-51";
+import { t } from "./i18n.js?v=modules-51";
+import { clamp, makeLabel } from "./util.js?v=modules-51";
+import { shadeColor, tintColor, polygonClipPath, makeShape, outlineShapes } from "./shapes.js?v=modules-51";
+import { catalogTypes, multiPartCounts, squareTypes, typeName } from "./data.js?v=modules-51";
+import { maxPartsFor, defaultPartLabel } from "./model.js?v=modules-51";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
@@ -983,23 +983,6 @@ function renderCatalogElement(item, node) {
   node.append(layout);
 }
 
-// How far an open shape reaches above itself, as a share of its height.
-function reachAbove(item) {
-  const page = item.page || 0;
-  if (item.type === "booklet") return item.spine === "top" && page > 0 ? 1 : 0;
-  if (item.type === "pullstrip") return 0.88 * page / getPanelTexts(item, 4).length;
-  if (!item.open) return 0;
-  if (item.type === "matchbook") return 0.9;
-  if (item.type === "flap") return 0.72;
-  return 0;
-}
-
-// Slides an open shape down while it would stick out at the top. The saved position stays.
-export function applyReach(node, item) {
-  const shift = Math.max(0, reachAbove(item) * item.h - item.y);
-  node.style.translate = shift ? "0 " + (shift / item.h * 100) + "%" : "";
-}
-
 export function renderElement(item, index, selected) {
   const node = document.createElement("div");
   node.className = "element type-" + item.type + (item.open ? " is-open" : "");
@@ -1009,7 +992,6 @@ export function renderElement(item, index, selected) {
   node.setAttribute("aria-label", snippet ? typeName(item.type) + ": " + snippet : typeName(item.type));
   node.style.left = (item.x / 10) + "%";
   node.style.top = (item.y / 7) + "%";
-  applyReach(node, item);
   node.style.width = (item.w / 10) + "%";
   // Square templates keep width and height equal.
   node.style.height = ((squareTypes.has(item.type) ? item.w : item.h) / 7) + "%";
