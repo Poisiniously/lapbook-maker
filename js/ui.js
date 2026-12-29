@@ -1,9 +1,9 @@
 // Toast, info popup, theme toggle and the build version shown in the header.
-import { setIcon } from "./icons.js?v=modules-52";
-import { t, lang, switchLanguage } from "./i18n.js?v=modules-52";
-import { templateInfo, typeName } from "./data.js?v=modules-52";
-import { escapeHtml } from "./model.js?v=modules-52";
-import { parseVersionInfo, formatBuildDate } from "./version-info.js?v=modules-52";
+import { setIcon } from "./icons.js?v=modules-53";
+import { t, lang, switchLanguage } from "./i18n.js?v=modules-53";
+import { templateInfo, typeName } from "./data.js?v=modules-53";
+import { escapeHtml } from "./model.js?v=modules-53";
+import { parseVersionInfo, formatBuildDate } from "./version-info.js?v=modules-53";
 
 const toast = document.getElementById("toast");
 const inspectorPanel = document.getElementById("inspector-content");
@@ -168,10 +168,10 @@ const FLAGS = {
   en: '<svg class="flag" viewBox="0 0 60 36" preserveAspectRatio="none" aria-hidden="true"><path fill="#012169" d="M0 0h60v36H0z"/><path stroke="#fff" stroke-width="7.2" d="M0 0l60 36M60 0L0 36"/><path fill="#c8102e" d="M0 0l30 18h-4L0 2.400zM60 0L34 15.600h-4L56 0zM60 36L30 18h4l26 15.600zM0 36l26-15.600h4L4 36z"/><path stroke="#fff" stroke-width="12" d="M30 0v36M0 18h60"/><path stroke="#c8102e" stroke-width="7.2" d="M30 0v36M0 18h60"/></svg>'
 };
 
-// Language toggle: shows the flag of the current language; switching reloads the page.
+// Language toggle: shows the flag of the language you switch to; switching reloads the page.
 const langToggle = document.getElementById("lang-toggle");
 if (langToggle) {
-  langToggle.innerHTML = FLAGS[lang];
+  langToggle.innerHTML = FLAGS[lang === "de" ? "en" : "de"];
   langToggle.title = lang === "de" ? "Switch to English" : "Auf Deutsch umschalten";
   langToggle.setAttribute("aria-label", langToggle.title);
   langToggle.addEventListener("click", async function () {

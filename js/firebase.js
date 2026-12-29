@@ -1,5 +1,5 @@
 // Zero-build CDN ESM Firebase initialization, Google Auth, startup connectivity check, and structured Firestore error handling.
-import { t } from "./i18n.js?v=modules-52";
+import { t } from "./i18n.js?v=modules-53";
 // The SDK is only loaded when someone opens collaboration, so nothing is sent to Google before that.
 const SDK = [
   "https://www.gstatic.com/firebasejs/11.4.0/firebase-app.js",
