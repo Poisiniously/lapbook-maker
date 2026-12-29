@@ -1399,6 +1399,8 @@ kbd { padding: 2px 5px; border: 1px solid var(--border); border-radius: 4px; bac
 .stage-elements .pull-row { padding: min(2px, .3cqw) min(5px, .7cqw); }
 .stage-elements :is(.flip-face, .flip-back) { padding: min(5px, .7cqw) min(8px, 1cqw); }
 .stage-elements .booklet-page { padding: min(8px, 1cqw) min(8px, 1cqw) min(8px, 1cqw) calc(9% + min(6px, .8cqw)); }
+.stage-elements .hex-fill { inset: min(2px, .3cqw); padding: min(12px, 1.5cqw) 18%; }
+.stage-elements .hexfold-inner-panel { padding: min(3px, .4cqw); }
 
 /* Flip-flaps cover their slot completely, with one line between two of them. */
 .flipflap-panel { border-width: 0; }
