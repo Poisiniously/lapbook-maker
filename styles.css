@@ -904,6 +904,7 @@ kbd { padding: 2px 5px; border: 1px solid var(--border); border-radius: 4px; bac
   .element.selected {
     outline: none !important;
   }
+  .element.selected::before,
   .element.selected::after {
     display: none !important;
   }
@@ -1274,6 +1275,44 @@ kbd { padding: 2px 5px; border: 1px solid var(--border); border-radius: 4px; bac
 .element.type-foldstrip.selected::after { inset: -7px -7px calc(100% - var(--len) - 7px) -7px; }
 .element.type-foldstrip.strip-dir-h.selected::before { inset: -5px calc(100% - var(--len) - 5px) -5px -5px; }
 .element.type-foldstrip.strip-dir-h.selected::after { inset: -7px calc(100% - var(--len) - 7px) -7px -7px; }
+/* Folded shapes: hover and selection boxes hug the closed paper (--t/r/b/l = inset from the element). */
+.element.type-envelope { --t: 25%; --r: 25%; --b: 25%; --l: 25%; }
+.element.type-flower { --t: 21%; --r: 21%; --b: 21%; --l: 21%; }
+.element.type-foldheart { --t: 3%; --r: 21%; --b: 49%; --l: 21%; }
+.element.type-foldcross { --t: 33%; --r: 33%; --b: 33%; --l: 33%; }
+.element.type-hexfold { --t: 50%; --r: 0%; --b: 0%; --l: 0%; }
+.element.type-fan1 { --t: 34.5%; --r: 4%; --b: 34.5%; --l: 4%; }
+.element.type-envelope,
+.element.type-flower,
+.element.type-foldheart,
+.element.type-foldcross,
+.element.type-hexfold,
+.element.type-fan1 { outline: none !important; }
+.element.type-envelope.selected::before,
+.element.type-flower.selected::before,
+.element.type-foldheart.selected::before,
+.element.type-foldcross.selected::before,
+.element.type-hexfold.selected::before,
+.element.type-fan1.selected::before,
+.element.type-envelope:hover:not(.selected)::before,
+.element.type-flower:hover:not(.selected)::before,
+.element.type-foldheart:hover:not(.selected)::before,
+.element.type-foldcross:hover:not(.selected)::before,
+.element.type-hexfold:hover:not(.selected)::before,
+.element.type-fan1:hover:not(.selected)::before { content: ""; position: absolute; inset: calc(var(--t) - 5px) calc(var(--r) - 5px) calc(var(--b) - 5px) calc(var(--l) - 5px); border: 2px solid #0a0a0a; pointer-events: none; }
+.element.type-envelope:hover:not(.selected)::before,
+.element.type-flower:hover:not(.selected)::before,
+.element.type-foldheart:hover:not(.selected)::before,
+.element.type-foldcross:hover:not(.selected)::before,
+.element.type-hexfold:hover:not(.selected)::before,
+.element.type-fan1:hover:not(.selected)::before { border: 1.5px solid #0a0a0a59; }
+.element.type-envelope.selected::after,
+.element.type-flower.selected::after,
+.element.type-foldheart.selected::after,
+.element.type-foldcross.selected::after,
+.element.type-hexfold.selected::after,
+.element.type-fan1.selected::after { inset: calc(var(--t) - 7px) calc(var(--r) - 7px) calc(var(--b) - 7px) calc(var(--l) - 7px); }
+
 /* Open, the arrow sits at the end of the strip. */
 .foldstrip-layout.strip-v.is-open .fold-toggle { bottom: auto; top: calc(var(--n, 4) * 25% - var(--toggle) - 3px); }
 .foldstrip-layout.strip-h.is-open .fold-toggle { right: auto; left: calc(var(--n, 4) * 25% - var(--toggle) - 3px); }
